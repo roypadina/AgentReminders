@@ -1,0 +1,110 @@
+# Agent Reminders: reminders for agent sessions
+
+Agent Reminders is a macOS menu-bar app. When the user asks you to come back to something later ("remind me", "check again
+in 3 days", "follow up on this"), leave a reminder with the `agent-reminders` command. When it is due, the user sees a panel
+and one click resumes this session (or starts a new one) with the prompt you wrote. Nothing runs without that click,
+unless the reminder is set to run automatically and the user has allowed automatic runs.
+
+## Rules
+
+1. Never set a reminder the user did not ask for or agree to. Tell the user what you set: the id, the time, the action.
+2. Write the prompt so that a session with no memory of today can act on it: what to check, where, and what done looks like.
+3. Always pass `--json` and read the result. Relay any `warning` to the user (for example, that Agent Reminders is not running).
+4. When the work is finished early, close the reminder with `agent-reminders done <id>`; when it is no longer wanted,
+   `agent-reminders dismiss <id>`.
+5. Use `--auto` or `--run` only when the user asked for an automatic run or a shell command. Automatic runs happen only
+   after the user turns on Settings > Agents > Allow automatic runs in the app; you cannot turn it on. When the result
+   has a `warning` about it, tell the user.
+6. Use `--push on` only when the user wants the reminder on their phone. The phone gets the title: keep secrets out of
+   titles.
+7. Every `add` names your session: `--session-name` and `--subject` are required inside Claude Code or Codex (exit 2
+   without them). The app shows them, with your session id and this folder, on the reminder. Keep secrets out of both.
+
+## Name your session
+
+- `--session-name <text>` (at most 80 characters): your session's human name. Use the name the user gave it with
+  `/rename`, or its Ghostex session title (in Ghostex, `ghostex agents whoami --json`), else its agentctl name. With no
+  name at all, use a short kebab-case name for the task.
+- `--subject <text>` (at most 160 characters): one line on what this session is working on.
+- Your session id (`$CLAUDE_CODE_SESSION_ID` or Codex's `$CODEX_THREAD_ID`) and the folder you run the command in are
+  recorded by themselves; `--session-id <id>` sets another id. `agent-reminders edit <id> --session-name <text> --subject <text>`
+  changes the name or the subject later.
+
+If `agent-reminders --help` fails, `agent-reminders` is not on the PATH: use `/Applications/AgentReminders.app/Contents/MacOS/AgentReminders`.
+
+## Set a reminder
+
+Resume this Claude Code session in 3 days with a prompt (the heredoc keeps quotes and newlines intact):
+
+```bash
+agent-reminders add --title "Check the deploy soak" --in 3d --resume-self --session-name deploy-soak --subject "Shipping the deploy and watching its soak" --close-when-done --json --prompt-file - <<'EOF'
+Check the error rate of the deploy we shipped today and report whether it is safe to remove the old version.
+EOF
+```
+
+- `--in 90m`, `--in 3h`, `--in 2d`, `--in 1w`, `--in 1d12h`; or `--at "2026-12-24 09:00"`, `--at 2026-12-24` (9:00) or `--at 14:30`.
+- `--resume-self` works only inside Claude Code. Codex: `--resume <your thread id> --agent codex`, or `--new-session --agent codex`.
+- `--new-session --cwd <dir>`: start a fresh session in that folder instead. No action option: just remind the user.
+- `--notes <text>`: a short note for the user.
+
+## Run a command, run automatically, if late
+
+Run a shell command instead of a session: `/bin/zsh -l -c` in `--cwd` (default: this folder), without your session's
+variables, at most 8 KB, stopped after 10 minutes. Its output is kept for 7 days. Background jobs (`cmd &`) keep
+running after the command ends, but their later output is not kept and writing it can stop them: send it to a file
+(`cmd > log 2>&1 &`). A command (`--run`, `--run-file`, `--if-late`
+`command=`) with control characters (other than newline and tab) or invisible characters is refused.
+
+```bash
+agent-reminders add --title "Back up the notes folder" --at 03:00 --run "rsync -a ~/Notes/ ~/Backups/Notes/" --auto --json \
+  --session-name notes-backup --subject "Setting up the nightly notes backup"
+```
+
+- `--run-file <path|->` reads the command from a file or stdin instead of `--run`.
+- `--auto`: when it is due, Agent Reminders resumes the session, starts it or runs the command by itself, and shows the user
+  that it ran. Without the user's switch it shows a panel instead. Automatic runs go one at a time; when many were
+  missed at once, at most 5 start and the rest show a panel.
+- A reminder missed while the Mac slept or Agent Reminders was closed fires as soon as the app can. `--if-late <duration> <then>`
+  (repeatable) changes what happens then: when it is handled at least that late, the rule with the largest duration
+  applies. `<then>` is `run`, `remind` (a panel, never by itself), `expire` (no panel; it shows under
+  `list --state expired`), `prompt=<text>` (a session reminder with this prompt instead) or `command=<text>`.
+
+```bash
+agent-reminders add --title "Check the nightly report" --at 07:00 --resume-self --auto --json \
+  --session-name nightly-report --subject "Fixing the nightly report jobs" \
+  --prompt "Check last night's report and fix what failed." \
+  --if-late 1h remind --if-late 1d "prompt=The window passed; check status and report instead" --if-late 5d expire
+```
+
+- `agent-reminders show <id> --plan --json` shows exactly what would run now, with the late rule that applies.
+- `agent-reminders edit <id> --no-auto`, `--clear-late-rules`, or `--if-late` again to add a rule or replace the one with that duration.
+
+## Send it to the phone
+
+When the user has set up Settings > Phone in the app (an ntfy topic), reminders can go to their phone too:
+
+```bash
+agent-reminders add --title "Check the deploy soak" --in 3d --resume-self --push on --json --prompt "Check the soak and report." \
+  --session-name deploy-soak --subject "Shipping the deploy and watching its soak"
+```
+
+- `--push on|off`: this reminder goes to the phone, or never does. Use `--push on` only when the user wants this
+  reminder on their phone; without it, nothing goes to the phone.
+  `agent-reminders edit <id> --push off` changes it; `show --json` has `push` and `sends_to_phone`.
+- The phone gets the title, the kind of action, the folder's name and how late: never the prompt, the command, paths,
+  session ids, the session name, the subject or notes. Anyone who knows a public topic's name can read it.
+- You cannot set the server, the topic or the token; only the user can, in the app. When the result has a `warning`
+  that the phone is not set up, tell the user.
+
+## Look, change, close
+
+```bash
+agent-reminders list --session self --json     # what this session left for itself
+agent-reminders show <id> --json
+agent-reminders snooze <id> --in 1h --json      # only a due reminder
+agent-reminders edit <id> --in 2d --json
+agent-reminders done <id> --json
+agent-reminders dismiss <id> --json
+```
+
+An `<id>` is the 8-character id `add` printed, or a unique prefix of at least 4 characters.

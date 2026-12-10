@@ -1,0 +1,538 @@
+import AppKit
+import AgentRemindersCore
+import Observation
+import os
+
+/// The app's own `UserDefaults` keys (Settings › Sessions keys are `LaunchSettings.Key`, shared with the CLI).
+enum DefaultsKey {
+    static let pausedUntil = "pausedUntil", playSound = "playSound", showCount = "showCount", defaultSnooze = "defaultSnooze",
+               remindersActedOn = "remindersActedOn", didShowWelcome = "didShowWelcome", settingsTab = "settingsTab",
+               mainFilter = "mainFilter", mainGroup = "mainGroup", alertStyles = "alertStyles", groupRows = "groupRows"
+}
+
+/// What the editor sheet opens on: New Reminder (`reminderID` nil, `template` nil), Duplicate (`template`), or an existing one.
+struct EditorRequest: Identifiable {
+    let id = UUID()
+    var reminderID: String?
+    var template: Reminder?
+}
+
+/// A launch that did not start: shown on the reminder's panel until the next try. `error` set (folder or transcript gone):
+/// the panel also offers Start New Session.
+struct LaunchFailure: Equatable {
+    var message: String
+    var error: LaunchError?
+    /// It was an automatic run: the panel is the error card (nobody saw it start).
+    var automatic = false
+    /// A command's output log, for Show Output.
+    var output: URL?
+}
+
+/// The reminders the app shows: `reminders.json` (shared with the `agent-reminders` CLI, which writes it directly) re-read when its
+/// modification date changes, plus the clock. Every change goes through `change`, under the file lock, with Undo.
+@MainActor @Observable final class Store {
+    enum Mode {
+        /// The real app: timers, panels, sound, launches, `UserDefaults` writes.
+        case app
+        /// `AGENT_REMINDERS_DEMO=1`: timers, panels and sound, but nothing is launched and no setting is written.
+        case demo
+        /// Renders and tests: nothing runs, nothing is shown.
+        case fixture
+    }
+
+    static let log = Logger(subsystem: "com.padina.agentreminders", category: "store")
+    @ObservationIgnored let file: ReminderStore
+    @ObservationIgnored let mode: Mode
+    @ObservationIgnored let undoManager = UndoManager()
+    private(set) var reminders: [Reminder] = []
+    private(set) var now = Date()
+    /// The main window's selection (its list binds it); the Reminder menu acts on it.
+    var selection: Set<String> = []
+    /// `reveal` asks the main window to show this one (its sidebar switches to a row that lists it, the list scrolls to it).
+    private(set) var revealed: String?
+    /// Bumped by every `reveal`, so revealing the same reminder again still switches the sidebar.
+    private(set) var reveals = 0
+    /// The editor sheet on the main window; nil = closed.
+    var editing: EditorRequest?
+    /// Settings › General › Show the count: observed, so the status item re-renders on a change.
+    var showCount = true {
+        didSet { if mode == .app { UserDefaults.standard.set(showCount, forKey: DefaultsKey.showCount) } }
+    }
+    /// Launches in flight: their buttons are disabled, so a double click never launches twice.
+    private(set) var launching: Set<String> = []
+    /// Automatic runs in flight (a subset of `launching` once started): no panel while they run.
+    private(set) var runningAutomatically: Set<String> = []
+    /// Automatic ones past a pass's cap (`Reminder.automaticRunsPerPass`): left to their panel, which says why.
+    var skippedAutomatic: Set<String> = []
+    /// Automatic runs waiting their turn: they run one at a time (a catch-up must not open N terminals or N commands at once).
+    @ObservationIgnored private var automaticQueue: [String] = []
+    @ObservationIgnored private var drainingAutomatic = false
+    /// Tests: stands in for `run(id, automatic: true)`.
+    @ObservationIgnored var automaticRunner: ((String) async -> Void)?
+    /// Renders and tests: Settings › Agents › Allow automatic runs.
+    @ObservationIgnored var fixtureAllowsAutomaticRuns = false
+    /// Renders and tests: Settings › Phone.
+    @ObservationIgnored var fixturePhone = LaunchSettings()
+    /// The last failed launch per reminder id (fixtures set one for the renders).
+    var failures: [String: LaunchFailure] = [:] {
+        didSet { if clock != nil { DispatchQueue.main.async { AlertPanels.shared.refit() } } }  // after SwiftUI has the new text
+    }
+    private(set) var pausedUntil: Date?
+    /// `reminders.json` was left alone (a newer version, a read error) or a save failed (`ReminderStore.failure`, kept until
+    /// the app restarts): every change is refused, so nothing is shown as saved that isn't; the main window and the popover
+    /// show it in a banner.
+    private(set) var fileProblem: String?
+    @ObservationIgnored private var modified: Date?
+    @ObservationIgnored private var clock: Timer?
+    @ObservationIgnored private var fire: Timer?
+    @ObservationIgnored private var lastPrune = Date.distantPast
+    @ObservationIgnored private var shownFailure: String?
+    @ObservationIgnored private var observers: [(NotificationCenter, NSObjectProtocol)] = []
+    /// Settings › Phone's secrets: the login keychain in the app only; memory in the demo, renders and tests.
+    var ntfyToken = "" { didSet { if mode == .app { Keychain.set(Keychain.ntfyTokenService, ntfyToken) } } }
+    var ntfyFallbackURL = "" { didSet { if mode == .app { Keychain.set(Keychain.ntfyFallbackService, ntfyFallbackURL) } } }
+
+    init(file: ReminderStore, mode: Mode) {
+        self.file = file
+        self.mode = mode
+        if mode == .app {
+            pausedUntil = UserDefaults.standard.object(forKey: DefaultsKey.pausedUntil) as? Date
+            showCount = UserDefaults.standard.object(forKey: DefaultsKey.showCount) as? Bool ?? true
+            ntfyToken = Keychain.get(Keychain.ntfyTokenService)
+            ntfyFallbackURL = Keychain.get(Keychain.ntfyFallbackService)
+        }
+        load()
+    }
+
+    /// The running app: the real file, or `AGENT_REMINDERS_DEMO=1` with the fixtures in a scratch `AGENT_REMINDERS_STORE` (memory only when
+    /// it is not set, so the demo never touches the real reminders).
+    static func launch() -> Store {
+        let env = ProcessInfo.processInfo.environment
+        guard env["AGENT_REMINDERS_DEMO"] == "1" else { return Store(file: ReminderStore(url: ReminderStore.defaultURL), mode: .app) }
+        let scratch = env["AGENT_REMINDERS_STORE"].map { !$0.isEmpty } ?? false
+        let store = Store(file: ReminderStore(url: scratch ? ReminderStore.defaultURL : nil), mode: .demo)
+        let now = Date()
+        store.change(nil) { $0 = Fixtures.reminders(now: now) }
+        store.failures = Fixtures.failures
+        return store
+    }
+
+    /// After launch: the 30 s tick, wake and activation re-read the file and re-check the clock (MBX-19).
+    func start() {
+        guard mode != .fixture else { return }
+        let timer = Timer(timeInterval: 30, repeats: true) { _ in MainActor.assumeIsolated { self.tick() } }
+        timer.tolerance = 5
+        RunLoop.main.add(timer, forMode: .common)
+        clock = timer
+        let workspace = NSWorkspace.shared.notificationCenter
+        observers = [(workspace, workspace.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { self.tick() }
+        }), (NotificationCenter.default, NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { self.tick() }
+        })]
+        tick()
+    }
+
+    // MARK: Derived
+
+    func reminder(_ id: String) -> Reminder? { reminders.first { $0.id == id } }
+
+    /// Due now, oldest first: the panels' order.
+    var due: [Reminder] {
+        reminders.filter { $0.state(now: now) == .due }.sorted { $0.fireAt < $1.fireAt }
+    }
+
+    /// Scheduled and not due yet (upcoming and snoozed), soonest first.
+    var upcoming: [Reminder] {
+        reminders.filter { $0.status == .scheduled && $0.state(now: now) != .due }.sorted { $0.fireAt < $1.fireAt }
+    }
+
+    var isPaused: Bool { pausedUntil.map { $0 > now } ?? false }
+
+    /// Due ones with a panel: not while they run automatically.
+    var panelDue: [Reminder] { due.filter { !runningAutomatically.contains($0.id) } }
+
+    /// Settings › Agents › Allow automatic runs: only the app's Settings writes it (the CLI reads it to warn).
+    var allowsAutomaticRuns: Bool {
+        mode == .app ? LaunchSettings.saved().allowAutomaticRuns : fixtureAllowsAutomaticRuns
+    }
+
+    /// The panel's and the row's line about how it was handled: how late and which rule, and an automatic run that did not
+    /// happen because Allow automatic runs is off. nil = nothing to say.
+    func lateNote(_ r: Reminder) -> String? {
+        var parts: [String] = []
+        if let lateness = r.lateness, let rule = r.lateRule(lateness: lateness) {
+            parts.append("Late by \(When.firesIn(Date(timeIntervalSinceReferenceDate: lateness), now: Date(timeIntervalSinceReferenceDate: 0))) · rule: \(rule.summary)")
+        }
+        if r.status == .scheduled, r.runsAutomatically(under: r.appliedRule), !allowsAutomaticRuns {
+            parts.append(parts.isEmpty ? "Set to run automatically — automatic runs are off (Settings)" : "automatic runs are off (Settings)")
+        }
+        if r.status == .scheduled, skippedAutomatic.contains(r.id) {
+            parts.append("Not run automatically: too many were missed at once")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    /// The last command run's log, when it is still there (fixtures: always).
+    func outputLog(_ r: Reminder) -> URL? {
+        guard let url = r.lastLogName.map({ AgentLauncher.runsDir.appendingPathComponent($0) }) else { return nil }
+        return mode == .fixture || FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
+    /// The status item's accessibility label (no tooltip: the macOS 27 sticky-tooltip bug).
+    var menuBarLabel: String {
+        let count = due.count
+        let state = count > 0 ? "\(count) reminder\(count == 1 ? "" : "s") due"
+            : upcoming.first.map { "next reminder \(Remind.label($0.fireAt, now: now))" } ?? "no reminders"
+        return "Agent Reminders, \(state)" + (isPaused ? ", alerts paused" : "")
+    }
+
+    // MARK: File and clock
+
+    private func load() {
+        reminders = file.load().reminders
+        modified = fileDate()
+        fileProblem = file.failure
+        if fileProblem != nil { undoManager.removeAllActions() }
+    }
+
+    private func fileDate() -> Date? {
+        file.url.flatMap { try? FileManager.default.attributesOfItem(atPath: $0.path)[.modificationDate] as? Date }
+    }
+
+    /// The tick, wake, activation and the popover opening: re-read the file when it changed (the CLI writes it), prune daily.
+    func tick() {
+        if file.url != nil, fileDate() != modified { load() }
+        if mode == .app, Date().timeIntervalSince(lastPrune) > 86_400 {
+            lastPrune = Date()
+            change(nil) { Reminder.prune(&$0, now: Date()) }
+        }
+        sync()
+    }
+
+    /// After every change and tick: the clock, the panels (none while paused), and the timer for the next fire.
+    private func sync() {
+        now = Date()
+        guard clock != nil else { return }  // fixtures, and before `start`: no panels or timers
+        if file.repaired {
+            file.repaired = false
+            AlertPanels.shared.showNote(title: "Reminders File Was Unreadable",
+                                        text: "Agent Reminders moved it to reminders.broken.json beside it and started with an empty list.", store: self)
+        }
+        // A file left alone (a newer version, a read error) or a failed save: shown once, never repaired.
+        if let failure = file.failure, failure != shownFailure {
+            shownFailure = failure
+            AlertPanels.shared.showNote(title: "Reminders File Problem", text: failure + ".", store: self)
+        }
+        handleDue()
+        let due = due
+        let kept = failures.filter { id, _ in due.contains { $0.id == id } }
+        if kept != failures { failures = kept }
+        let skipped = skippedAutomatic.filter { id in due.contains { $0.id == id } }
+        if skipped != skippedAutomatic { skippedAutomatic = skipped }
+        AlertPanels.shared.sync(isPaused ? [] : panelDue, store: self)
+        fire?.invalidate()
+        let next = (reminders.filter { $0.status == .scheduled }.map(\.fireAt) + [pausedUntil].compactMap { $0 }).filter { $0 > now }.min()
+        if let next {
+            let timer = Timer(fire: next.addingTimeInterval(0.5), interval: 0, repeats: false) { _ in MainActor.assumeIsolated { self.sync() } }
+            timer.tolerance = 1
+            RunLoop.main.add(timer, forMode: .common)
+            fire = timer
+        }
+    }
+
+    /// Catch-up and late rules: each due fire is handled once, the first time the app sees it (on time, at launch, on wake,
+    /// on the tick): marked, then expired by a rule, run automatically, or left to its panel. Alerts paused: it still runs.
+    private func handleDue() {
+        guard mode == .app, fileProblem == nil, reminders.contains(where: { $0.needsHandling(now: now) }) else { return }
+        let at = now, allowed = allowsAutomaticRuns
+        let pending = reminders.filter { $0.needsHandling(now: at) }.map(\.id)
+        var runs: [String] = [], skipped: [String] = []
+        change(nil, resync: false) { (runs, skipped) = Reminder.handleDue(&$0, now: at, allowed: allowed) }
+        skippedAutomatic.subtract(pending)
+        skippedAutomatic.formUnion(skipped)
+        queueAutomatic(runs)
+        // An automatic run pushes its result instead (`finishAutomatic`).
+        for id in pending where !runs.contains(id) {
+            if let r = reminder(id), r.handledAt == at { push(r, r.status == .expired ? .expired : .due) }
+        }
+    }
+
+    /// Runs these automatically, one at a time, after any already waiting. No panel while they wait or run.
+    func queueAutomatic(_ ids: [String]) {
+        guard !ids.isEmpty else { return }
+        runningAutomatically.formUnion(ids)
+        automaticQueue += ids
+        guard !drainingAutomatic else { return }
+        drainingAutomatic = true
+        Task {
+            while !automaticQueue.isEmpty {
+                let id = automaticQueue.removeFirst()
+                if let automaticRunner { await automaticRunner(id) } else { _ = await run(id, automatic: true)?.value }
+            }
+            drainingAutomatic = false
+        }
+    }
+
+    /// An automatic run ended: its panel comes back on a failure; a success shows "Ran automatically". Either goes to the
+    /// phone too when the reminder is set to send.
+    private func finishAutomatic(_ id: String, ran: Bool = false) {
+        guard runningAutomatically.remove(id) != nil else { return }
+        if ran, !isPaused { AlertPanels.shared.showRan(id, store: self) }
+        if let r = reminder(id), ran || failures[id] != nil { push(r, ran ? .ran : .failed) }
+        sync()
+    }
+
+    // MARK: Phone (ntfy)
+
+    /// Settings › Phone (and the rest of `LaunchSettings`); fixtures' own in the demo, renders and tests.
+    var phoneSettings: LaunchSettings { mode == .app ? LaunchSettings.saved() : fixturePhone }
+
+    private func ntfyConfig(_ settings: LaunchSettings) -> NtfyConfig {
+        NtfyConfig(server: settings.ntfyServer, topic: settings.ntfyTopic, token: ntfyToken, fallbackURL: ntfyFallbackURL)
+    }
+
+    /// Sends this reminder's event to the phone when it is set to send (its own flag only), not while
+    /// alerts are paused. The app only: the demo, renders and tests never send.
+    func push(_ r: Reminder, _ event: Ntfy.Event) {
+        let settings = phoneSettings
+        guard mode == .app, !isPaused, settings.pushes(r) else { return }
+        let message = Ntfy.message(r, event), config = ntfyConfig(settings)
+        Self.log.info("phone push \(event.rawValue, privacy: .public) for \(r.id, privacy: .public): \(r.title, privacy: .private)")
+        Task.detached { _ = await Ntfy.send(message, config: config) }
+    }
+
+    /// Settings › Phone › Send Test Notification. Nothing outside the app.
+    func sendTestPush() async -> Bool {
+        guard mode == .app else { return false }
+        return await Ntfy.send(Ntfy.Message(title: "Agent Reminders", body: "Phone pushes work.", priority: 3, tags: ["white_check_mark"], flow: "test"),
+                               config: ntfyConfig(phoneSettings))
+    }
+
+    // MARK: Changes (Undo: UND-1)
+
+    /// Every change: under the file lock, then the panels follow. `undo` names the Undo item; nil = not undoable (a launch,
+    /// the prune, the demo's fixtures). Undo puts back only the records this change touched, by id.
+    func change(_ undo: String?, resync: Bool = true, _ body: (inout [Reminder]) -> Void) {
+        guard fileProblem == nil else { return }
+        var records: [String: Reminder?] = [:]
+        file.mutate { file in
+            let before = file.reminders
+            body(&file.reminders)
+            records = Reminder.changes(from: before, to: file.reminders)
+            reminders = file.reminders
+        }
+        modified = fileDate()
+        fileProblem = file.failure
+        if fileProblem != nil { undoManager.removeAllActions() }
+        if let undo, !records.isEmpty, fileProblem == nil { registerUndo(records, name: undo) }
+        if resync { sync() }
+    }
+
+    private func registerUndo(_ records: [String: Reminder?], name: String) {
+        undoManager.registerUndo(withTarget: self) { store in
+            guard store.fileProblem == nil else { return }
+            var redo: [String: Reminder?] = [:]
+            store.file.mutate { file in
+                redo = Reminder.swap(&file.reminders, to: records)
+                store.reminders = file.reminders
+            }
+            store.modified = store.fileDate()
+            store.fileProblem = store.file.failure
+            store.registerUndo(redo, name: name)  // registered while undoing: the Redo
+            store.sync()
+        }
+        undoManager.setActionName(name)
+    }
+
+    /// `op` on each of `ids`; a refusal (not due, closed already) leaves that one as it is.
+    private func apply(_ ids: some Collection<String>, _ undo: String, _ op: (Reminder) -> Result<Reminder, Reminder.Refusal>) {
+        change(undo) { list in
+            for i in list.indices where ids.contains(list[i].id) {
+                if case .success(let changed) = op(list[i]) { list[i] = changed }
+            }
+        }
+    }
+
+    func snooze(_ ids: some Collection<String>, _ option: Remind.Option) {
+        let at = option.date(from: Date())
+        apply(ids, "Snooze") { $0.snoozed(until: at, now: Date()) }
+    }
+
+    /// The Snooze button's plain click: Settings › General › Default snooze (1 hour until set).
+    var defaultSnooze: Remind.Option {
+        UserDefaults.standard.string(forKey: DefaultsKey.defaultSnooze).flatMap(Remind.Option.init(rawValue:)) ?? .hour1
+    }
+
+    /// Mark as Done (`.done`) or Dismiss (`.dismissed`).
+    func close(_ ids: some Collection<String>, _ status: ReminderStatus) {
+        apply(ids, status == .done ? "Mark as Done" : "Dismiss") { $0.closed(status, by: "user", now: Date()) }
+        if status == .done { countActed() }
+    }
+
+    func reopen(_ ids: some Collection<String>) { apply(ids, "Reopen") { $0.reopened() } }
+
+    func delete(_ ids: some Collection<String>) { change("Delete") { $0.removeAll { ids.contains($0.id) } } }
+
+    func pause(until date: Date?) {
+        pausedUntil = date
+        if mode == .app { UserDefaults.standard.set(date, forKey: DefaultsKey.pausedUntil) }
+        sync()
+    }
+
+    /// The main window shows this reminder: selected, its sidebar row chosen, scrolled to.
+    func reveal(_ id: String) {
+        selection = [id]
+        revealed = id
+        reveals += 1
+    }
+
+    /// The editor's Save for a new reminder (and Duplicate): a fresh id, created by the user; refused past 500 scheduled.
+    /// Returns the new id, or nil when refused.
+    @discardableResult
+    func add(_ draft: Reminder) -> String? {
+        guard fileProblem == nil, reminders.filter({ $0.status == .scheduled }).count < Reminder.maxScheduled else { return nil }
+        var r = draft
+        r.id = Reminder.newID(existing: Set(reminders.map(\.id)))
+        r.createdAt = Date()
+        r.createdBy = "user"
+        r.status = .scheduled
+        (r.snoozedUntil, r.closedAt, r.closedBy, r.launchedAt, r.launchedSessionID) = (nil, nil, "", nil, nil)
+        (r.handledAt, r.lastRunAt, r.exitStatus) = (nil, nil, nil)  // Duplicate: the copy has not fired or run
+        let new = r
+        change("New Reminder") { $0.append(new) }
+        return new.id
+    }
+
+    /// The editor's Save for an existing scheduled reminder (a new due time clears its snooze). Returns why it was refused.
+    func save(_ draft: Reminder) -> String? {
+        if let fileProblem { return fileProblem }
+        guard let old = reminder(draft.id) else { return "The reminder is gone." }
+        var refusal: String?
+        let result = old.edited(now: Date()) { $0 = draft.keepingRunState(of: $0) }  // handled or run while the editor was open
+        switch result {
+        case .success(let edited): change("Edit Reminder") { list in
+            if let i = list.firstIndex(where: { $0.id == edited.id }) { list[i] = edited }
+        }
+        case .failure(let why): refusal = why.localizedDescription
+        }
+        return refusal
+    }
+
+    /// The Ko-fi prompt's value moment: reminders acted on (launched or done). An automatic run counts but never arms
+    /// the prompt: it asks only after the user's own action.
+    private func countActed(automatic: Bool = false) {
+        guard mode == .app else { return }
+        if !automatic { SupportPrompt.shared.acted() }
+        UserDefaults.standard.set(UserDefaults.standard.integer(forKey: DefaultsKey.remindersActedOn) + 1, forKey: DefaultsKey.remindersActedOn)
+    }
+
+    // MARK: Launch (§6)
+
+    /// Resume Session / Start Session / Run Command / Run Now, with a late rule's prompt or command in place. `startNew`:
+    /// the failure's Start New Session (a new session with the same prompt, in the home folder when the folder is gone;
+    /// never saved). `automatic`: the handling started it (no click). Success marks the reminder done by "launch"; failure
+    /// keeps it and shows the error on its panel. Returns the launch in flight, whose value is its error (nil = launched);
+    /// nil when it ended at once (`failures[id]` says why, if it failed). The editor's Run Now waits on it.
+    @discardableResult
+    func run(_ id: String, startNew: Bool = false, automatic: Bool = false) -> Task<String?, Never>? {
+        guard fileProblem == nil, var r = reminder(id)?.effective, r.status == .scheduled, r.action != .remind, !launching.contains(id) else {
+            if automatic { finishAutomatic(id) }
+            return nil
+        }
+        var unavailable: String?
+        if startNew, let error = failures[id]?.error, let fallback = LaunchPlanner.fallback(r, after: error, home: NSHomeDirectory()) {
+            r = fallback.reminder
+            unavailable = fallback.unavailable
+        }
+        guard mode == .app else {
+            failures[id] = LaunchFailure(message: "The demo never starts a session.")
+            return nil
+        }
+        failures[id] = nil
+        if r.action == .command { return runCommand(r, automatic: automatic) }
+        let plan: LaunchPlan
+        do {
+            let env = ProcessInfo.processInfo.environment
+            try LaunchPlanner.preflight(r, env: env)
+            plan = try LaunchPlanner.plan(r, settings: LaunchSettings.saved(), runID: UUID().uuidString,
+                                          runsDir: AgentLauncher.runsDir, home: NSHomeDirectory(), newSessionID: LaunchPlanner.newSessionID(for: r),
+                                          now: Date(), installed: { $0.isInstalled }, unavailable: unavailable)
+        } catch {
+            failures[id] = LaunchFailure(message: error.localizedDescription, error: error as? LaunchError, automatic: automatic)
+            finishAutomatic(id)
+            return nil
+        }
+        launching.insert(id)
+        let resumed = r.action == .resume ? r.sessionID : nil
+        return Task {
+            let result = await AgentLauncher.launch(plan)
+            launching.remove(id)
+            if let error = result.error {
+                failures[id] = LaunchFailure(message: error, automatic: automatic)
+                finishAutomatic(id)
+                return error
+            }
+            change(nil) { list in
+                if let i = list.firstIndex(where: { $0.id == id }), case .success(let done) = list[i].launched(sessionID: plan.newSessionID ?? resumed, now: Date()) {
+                    list[i] = done
+                }
+            }
+            countActed(automatic: automatic)
+            finishAutomatic(id, ran: true)
+            return nil
+        }
+    }
+
+    /// A command reminder's run (`CommandRunner`): up to 10 minutes off the main thread, its output in `runs/`. Exit 0 marks
+    /// it done; anything else keeps it due with the error, the status recorded on the reminder either way.
+    private func runCommand(_ r: Reminder, automatic: Bool) -> Task<String?, Never>? {
+        let id = r.id, start = Date()
+        let plan: (cwd: String, command: String)
+        let log: URL
+        do {
+            plan = try LaunchPlanner.commandPlan(r, home: NSHomeDirectory())
+            guard let name = Reminder.logName(id: id, at: start) else { throw LaunchError.badCommand("The reminder's id is not valid") }
+            try FileManager.default.createDirectory(at: AgentLauncher.runsDir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+            log = AgentLauncher.runsDir.appendingPathComponent(name)
+        } catch {
+            failures[id] = LaunchFailure(message: error.localizedDescription, automatic: automatic)
+            finishAutomatic(id)
+            return nil
+        }
+        launching.insert(id)
+        AgentLauncher.log.info("running the command of \(id, privacy: .public)\(automatic ? " automatically" : "", privacy: .public)")
+        return Task {
+            let env = ProcessInfo.processInfo.environment
+            let result = await withCheckedContinuation { continuation in
+                DispatchQueue.global(qos: .userInitiated).async {
+                    AgentLauncher.removeOldRuns()
+                    continuation.resume(returning: Result { try CommandRunner.run(plan.command, cwd: plan.cwd, env: env, log: log) })
+                }
+            }
+            launching.remove(id)
+            let error: String?
+            switch result {
+            case .success(let ran):
+                change(nil) { list in
+                    if let i = list.firstIndex(where: { $0.id == id }) { list[i] = list[i].ranCommand(status: ran.status, startedAt: start, now: Date()) }
+                }
+                error = ran.timedOut ? CommandRunner.timeoutMessage : ran.status == 0 ? nil : "The command exited with status \(ran.status)"
+            case .failure(let failure):
+                error = "Couldn't start the command: \(failure.localizedDescription)"
+            }
+            if let error {
+                failures[id] = LaunchFailure(message: error, automatic: automatic, output: FileManager.default.fileExists(atPath: log.path) ? log : nil)
+                finishAutomatic(id)
+                return error
+            }
+            countActed(automatic: automatic)
+            finishAutomatic(id, ran: true)
+            return nil
+        }
+    }
+}
+
+extension LaunchFailure {
+    init(message: String) { self.init(message: message, error: nil) }
+}

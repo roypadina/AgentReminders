@@ -1,0 +1,524 @@
+import Foundation
+
+/// The only stored state; due, upcoming and snoozed are derived from the clock (`Reminder.state(now:)`).
+public enum ReminderStatus: String, Codable, Sendable, CaseIterable { case scheduled, done, dismissed, expired }
+
+/// Just remind, resume a session, start a new one, or run a shell command.
+public enum ReminderAction: String, Codable, Sendable, CaseIterable { case remind, resume, new, command }
+
+/// What the lists show: the stored status for closed ones, the clock for scheduled ones.
+public enum ReminderState: String, Codable, Sendable, CaseIterable { case due, upcoming, snoozed, done, dismissed, expired }
+
+/// One reminder in `reminders.json`. Text an agent wrote (title, notes, prompt) is data: title and notes are cleaned,
+/// the prompt is kept verbatim and only ever written to an owner-only file (`LaunchPlanner`).
+public struct Reminder: Codable, Identifiable, Equatable, Sendable {
+    public static let titleMax = 120, notesMax = 2_000, sessionNameMax = 80, subjectMax = 160, originCwdMax = 1_024, promptMaxBytes = 32 * 1024, byMax = 64, commandMaxBytes = 8 * 1024,
+                      maxLateRules = 10
+    /// `add` refuses more scheduled reminders than this.
+    public static let maxScheduled = 500
+    /// Closed reminders stay this long (by `closedAt`), then `prune` drops them.
+    public static let keepClosed: TimeInterval = 30 * 86_400
+    /// "Overdue" is only a label: due for more than this.
+    public static let overdueAfter: TimeInterval = 60
+
+    /// 8 lowercase hex characters, unique in the file.
+    public var id: String
+    public var title: String
+    public var notes = ""
+    public var dueAt: Date
+    public var snoozedUntil: Date?
+    public var status = ReminderStatus.scheduled
+    public var closedAt: Date?
+    /// "user", "launch", or a session id / `--by` text. Display only.
+    public var closedBy = ""
+    public var action = ReminderAction.remind
+    public var agent = AgentKind.claude
+    /// Required for `.resume`: `LaunchPlanner.isValidSessionID`.
+    public var sessionID: String?
+    /// Required for `.resume` and `.new`: an absolute existing folder (`LaunchPlanner.directory`).
+    public var cwd: String?
+    /// Required for `.resume` and `.new`; verbatim, never cleaned, never in a shell line.
+    public var prompt = ""
+    public var closeWhenDone = false
+    public var createdAt: Date
+    /// "user" (the app) or the creating session id / `--by` text. Display only.
+    public var createdBy: String
+    public var launchedAt: Date?
+    public var launchedSessionID: String?
+    /// The creating session's non-default `CLAUDE_CONFIG_DIR` when the resumed transcript is in it: `claude --resume` looks only
+    /// there (`LaunchPlanner.configDir`).
+    public var configDir: String?
+    /// `.command` (and a `command=` late rule's own text): run as `/bin/zsh -l -c` in `cwd` (`CommandRunner`); verbatim.
+    public var command = ""
+    /// When due, Agent Reminders performs the action itself, but only while Settings › Agents › Allow automatic runs is on.
+    public var auto = false
+    /// When the app first handled the current fire (on time, or catching up after sleep or a closed app): one handling,
+    /// one automatic run per fire. Its lateness picks the late rule (`appliedRule`).
+    public var handledAt: Date?
+    /// What to do instead when the app handles it late; the largest `after` not over the lateness wins.
+    public var lateRules: [LateRule] = []
+    /// The last command run: when it started (its log's name, `logName`) and its exit status (128 + signal when killed).
+    public var lastRunAt: Date?
+    public var exitStatus: Int?
+    /// Send to phone (ntfy): only true sends; nil (older files, never set) = off. The CLI's `--push on|off` and the editor set it.
+    public var push: Bool?
+    /// The session that set it (agent-written, display only; never in a launch, a prompt or a phone push): its human name,
+    /// what it was working on, its id (any action kind), the CLI's folder and which agent it was.
+    public var sessionName: String?
+    public var subject: String?
+    public var originSessionID: String?
+    public var originCwd: String?
+    public var originAgent: AgentKind?
+
+    public init(id: String, title: String, dueAt: Date, createdAt: Date, createdBy: String) {
+        self.id = id
+        self.title = title
+        self.dueAt = dueAt
+        self.createdAt = createdAt
+        self.createdBy = createdBy
+    }
+
+    /// Missing keys take their defaults (a file from an older or newer Agent Reminders stays readable); `id`, `title` and `dueAt`
+    /// are required. A missing `createdAt` is `dueAt`, a missing `createdBy` is "cli". Title, notes and the "who" texts are
+    /// cleaned as the CLI cleans them: anything can write the file.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        title = Self.cleanTitle(try c.decode(String.self, forKey: .title))
+        dueAt = try c.decode(Date.self, forKey: .dueAt)
+        notes = Self.cleanNotes(try c.decodeIfPresent(String.self, forKey: .notes) ?? "")
+        snoozedUntil = try c.decodeIfPresent(Date.self, forKey: .snoozedUntil)
+        status = try c.decodeIfPresent(ReminderStatus.self, forKey: .status) ?? .scheduled
+        closedAt = try c.decodeIfPresent(Date.self, forKey: .closedAt)
+        closedBy = PromptTemplate.clean(try c.decodeIfPresent(String.self, forKey: .closedBy) ?? "", max: Self.byMax)
+        action = try c.decodeIfPresent(ReminderAction.self, forKey: .action) ?? .remind
+        agent = try c.decodeIfPresent(AgentKind.self, forKey: .agent) ?? .claude
+        sessionID = try c.decodeIfPresent(String.self, forKey: .sessionID)
+        cwd = try c.decodeIfPresent(String.self, forKey: .cwd)
+        prompt = try c.decodeIfPresent(String.self, forKey: .prompt) ?? ""
+        closeWhenDone = try c.decodeIfPresent(Bool.self, forKey: .closeWhenDone) ?? false
+        createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? dueAt
+        createdBy = PromptTemplate.clean(try c.decodeIfPresent(String.self, forKey: .createdBy) ?? "cli", max: Self.byMax)
+        launchedAt = try c.decodeIfPresent(Date.self, forKey: .launchedAt)
+        launchedSessionID = try c.decodeIfPresent(String.self, forKey: .launchedSessionID)
+        configDir = try c.decodeIfPresent(String.self, forKey: .configDir)
+        command = try c.decodeIfPresent(String.self, forKey: .command) ?? ""
+        auto = try c.decodeIfPresent(Bool.self, forKey: .auto) ?? false
+        handledAt = try c.decodeIfPresent(Date.self, forKey: .handledAt)
+        lateRules = try c.decodeIfPresent([LateRule].self, forKey: .lateRules) ?? []
+        lastRunAt = try c.decodeIfPresent(Date.self, forKey: .lastRunAt)
+        exitStatus = try c.decodeIfPresent(Int.self, forKey: .exitStatus)
+        push = try c.decodeIfPresent(Bool.self, forKey: .push)
+        // Display only, so a bad value is dropped, never refused: older files have none of these.
+        sessionName = (try? c.decodeIfPresent(String.self, forKey: .sessionName)).flatMap { Self.cleanOrigin($0, max: Self.sessionNameMax) }
+        subject = (try? c.decodeIfPresent(String.self, forKey: .subject)).flatMap { Self.cleanOrigin($0, max: Self.subjectMax) }
+        originSessionID = (try? c.decodeIfPresent(String.self, forKey: .originSessionID)).flatMap { LaunchPlanner.isValidSessionID($0) ? $0 : nil }
+        originCwd = (try? c.decodeIfPresent(String.self, forKey: .originCwd)).flatMap { $0.hasPrefix("/") ? Self.cleanOrigin($0, max: Self.originCwdMax) : nil }
+        originAgent = try? c.decodeIfPresent(AgentKind.self, forKey: .originAgent)
+    }
+
+    /// Session name, subject and origin folder: cleaned like the title; empty = nil.
+    public static func cleanOrigin(_ text: String, max: Int) -> String? {
+        let cleaned = PromptTemplate.clean(text, max: max)
+        return cleaned.isEmpty ? nil : cleaned
+    }
+
+    public var fireAt: Date { snoozedUntil ?? dueAt }
+
+    public func state(now: Date) -> ReminderState {
+        switch status {
+        case .done: return .done
+        case .dismissed: return .dismissed
+        case .expired: return .expired
+        case .scheduled: return fireAt <= now ? .due : snoozedUntil == nil ? .upcoming : .snoozed
+        }
+    }
+
+    public func isOverdue(now: Date) -> Bool { state(now: now) == .due && now.timeIntervalSince(fireAt) > Self.overdueAfter }
+
+    /// A new id: 8 lowercase hex characters from a UUID, not in `existing`.
+    public static func newID(existing: Set<String>) -> String {
+        while true {
+            let id = String(UUID().uuidString.lowercased().filter(\.isHexDigit).prefix(8))
+            if !existing.contains(id) { return id }
+        }
+    }
+
+    // MARK: Cleaning and validation (the CLI and the editor share these)
+
+    public static func cleanTitle(_ text: String) -> String { PromptTemplate.clean(text, max: titleMax) }
+
+    /// Cleaned per line (newlines stay), at most `notesMax` characters.
+    public static func cleanNotes(_ text: String) -> String {
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map { PromptTemplate.clean(String($0), max: notesMax) }
+        return String(lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines).prefix(notesMax))
+    }
+
+    /// `--by` and the other display-only "who" texts; empty = `fallback`. "user", "launch" and "cli" are the app's own
+    /// records (the user, a launch, the command): given here they are `fallback` too, so an agent can't pose as them.
+    public static func cleanBy(_ text: String, fallback: String = "cli") -> String {
+        let by = PromptTemplate.clean(text, max: byMax)
+        return by.isEmpty || reservedBy.contains(by.lowercased()) ? fallback : by
+    }
+
+    static let reservedBy: Set<String> = ["user", "launch", "cli", "rule"]
+
+    public enum Field: String, Sendable { case title, notes, when, session, folder, prompt, command, auto, late }
+
+    /// Why this shell command can't be saved; nil = fine.
+    public static func commandProblem(_ text: String) -> String? {
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "The command is empty" }
+        if text.utf8.count > commandMaxBytes { return "The command is longer than 8 KB" }
+        if text.contains("\0") { return "The command contains a NUL character" }
+        // Escape sequences, carriage returns and bidi or zero-width marks can make `show --plan` and the editor show a
+        // different command than the one that runs.
+        if text.unicodeScalars.contains(where: { $0 != "\n" && $0 != "\t" && ($0.properties.generalCategory == .control || $0.properties.generalCategory == .format) }) {
+            return "The command contains a control or invisible formatting character"
+        }
+        return nil
+    }
+
+    /// Why this prompt can't be saved; nil = fine.
+    public static func promptProblem(_ text: String) -> String? {
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "The prompt is empty" }
+        if text.utf8.count > promptMaxBytes { return "The prompt is longer than 32 KB" }
+        return nil
+    }
+
+    /// What keeps this reminder from being saved, per field; empty = valid. `now` given: the due time must be after it.
+    /// The folder check reads the disk (`LaunchPlanner.directory`).
+    public func problems(now: Date? = nil, home: String = NSHomeDirectory()) -> [(field: Field, message: String)] {
+        var found: [(Field, String)] = []
+        if title.trimmingCharacters(in: .whitespaces).isEmpty { found.append((.title, "The title is empty")) }
+        if title.count > Self.titleMax { found.append((.title, "The title is longer than \(Self.titleMax) characters")) }
+        if notes.count > Self.notesMax { found.append((.notes, "The notes are longer than \(Self.notesMax) characters")) }
+        if let now, dueAt <= now { found.append((.when, "The time is in the past")) }
+        if action == .resume, !LaunchPlanner.isValidSessionID(sessionID ?? "") {
+            found.append((.session, (sessionID ?? "").isEmpty ? "A session id is needed to resume a session" : LaunchError.badSessionID.localizedDescription))
+        }
+        if action != .remind || cwd != nil || lateRules.contains(where: { $0.then == .command }) {
+            if let cwd, !cwd.isEmpty {
+                if (try? LaunchPlanner.directory(cwd, home: home)) == nil { found.append((.folder, LaunchError.badWorkingDirectory(cwd).localizedDescription)) }
+            } else {
+                found.append((.folder, "A folder is needed to start the session in"))
+            }
+        }
+        if action == .resume || action == .new, let problem = Self.promptProblem(prompt) { found.append((.prompt, problem)) }
+        if action != .resume, action != .new, prompt.utf8.count > Self.promptMaxBytes { found.append((.prompt, "The prompt is longer than 32 KB")) }
+        if action == .command, let problem = Self.commandProblem(command) { found.append((.command, problem)) }
+        if auto, action == .remind { found.append((.auto, "Run automatically needs an action: a session or a command")) }
+        found += lateProblems().map { (.late, $0) }
+        return found
+    }
+
+    /// The late rules' checks: at most 10, no two for the same lateness, each lateness a valid `--in` duration, each text
+    /// within the main limits, `prompt=` only for a session.
+    func lateProblems() -> [String] {
+        var found: [String] = []
+        if lateRules.count > Self.maxLateRules { found.append("At most \(Self.maxLateRules) late rules") }
+        if Set(lateRules.map(\.after)).count != lateRules.count { found.append("Two late rules have the same time") }
+        for rule in lateRules {
+            let after = LateRule.durationText(rule.after)
+            if !(When.minDuration...When.maxDuration).contains(rule.after) { found.append("A late rule's time must be between 1 minute and 366 days") }
+            switch rule.then {
+            case .prompt:
+                if action != .resume, action != .new { found.append("The rule after \(after) gives a prompt, which needs a session to resume or start") }
+                if let problem = Self.promptProblem(rule.text) { found.append("The rule after \(after): \(problem.lowercased())") }
+            case .command:
+                if let problem = Self.commandProblem(rule.text) { found.append("The rule after \(after): \(problem.lowercased())") }
+            case .run, .remind, .expire: break
+            }
+        }
+        return found
+    }
+
+    // MARK: Operations (§3.1): each returns the changed reminder, or why it is refused
+
+    public enum Refusal: Error, Equatable, LocalizedError {
+        case notDue, notScheduled(ReminderStatus), notClosed, invalid(String)
+
+        public var errorDescription: String? {
+            switch self {
+            case .notDue: "it is not due yet; change its time with edit instead"
+            case .notScheduled(let status): "it is \(status.rawValue) already; reopen it first"
+            case .notClosed: "it is still scheduled"
+            case .invalid(let message): message
+            }
+        }
+    }
+
+    /// Snooze: only a due reminder.
+    public func snoozed(until date: Date, now: Date) -> Result<Reminder, Refusal> {
+        guard state(now: now) == .due else { return .failure(status == .scheduled ? .notDue : .notScheduled(status)) }
+        var r = self
+        r.snoozedUntil = date
+        r.handledAt = nil  // a new fire; also after the clock was set back past the last handling
+        return .success(r)
+    }
+
+    /// Mark as Done (`.done`), Dismiss (`.dismissed`) or expire (`.expired`, by a late rule): only a scheduled reminder.
+    public func closed(_ status: ReminderStatus, by: String, now: Date) -> Result<Reminder, Refusal> {
+        guard self.status == .scheduled else { return .failure(.notScheduled(self.status)) }
+        var r = self
+        r.status = status
+        r.closedAt = now
+        r.closedBy = by
+        return .success(r)
+    }
+
+    /// A successful Resume / Start Session: done, by "launch". `sessionID`: the resumed or the new Claude session's id.
+    public func launched(sessionID: String?, now: Date) -> Result<Reminder, Refusal> {
+        closed(.done, by: "launch", now: now).map { r in
+            var r = r
+            r.launchedAt = now
+            r.launchedSessionID = sessionID
+            return r
+        }
+    }
+
+    /// A command run ended: its start and status are kept; status 0 marks it done by "launch" (when still scheduled).
+    public func ranCommand(status: Int32, startedAt: Date, now: Date) -> Reminder {
+        var r = self
+        r.lastRunAt = startedAt
+        r.exitStatus = Int(status)
+        guard status == 0, case .success(let done) = r.launched(sessionID: nil, now: now) else { return r }
+        return done
+    }
+
+    /// `runs/<id>-<unix time>.log`: a command run's output. nil for an id that is not 8 hex characters (anything can
+    /// write the file), so the name never leaves the folder.
+    public static func logName(id: String, at: Date) -> String? {
+        id.wholeMatch(of: #/[0-9a-f]{8}/#) == nil ? nil : "\(id)-\(Int(at.timeIntervalSince1970)).log"
+    }
+
+    /// The last command run's log; nil when it never ran.
+    public var lastLogName: String? { lastRunAt.flatMap { Self.logName(id: id, at: $0) } }
+
+    // MARK: Late handling (missed while the Mac slept or the app was closed)
+
+    /// What the app does the first time it handles a due fire.
+    public enum Handling: Equatable, Sendable { case panel, run, expire }
+
+    /// Due and not handled yet for this fire.
+    public func needsHandling(now: Date) -> Bool { state(now: now) == .due && (handledAt.map { $0 < fireAt } ?? true) }
+
+    /// How late the app handled the current fire; nil = not handled yet.
+    public var lateness: TimeInterval? { handledAt.flatMap { $0 >= fireAt ? $0.timeIntervalSince(fireAt) : nil } }
+
+    /// The rule with the largest `after` not over `lateness`; nil = none (the reminder's own behaviour).
+    public func lateRule(lateness: TimeInterval) -> LateRule? {
+        lateRules.filter { $0.after <= lateness }.max { $0.after < $1.after }
+    }
+
+    /// The rule the handling picked; nil before handling or when none matched.
+    public var appliedRule: LateRule? { lateness.flatMap(lateRule) }
+
+    /// This reminder with `rule`'s prompt or command in place: what a click, or an automatic run, runs.
+    public func applying(_ rule: LateRule?) -> Reminder {
+        guard let rule else { return self }
+        var r = self
+        switch rule.then {
+        case .prompt: r.prompt = rule.text
+        case .command: (r.action, r.command, r.sessionID, r.closeWhenDone) = (.command, rule.text, nil, false)
+        case .run, .remind, .expire: break
+        }
+        return r
+    }
+
+    /// With the applied rule: what Run / Resume runs now.
+    public var effective: Reminder { applying(appliedRule) }
+
+    /// Runs by itself under `rule` (Allow automatic runs aside): set to run automatically, the rule is not "remind", and
+    /// there is something to run.
+    public func runsAutomatically(under rule: LateRule?) -> Bool {
+        auto && rule?.then != .remind && applying(rule).action != .remind
+    }
+
+    /// The handling at `lateness` (now − `fireAt`): a matching `expire` rule expires it; an automatic one runs when
+    /// `allowed` (Settings' switch); everything else is a panel.
+    public func handling(lateness: TimeInterval, allowed: Bool) -> Handling {
+        let rule = lateRule(lateness: lateness)
+        if rule?.then == .expire { return .expire }
+        return allowed && runsAutomatically(under: rule) ? .run : .panel
+    }
+
+    /// At most this many automatic runs start per handling pass: a catch-up after a long sleep must not start them all.
+    public static let automaticRunsPerPass = 5
+
+    /// The app's handling pass (each tick, at launch, on wake): every due fire not handled yet is marked handled now, then
+    /// expired by its rule, or returned to run automatically; the rest keep their panel. Oldest fire first. `runs`: the ids
+    /// to run (at most `maxRuns`); `skipped`: automatic ones past the cap, left to their panel.
+    public static func handleDue(_ reminders: inout [Reminder], now: Date, allowed: Bool,
+                                 maxRuns: Int = automaticRunsPerPass) -> (runs: [String], skipped: [String]) {
+        var runs: [String] = [], skipped: [String] = []
+        for i in reminders.indices.sorted(by: { reminders[$0].fireAt < reminders[$1].fireAt }) where reminders[i].needsHandling(now: now) {
+            let handling = reminders[i].handling(lateness: now.timeIntervalSince(reminders[i].fireAt), allowed: allowed)
+            reminders[i].handledAt = now
+            if handling == .expire, case .success(let expired) = reminders[i].closed(.expired, by: "rule", now: now) { reminders[i] = expired }
+            if handling == .run {
+                if runs.count < maxRuns { runs.append(reminders[i].id) } else { skipped.append(reminders[i].id) }
+            }
+        }
+        return (runs, skipped)
+    }
+
+    /// Reopen: a done or dismissed reminder is scheduled again; a past due time makes it due at once.
+    public func reopened() -> Result<Reminder, Refusal> {
+        guard status != .scheduled else { return .failure(.notClosed) }
+        var r = self
+        r.status = .scheduled
+        r.closedAt = nil
+        r.closedBy = ""
+        r.snoozedUntil = nil
+        return .success(r)
+    }
+
+    /// Edit: only a scheduled reminder; a new due time clears the snooze. `now` given: the edited due time must be after it
+    /// when it changed.
+    public func edited(now: Date? = nil, home: String = NSHomeDirectory(), _ change: (inout Reminder) -> Void) -> Result<Reminder, Refusal> {
+        guard status == .scheduled else { return .failure(.notScheduled(status)) }
+        var r = self
+        change(&r)
+        if r.dueAt != dueAt { (r.snoozedUntil, r.handledAt) = (nil, nil) }  // a new fire, handled anew
+        if let problem = r.problems(now: r.dueAt != dueAt ? now : nil, home: home).first { return .failure(.invalid(problem.message)) }
+        return .success(r)
+    }
+
+    // MARK: Lists
+
+    /// Drops done, dismissed and expired reminders closed more than 30 days ago. The app calls it; the CLI never prunes.
+    public static func prune(_ reminders: inout [Reminder], now: Date) {
+        reminders.removeAll { $0.status != .scheduled && now.timeIntervalSince($0.closedAt ?? now) > keepClosed }
+    }
+
+    /// Undo: the records in `before` that differ in `after`, by id (nil = it was not there). Only these go back, so a
+    /// reminder the CLI changed meanwhile keeps its change.
+    public static func changes(from before: [Reminder], to after: [Reminder]) -> [String: Reminder?] {
+        let old = Dictionary(before.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let new = Dictionary(after.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        var records: [String: Reminder?] = [:]
+        for id in Set(old.keys).union(new.keys) where old[id] != new[id] { records.updateValue(old[id], forKey: id) }  // keeps a nil value
+        return records
+    }
+
+    /// `self` with `current`'s newer handling and last run: an edit or Undo made from an older copy must not make a handled
+    /// fire look unhandled (a second automatic run) or drop the last run's record.
+    public func keepingRunState(of current: Reminder) -> Reminder {
+        var r = self
+        if let at = current.handledAt, r.handledAt.map({ $0 < at }) ?? true { r.handledAt = at }
+        if let at = current.lastRunAt, r.lastRunAt.map({ $0 < at }) ?? true { (r.lastRunAt, r.exitStatus) = (at, current.exitStatus) }
+        return r
+    }
+
+    /// Puts `records` back by id (nil = remove; a missing one is appended) and returns what they replaced: the redo. A
+    /// record put back keeps the newer handling and last run (`keepingRunState`).
+    @discardableResult
+    public static func swap(_ reminders: inout [Reminder], to records: [String: Reminder?]) -> [String: Reminder?] {
+        var replaced: [String: Reminder?] = [:]
+        for (id, record) in records {
+            let index = reminders.firstIndex { $0.id == id }
+            replaced.updateValue(index.map { reminders[$0] }, forKey: id)  // a nil value stays: redo removes it
+            switch (index, record) {
+            case let (i?, r?): reminders[i] = r.keepingRunState(of: reminders[i])
+            case let (i?, nil): reminders.remove(at: i)
+            case let (nil, r?): reminders.append(r)
+            case (nil, nil): break
+            }
+        }
+        return replaced
+    }
+
+    /// Due first, then by `fireAt`; closed ones after them, newest `closedAt` first.
+    public static func sorted(_ reminders: [Reminder], now: Date) -> [Reminder] {
+        func rank(_ r: Reminder) -> Int { r.status != .scheduled ? 2 : r.state(now: now) == .due ? 0 : 1 }
+        return reminders.sorted { a, b in
+            if rank(a) != rank(b) { return rank(a) < rank(b) }
+            if rank(a) == 2 { return (a.closedAt ?? .distantPast) > (b.closedAt ?? .distantPast) }
+            return a.fireAt < b.fireAt
+        }
+    }
+}
+
+/// `reminders.json`.
+public struct ReminderFile: Codable, Equatable, Sendable {
+    /// The newest file version this build reads and writes.
+    public static let currentVersion = 1
+    public var version = currentVersion
+    public var reminders: [Reminder] = []
+    public init(reminders: [Reminder] = []) { self.reminders = reminders }
+
+    /// A file from a newer Agent Reminders: refused, never repaired (`ReminderStore`).
+    public struct TooNew: Error { public let version: Int }
+
+    /// Missing keys: version 1, no reminders. The version is checked before the reminders are read.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        version = try c.decodeIfPresent(Int.self, forKey: .version) ?? Self.currentVersion
+        guard version <= Self.currentVersion else { throw TooNew(version: version) }
+        reminders = try c.decodeIfPresent([Reminder].self, forKey: .reminders) ?? []
+    }
+}
+
+/// One "if late" rule: handled at least `after` late, do `then` instead (`--if-late <duration> <then>`).
+public struct LateRule: Codable, Equatable, Sendable {
+    public enum Then: String, Codable, Sendable, CaseIterable { case run, remind, prompt, command, expire }
+
+    public var after: TimeInterval
+    public var then: Then
+    /// `prompt` and `command`: the text used instead of the reminder's own.
+    public var text = ""
+
+    public init(after: TimeInterval, then: Then, text: String = "") {
+        self.after = after
+        self.then = then
+        self.text = then == .prompt || then == .command ? text : ""
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let after = try c.decode(TimeInterval.self, forKey: .after)
+        // Anything can write the file: a negative time matches every fire, a huge one traps in `Int(_:)` (show, --json).
+        guard (When.minDuration...When.maxDuration).contains(after) else {
+            throw DecodingError.dataCorruptedError(forKey: .after, in: c, debugDescription: "a late rule's time must be 1 minute to 366 days")
+        }
+        self.init(after: after, then: try c.decode(Then.self, forKey: .then),
+                  text: try c.decodeIfPresent(String.self, forKey: .text) ?? "")
+    }
+
+    /// `--if-late <duration> <then>`: `run`, `remind`, `expire`, `prompt=<text>` or `command=<text>`; the duration in the
+    /// `--in` grammar. The text is checked with the reminder (`Reminder.problems`).
+    public static func parse(_ duration: String, _ then: String) throws -> LateRule {
+        let after: TimeInterval
+        do { after = try When.duration(duration) } catch { throw When.Invalid(message: "--if-late takes a duration like 1h or 1d first, not '\(duration)'") }
+        let parts = then.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+        guard let kind = Then(rawValue: parts[0]), (parts.count == 2) == (kind == .prompt || kind == .command) else {
+            throw When.Invalid(message: "--if-late \(duration) takes run, remind, expire, prompt=<text> or command=<text>, not '\(then)'")
+        }
+        return LateRule(after: after, then: kind, text: parts.count == 2 ? parts[1] : "")
+    }
+
+    /// The CLI form of `then`: "remind", "prompt=<text>".
+    public var thenText: String { then == .prompt || then == .command ? "\(then.rawValue)=\(text)" : then.rawValue }
+
+    /// What it does, in a few words: the pop-up's "rule: …".
+    public var summary: String {
+        switch then {
+        case .run: "run as planned"
+        case .remind: "remind only"
+        case .prompt: "a different prompt"
+        case .command: "a different command"
+        case .expire: "expire"
+        }
+    }
+
+    /// "1d12h", "90m" → "1h30m": the `--in` form, which `When.duration` reads back.
+    public static func durationText(_ seconds: TimeInterval) -> String {
+        var rest = Int(seconds / 60)
+        var text = ""
+        for (unit, minutes) in [("d", 1440), ("h", 60), ("m", 1)] where rest >= minutes {
+            text += "\(rest / minutes)\(unit)"
+            rest %= minutes
+        }
+        return text.isEmpty ? "0m" : text
+    }
+}

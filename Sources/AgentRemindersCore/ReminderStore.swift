@@ -1,0 +1,115 @@
+import Foundation
+import os
+
+/// `reminders.json`, shared by the app and the `agent-reminders` CLI. Every access holds `flock` on `reminders.lock`; writes are
+/// atomic (temp file + rename), owner-only (folder 0700, file 0600: prompts can hold private text). Not cached: callers
+/// `load()` when they need it.
+public final class ReminderStore: @unchecked Sendable {
+    /// `AGENT_REMINDERS_STORE=<path>` points the app and the CLI at another file (tests, scratch runs).
+    public static var defaultURL: URL {
+        if let path = ProcessInfo.processInfo.environment["AGENT_REMINDERS_STORE"], !path.isEmpty { return URL(fileURLWithPath: path) }
+        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Agent Reminders/reminders.json")
+    }
+
+    private static let log = Logger(subsystem: "com.padina.agentreminders", category: "store")
+    /// nil = memory only (tests, demo).
+    public let url: URL?
+    private let memoryLock = NSLock()
+    private var memory = ReminderFile()
+    /// false (the CLI): an unreadable file is never moved aside; it reads as empty, nothing is written and `failure` says so.
+    private let repair: Bool
+    /// The first file left alone (unreadable without `repair`, a read error, a newer version) or failed save; the CLI
+    /// reports it and exits 1, the app shows it in a note.
+    public private(set) var failure: String?
+    /// The app: the unreadable file was moved to `reminders.broken.json` (it shows a note). Cleared by the caller.
+    public var repaired = false
+
+    public init(url: URL?, repair: Bool = true) { self.url = url; self.repair = repair }
+
+    /// `runs/` beside the file: prompts (0600) and scripts (0700), kept 7 days; nil for a memory store.
+    public var runsDirectory: URL? { url?.deletingLastPathComponent().appendingPathComponent("runs") }
+
+    public func load() -> ReminderFile {
+        guard let url else { return memoryLock.withLock { memory } }
+        return locked(url) { read(url) ?? ReminderFile() }
+    }
+
+    /// flock → load → body → atomic save (only when changed) → unlock. Returns what body returns; a throwing body saves nothing.
+    @discardableResult
+    public func mutate<R>(_ body: (inout ReminderFile) throws -> R) rethrows -> R {
+        guard let url else { return try memoryLock.withLock { try body(&memory) } }
+        return try locked(url) {
+            let loaded = read(url)
+            var file = loaded ?? ReminderFile()
+            let before = file
+            let result = try body(&file)
+            if file != before, loaded != nil { write(file, to: url) }
+            return result
+        }
+    }
+
+    private func locked<R>(_ url: URL, _ body: () throws -> R) rethrows -> R {
+        let dir = url.deletingLastPathComponent()
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        let fd = open(dir.appendingPathComponent("reminders.lock").path, O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
+        if fd >= 0 { flock(fd, LOCK_EX) } else { Self.log.error("reminders.lock could not be opened; going on without the lock") }
+        defer { if fd >= 0 { flock(fd, LOCK_UN); close(fd) } }
+        return try body()
+    }
+
+    /// Missing or 0 bytes = empty. Unreadable = renamed to `reminders.broken.json`, empty; without `repair`, left alone. nil = left
+    /// alone and never written over: a read error other than a missing file, a file from a newer Agent Reminders, or unreadable
+    /// without `repair`.
+    private func read(_ url: URL) -> ReminderFile? {
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return ReminderFile()
+        } catch {
+            failure = failure ?? "\(url.path) could not be read (\(error.localizedDescription)); nothing was changed"
+            return nil
+        }
+        if data.isEmpty { return ReminderFile() }  // 0 bytes (a crash mid-create, `touch`): empty, not unreadable
+        do {
+            return try Self.decoder.decode(ReminderFile.self, from: data)
+        } catch let newer as ReminderFile.TooNew {
+            failure = failure ?? "\(url.path) is from a newer version of Agent Reminders (file version \(newer.version)); update Agent Reminders. Nothing was changed"
+            return nil
+        } catch where !repair {
+            failure = failure ?? "\(url.path) is unreadable; nothing was changed (fix the file or move it aside)"
+            return nil
+        } catch {
+            let broken = url.deletingLastPathComponent().appendingPathComponent("reminders.broken.json")
+            try? FileManager.default.removeItem(at: broken)
+            try? FileManager.default.moveItem(at: url, to: broken)
+            repaired = true
+            Self.log.error("reminders file unreadable, moved to reminders.broken.json")
+            return ReminderFile()
+        }
+    }
+
+    private func write(_ file: ReminderFile, to url: URL) {
+        do {
+            try Self.encoder.encode(file).write(to: url, options: .atomic)
+            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+        } catch {
+            Self.log.error("reminders save failed: \(error.localizedDescription, privacy: .public)")
+            failure = failure ?? "could not save \(url.path): \(error.localizedDescription)"
+        }
+    }
+
+    public static let encoder: JSONEncoder = {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]  // hand-readable: agents and users may inspect it
+        return encoder
+    }()
+
+    public static let decoder: JSONDecoder = {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }()
+}

@@ -1,0 +1,59 @@
+# Changelog
+
+All notable changes to Agent Reminders are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - 2026-12-11
+
+### Added
+
+- Reminders your agents set: `agent-reminders add` with a time (`--in 3d`, `--at 14:30`), a prompt, and an action:
+  resume this Claude Code session (`--resume-self`), resume a Codex thread, start a new session in a folder, or just
+  remind you. `list`, `show`, `snooze`, `edit`, `done` and `dismiss` with `--json` for agents.
+- Every reminder carries the session that set it: inside Claude Code or Codex, `add` needs `--session-name` and
+  `--subject` (exit 2 without them, saying which is missing); the session id (`$CLAUDE_CODE_SESSION_ID` or
+  `$CODEX_THREAD_ID`, or `--session-id`) and the folder `add` ran in are recorded for every action, remind-only too.
+  The main window's rows show the action, the session's name and the folder's name (the full folder in the tooltip),
+  Group By › Session groups by name, search finds name, subject, id and folder, Details has a From session section
+  (copy the id, show the folder in Finder) and the pop-ups' line names the session. `edit` changes the name and the
+  subject; `show` and `--json` have `session_name`, `subject`, `session_id` and `origin_cwd`. Phone pushes leave all
+  of it out. Reminders from before keep loading.
+- Agent setup: `agent-reminders setup install --claude` / `--codex` (and Settings › Agents) installs a Claude Code skill or a
+  marked `AGENTS.md` note; `uninstall` removes exactly what it added.
+- Alert panels that stay until you act: Resume Session / Start Session with one click, Snooze with your default time
+  and a menu of others, Done, Dismiss and Details. A failed launch shows why and offers Try Again.
+- Pop-up styles per case: a reminder that comes due is a Capsule (one line that opens when you point at it, or on a
+  click on its title or chevron); one back from a snooze, or still due after 10 minutes, is a full Hairline card. Settings ›
+  Pop-ups changes each, with Preview and Restore Defaults.
+- Two or more due at once share one card in the corner: "N reminders due", then a row each with its state, title,
+  main button and "…" menu, at most 5 rows, then "+N more — Open Agent Reminders". Settings › Pop-ups › Reminders in a
+  group: Click to expand (a click opens one row in place, the card grows downward) or Always expanded. A row back from
+  a snooze or a failed run is always open. Nothing moves when you point at it.
+- Menu-bar icon with a dot and a count, a status panel of what is due and what comes next, and a menu with the due
+  reminders, New Reminder…, Pause Alerts and Settings.
+- Main window: Due, Upcoming, Snoozed, Done, Dismissed and All, grouped by session, agent or folder, with search
+  (`session:` and `folder:`), a context menu and the reminder editor.
+- Reminder editor: title, notes, quick times, the three actions, recent Claude Code sessions, a folder picker, the
+  prompt and Close the session when done; Run Now; past reminders open read-only with Duplicate.
+- Sessions open in Terminal, iTerm2, Ghostty, Ghostex (focuses a session that is still open) or a command of your
+  own, with optional wrapper commands for `claude` and `codex`.
+- Shell-command reminders: `--run <command>` / `--run-file <path|->` runs `/bin/zsh -l -c` in the reminder's folder
+  without the agent's variables, stopped after 10 minutes, its output (up to 1 MB) kept for 7 days; Run Command in
+  the pop-up, Show Output after. A command (`--run`, `--if-late … command=`) with control or invisible characters
+  is refused.
+- Automatic runs: `--auto` (and Run automatically in the editor) resumes, starts or runs the command by itself when
+  due, only while Settings › Agents › Allow automatic runs is on (off by default; the CLI can't turn it on). A quiet
+  "Ran automatically" Capsule after; a failed run is a Hairline card with Run Again and Show Output. Automatic
+  reminders carry an Automatic badge everywhere. They run one at a time; after a long sleep at most 5 start and the
+  rest show their panel.
+- Catch-up and late rules: a reminder missed while the Mac slept or the app was closed fires at launch or wake;
+  `--if-late <duration> run|remind|expire|prompt=<text>|command=<text>` (and the editor's "If it runs late") decides
+  what happens when it is that late. Expired reminders get their own list.
+- Phone pushes through ntfy (Settings › Phone): your own server with an access token, or a topic on the public
+  ntfy.sh, with a fallback topic URL; the token and fallback URL in the login keychain. A reminder coming due (with
+  how late), an automatic run's result and an expired one; title, kind of action, folder name and lateness only,
+  never the prompt or the command. Only reminders set to send go: `--push on` from an agent or Send to phone in the
+  editor, off by default.
+- Settings (General, Pop-ups, Sessions, Agents, Phone), About, a first-run Welcome, the Agent Reminders Guide tour and What's New after
+  updates, in-app updates through Sparkle, and an occasional Ko-fi support card.

@@ -1,0 +1,124 @@
+import ServiceManagement
+import SwiftUI
+
+/// First-launch welcome (MBX-18): where the icon is, how agents add reminders, how to get back in without the icon
+/// (MBX-8, MBX-9), and the login item (MBX-17), recommended here because a closed app cannot alert. Shown once from
+/// AppDelegate; the Guide tour follows it.
+@MainActor
+enum WelcomeWindow {
+    private static var window: NSWindow?
+    static var isShowing: Bool { window?.isVisible == true }
+
+    static func show() {
+        if window == nil {
+            let w = NSWindow(contentViewController: NSHostingController(rootView: WelcomeView(
+                onSetUpAgents: { window?.close(); SettingsWindow.shared.show(tab: "Agents") },
+                onDone: { window?.close() })))
+            w.title = "Welcome"
+            w.styleMask = [.titled, .closable]
+            w.isReleasedWhenClosed = false
+            w.center()
+            window = w
+            // Release on close: a kept-alive window keeps the login toggle's activation subscription running.
+            Task { @MainActor in
+                for await _ in NotificationCenter.default.notifications(named: NSWindow.willCloseNotification, object: w) { break }
+                window = nil
+            }
+        }
+        if let window { AccessoryWindows.shared.show(window) }
+    }
+}
+
+struct WelcomeView: View {
+    let onSetUpAgents: () -> Void
+    let onDone: () -> Void
+    /// Renders pass the repo's icon and a fixed login state (under XCTest both are the test runner's).
+    var icon: NSImage = NSApp.applicationIconImage
+    var loginStatus: SMAppService.Status?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(nsImage: icon).resizable().frame(width: 56, height: 56).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Welcome to Agent Reminders").font(.title2.bold())
+                    Text("Your coding agent says it will check again in three days. Agent Reminders makes that true: the agent leaves a reminder, and when it is due one click brings the same session back.")
+                        .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            row("clock.arrow.circlepath", "Agent Reminders lives in the menu bar.",
+                "Its icon shows a dot and a count when a reminder is due. Click it for what is due and what comes next.")
+            row("terminal", "Agents add reminders with `agent-reminders`.",
+                "Set Up Agents installs a small skill so Claude Code and Codex know the command. Nothing runs until you click.")
+            row("questionmark.circle", "Icon missing?",
+                "Open Agent Reminders again from Applications to get its window, or check System Settings › Menu Bar.")
+            VStack(alignment: .leading, spacing: 4) {
+                LaunchAtLoginToggle(preview: loginStatus)
+                Text("Recommended: Agent Reminders can only alert you while it is open.").font(.callout).foregroundStyle(.secondary)
+            }
+            SupportBox()
+            HStack {
+                Button("Set Up Agents…", action: onSetUpAgents)
+                Spacer()
+                Button("Done", action: onDone).keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(24)
+        .frame(width: 440)
+    }
+
+    private func row(_ symbol: String, _ title: LocalizedStringKey, _ detail: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: symbol).font(.title2).foregroundStyle(Theme.accent).frame(width: 28).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.headline)
+                Text(detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+/// Free-and-open-source note with the Ko-fi link; the welcome window's own next step stays the primary action.
+struct SupportBox: View {
+    var body: some View {
+        GroupBox {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Free and open source").font(.headline)
+                    Text("If Agent Reminders saves you time, a coffee on Ko-fi keeps the next one coming.")
+                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                Button("Support on Ko-fi ☕") { SupportPrompt.shared.openKofi() }.buttonStyle(.bordered)
+            }
+            .padding(4)
+        }
+    }
+}
+
+/// Settings › General and the welcome window (MBX-17): user action only, status re-read on activation.
+struct LaunchAtLoginToggle: View {
+    /// Renders: a fixed status instead of this process's (the test runner has no login item).
+    var preview: SMAppService.Status?
+    @State private var status = SMAppService.mainApp.status
+
+    var body: some View {
+        let status = preview ?? status
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle("Open at Login", isOn: Binding(
+                get: { status == .enabled },
+                set: { on in
+                    try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister()
+                    self.status = SMAppService.mainApp.status
+                }))
+            if status == .requiresApproval {
+                Button("Allow in Login Items…") { SMAppService.openSystemSettingsLoginItems() }
+            } else if status == .notFound {
+                Text("Move Agent Reminders to Applications to open it at login.").font(.callout).foregroundStyle(.secondary)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            self.status = SMAppService.mainApp.status  // the user may change it in System Settings
+        }
+    }
+}

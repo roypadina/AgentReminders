@@ -1,0 +1,51 @@
+name: Bug report
+description: Something isn't working as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Please **don't paste prompts, session ids or folder paths** you'd rather keep out of a public issue. Use placeholders like `~/Code/app`.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `agent-reminders add --title test --in 1m --resume-self --prompt hi --session-name test --subject "Bug repro"`
+        2. Wait for the reminder
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: "15.3"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Agent Reminders version and install method
+      placeholder: "0.1.0, Homebrew"
+    validations:
+      required: true
+  - type: dropdown
+    id: launcher
+    attributes:
+      label: Sessions open in
+      options:
+        - Terminal
+        - iTerm2
+        - Ghostty
+        - Ghostex
+        - Custom command
+        - Not sure
+    validations:
+      required: true

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- The arc is a filled outline, not a stroke: actool draws a stray sliver along stroked curves. -->
+  <g transform="translate(512 512) scale(1.1) translate(-548 -497)">
+    <path fill="#FFFFFF" d="M228 550A252 252 0 1 0 480 298A22 22 0 0 0 480 342A208 208 0 1 1 272 550A22 22 0 0 0 228 550Z"/><circle cx="480" cy="550" r="32" fill="#FFFFFF"/>
+    <g stroke="#FFFFFF" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M535 265L480 320L535 375"/><path d="M480 550L389 497"/><path d="M480 550L610 475"/>
+    </g>
+  </g>
+</svg>
