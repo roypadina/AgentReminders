@@ -246,7 +246,7 @@ public enum LaunchPlanner {
         // The Claude Code extension's link (`/open?session=&prompt=`), after the folder's window is open. The prompt is
         // percent-encoded to unreserved characters only, so it is inert inside the script's single quotes.
         case .vscode:
-            command = "Claude Code extension: " + (session.map { "resume \($0)" } ?? "new session") + ", prompt from the prompt file"
+            command = "Claude Code extension: " + (session.map { "resume \($0)" } ?? "new session") + ", prompt in the link"
             line = "/bin/zsh -f \(q(scriptPath))"
         case .custom:
             let custom = settings.customCommand.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -257,7 +257,7 @@ public enum LaunchPlanner {
         // The prompt is the agent's positional argument: starting with "-" it would be an option. A leading newline makes it
         // plain text for claude and codex alike.
         if text.first == "-" { text = "\n" + text }
-        if launcher == .vscode { script = vscodeScript(cwd: cwd, session: session, prompt: text) }
+        if launcher == .vscode { script = vscodeScript(cwd: cwd, session: session, prompt: text, promptPath: promptPath) }
         // Only Ghostex can find the window of an agent session; Settings can turn that off.
         let reuse = launcher == .ghostex && settings.reuseRunningGhostex ? session : nil
         return LaunchPlan(cwd: cwd, title: title, promptText: text, promptPath: promptPath, scriptPath: scriptPath, script: script,
@@ -270,7 +270,10 @@ public enum LaunchPlanner {
     /// VS Code: open the folder, give the window a moment, then the extension's link (verified 2026-12-11, extension 2.1.325:
     /// the session opens with the prompt filled in, not sent). shortcut: a fixed 2 s wait; a cold
     /// VS Code start may take longer, then the link opens in whichever window is first.
-    static func vscodeScript(cwd: String, session: String?, prompt: String) -> String {
+    static func vscodeScript(cwd: String, session: String?, prompt: String, promptPath: String) -> String {
+        // shortcut: links over ~8000 prompt characters untested; the rest stays in the prompt file the agent can read.
+        let prompt = prompt.count <= vscodePromptMax ? prompt
+            : String(prompt.prefix(vscodePromptMax)) + "\n\n[Cut here. The whole reminder is in \(promptPath)]"
         var allowed = CharacterSet.alphanumerics.intersection(CharacterSet(charactersIn: Unicode.Scalar(0)..<Unicode.Scalar(128)))
         allowed.insert(charactersIn: "-._~")
         let encoded = prompt.addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
@@ -280,10 +283,12 @@ public enum LaunchPlanner {
             # Agent Reminders reminder
             open -b com.microsoft.VSCode \(shellQuote(cwd)) || exit 1
             sleep 2
-            open \(shellQuote(link))
+            open -b com.microsoft.VSCode \(shellQuote(link)) 2>/dev/null
 
             """
     }
+
+    static let vscodePromptMax = 8000
 
     /// The prompt file (§6.3): the only place the reminder's texts meet. Values are inserted once, never expanded.
     public static func promptText(_ r: Reminder, settings: LaunchSettings, now: Date, unavailable: String? = nil,

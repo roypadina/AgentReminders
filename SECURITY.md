@@ -18,7 +18,8 @@ ntfy server if you set up phone pushes. It requests no elevated privileges and h
 
 - **Launching agents:** nothing starts without a click, unless you turn on Settings → Agents → Allow
   automatic runs (off by default; the `agent-reminders` command cannot turn it on, though a process that can run shell commands as you could still change the app's settings). The prompt an agent wrote is written to an
-  owner-only file and passed as `"$(< file)"`; it never becomes part of a shell line. Session ids,
+  owner-only file and passed as `"$(< file)"`; it never becomes part of a shell line. VS Code is the one exception: the
+  prompt goes into the Claude Code extension's link, percent-encoded to `[A-Za-z0-9-._~%]` inside single quotes. Session ids,
   folders and titles are validated and shell-quoted (`LaunchPlanner`). Ghostex gets arguments, not
   shell text. Agents start in a login shell without the agent-session variables of the app's
   environment, and without any permission flags.

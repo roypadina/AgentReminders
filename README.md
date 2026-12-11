@@ -33,7 +33,7 @@ brew install --cask roypadina/tap/agent-reminders
 &nbsp;
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/status-panel-dark.png"><img src="docs/screenshots/status-panel.png" alt="The Agent Reminders status panel: due reminders with Done, Start, Try Again and Resume buttons, then upcoming reminders" width="300"></picture>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/main-window-dark.png"><img src="docs/screenshots/main-window.png" alt="The Agent Reminders main window: a sidebar with Due, Upcoming, Snoozed, Done, Dismissed, Expired and All, and every reminder grouped by session" width="720"></picture>
+<img src="docs/screenshots/main-window.png" alt="The Agent Reminders main window: a sidebar with Due, Upcoming, Snoozed, Done, Dismissed, Expired and All, and every reminder grouped by session" width="720"></picture>
 
 </div>
 
@@ -202,7 +202,9 @@ are its own) and no Full Disk Access. Open at Login is optional and only through
 - **Only Ghostex can find a session that is still open.** With Terminal, iTerm2, Ghostty, cmux or a custom command,
   Resume opens the session in a new window even if it is open elsewhere; close the old one.
 - **VS Code opens Claude only, and waits for you.** It needs the Claude Code extension; the session opens with the
-  prompt filled in, and you press Return to send it. Codex reminders need a terminal launcher.
+  prompt filled in, and you press Return to send it. So a session reminder set to run automatically shows its pop-up
+  instead. Codex reminders need a terminal launcher. VS Code reads sessions from its own Claude Code config folder, not
+  one a reminder recorded with `CLAUDE_CONFIG_DIR`.
 - **Close the session when done** ends the session in Ghostex. Elsewhere it is an instruction in the prompt: the agent
   stops and says so, and you close the window.
 - **Claude Code config folders.** `agent-reminders add` run in a session with a non-default `CLAUDE_CONFIG_DIR` records it, so
@@ -226,7 +228,8 @@ are its own) and no Full Disk Access. Open at Login is optional and only through
   preferences.
 - **Agent text never reaches a shell line**, except a command reminder's own command, which is shell by design: read it
   in the editor or with `agent-reminders show <id> --plan` before you run it or allow it to run automatically. The prompt
-  goes to a file the launch reads; ids, folders and titles are checked and quoted. Sessions start in a login shell without the parent session's variables and without any
+  goes to a file the launch reads (with VS Code, into the extension's link, percent-encoded inside single quotes); ids,
+  folders and titles are checked and quoted. Sessions start in a login shell without the parent session's variables and without any
   permission flags.
 - The agent you resume sends what it reads to its own provider (Anthropic, OpenAI), as in any session you start.
 - **Allow automatic runs guards against agents limited to the `agent-reminders` command.** An agent that can run any shell

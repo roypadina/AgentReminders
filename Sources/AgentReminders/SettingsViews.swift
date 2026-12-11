@@ -217,7 +217,7 @@ struct SessionsTab: View {
                          : "The command needs {script}, the launch script it runs.")
                         .formFooter()
                 } else if launcher == .vscode {
-                    Text("Opens the reminder's folder in VS Code, then the session in the Claude Code extension with the prompt filled in: press Return to send it. Codex reminders can't open here, and the Claude command below isn't used.").formFooter()
+                    Text("Opens the reminder's folder in VS Code, then the session in the Claude Code extension with the prompt filled in: press Return to send it. Codex reminders can't open here, reminders set to run automatically wait for your click, and the Claude command below isn't used.").formFooter()
                 } else {
                     Text("Only Ghostex can find a session that is still open. With other terminals, Resume opens the session in a new window even if it is open elsewhere.").formFooter()
                 }

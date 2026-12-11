@@ -9,12 +9,13 @@ All notable changes to Agent Reminders are documented here. The format follows
 ### Added
 
 - Sessions can open in cmux and in VS Code. VS Code opens Claude reminders in the Claude Code extension, with the
-  prompt filled in for you to send; Codex reminders need a terminal.
+  prompt filled in for you to send, so reminders set to run automatically show their pop-up there instead; Codex
+  reminders need a terminal.
 
 ### Changed
 
 - Settings › Agents › Allow automatic runs: the footer now says that no `agent-reminders` command turns it on.
-- The README screenshots have dark-mode versions.
+- The README's pop-up and panel screenshots have dark-mode versions.
 
 ## [0.1.0] - 2026-12-11
 

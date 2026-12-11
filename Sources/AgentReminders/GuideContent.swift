@@ -38,7 +38,7 @@ enum GuideApp {
                   picture: "The Agent Reminders panel with due reminders and the upcoming ones.", art: .menuBar),
         GuidePage(tour: "resume", introduced: "0.1.0", updated: "0.1.1", changed: "Sessions can now open in cmux or VS Code too: pick one in Settings › Sessions",
                   title: "One click brings the session back",
-                  text: "Resume Session reopens the same conversation with the agent's own note; Start Session opens a fresh one. The panel names the agent, the session and the folder before you click. Settings › Sessions picks where it opens: Terminal, iTerm2, Ghostty, Ghostex, cmux, VS Code or your own command.",
+                  text: "Resume Session reopens the same conversation with the agent's own note; Start Session opens a fresh one. The panel names the agent, the session and the folder before you click. Settings › Sessions picks where it opens.",
                   picture: "A due reminder's Capsule, open, with Resume Session, Snooze, Done and Details.", art: .resume),
         GuidePage(tour: "snooze-done-dismiss", introduced: "0.1.0",
                   title: "Snooze, done or dismiss",

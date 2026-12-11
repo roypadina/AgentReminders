@@ -66,9 +66,14 @@ final class LaunchPlannerTests: XCTestCase {
         let lines = p.script.components(separatedBy: "\n")
         XCTAssertEqual(Array(lines.prefix(4)), ["#!/bin/zsh -f", "# Agent Reminders reminder", "open -b com.microsoft.VSCode '\(home.app)' || exit 1", "sleep 2"])
         let link = lines[4]
-        XCTAssertTrue(link.hasPrefix("open 'vscode://anthropic.claude-code/open?session=\(sessionA)&prompt=This%20is%20"), link)
+        XCTAssertTrue(link.hasPrefix("open -b com.microsoft.VSCode 'vscode://anthropic.claude-code/open?session=\(sessionA)&prompt=This%20is%20"), link)
+        XCTAssertTrue(link.hasSuffix("' 2>/dev/null"), "a failed open must not echo the link")
         XCTAssertTrue(link.contains("a%20b%27%24%28x%29%60y%60%26z%3D1"), link)
         XCTAssertEqual(link.filter { $0 == "'" }.count, 2, "only the wrapping quotes")
+        r.prompt = String(repeating: "x", count: 20_000)
+        let long = try plan(r, LaunchSettings(launcher: .vscode)).script
+        XCTAssertLessThan(long.count, LaunchPlanner.vscodePromptMax * 3 + 1000, "the link is capped")
+        XCTAssertTrue(long.contains("The%20whole%20reminder%20is%20in%20%2Ftmp%2Fcb%20runs%2FRUN.prompt.md"))
         let new = try plan(make(.new), LaunchSettings(launcher: .vscode))
         XCTAssertNil(new.newSessionID, "the extension picks the id")
         XCTAssertFalse(new.script.contains("session="))
