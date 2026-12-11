@@ -219,8 +219,9 @@ are its own) and no Full Disk Access. Open at Login is optional and only through
   the prompt and script of each launch, and the output of each command, in `runs/` beside it for 7 days. Done, dismissed and expired reminders are deleted 30
   days after they close.
 - **Prompts are plain text.** Anything an agent or you write into a reminder is readable by your user account.
-- **Only GitHub is contacted**, for the daily update check, plus your ntfy server if you set up Settings → Phone. No
-  analytics, no telemetry, no crash reporting, no accounts.
+- **Network:** GitHub for the daily update check, your ntfy server if you set up Settings → Phone, one anonymous usage
+  report a day (you can turn it off, see [Usage data](#usage-data-and-reports)) and a bug report or feature request when you
+  send one. No crash reporting, no accounts. The `agent-reminders` command sends nothing.
 - **What goes to the phone:** the reminder's title, the kind of action (resume, new session, command, reminder), the
   folder's name (not its path) and how late — never the prompt, the command, paths, session ids or notes. A topic on
   a public server is readable by anyone who knows its name: pick a long random one, and keep secrets out of titles.
@@ -236,6 +237,36 @@ are its own) and no Full Disk Access. Open at Login is optional and only through
   command as you can also run commands itself, change Agent Reminders' preferences file, or read the ntfy token with
   `/usr/bin/security`: macOS doesn't separate programs running as the same user.
 
+### Usage data and reports
+
+**Usage data (on by default).** Once a day Agent Reminders sends one anonymous report, so I can see which versions and
+settings are used and what to fix next. The report never holds the text, title, prompt, command, folder, session or id of
+any reminder, your ntfy server or topic, or anything that identifies you. It holds:
+
+- a random ID made on your Mac (not tied to you, your Mac or your Apple ID), the day, the app version and build, the macOS
+  major version (for example 27), Apple Silicon or Intel, and your language;
+- how long ago Agent Reminders was installed, in ranges (0, 1, 2–7, 8–30, 31–90, 91+ days);
+- which settings are on: booleans, choices and count ranges (0, 1–2, 3–5, 6–10, 11+), such as the launcher you picked, whether
+  automatic runs, phone push and Open at Login are on, whether a custom command is set (never the command), the default
+  snooze, the pop-up style per case and how many reminders are scheduled ([the full list](Sources/AgentReminders/Store.swift),
+  `usageSettings()`);
+- counts since the last report: reminders created in the app, reminders run (a session or a command) by you or automatically, reminders
+  marked done, dismissed or snoozed, phone pushes sent, and which button you chose on the feedback and Ko-fi cards.
+
+The complete list of fields is one function: `UsageData.report` in [UsageData.swift](Sources/AgentReminders/UsageData.swift).
+The report goes through a small relay I run on Cloudflare, which stores it and forwards it to [TelemetryDeck](https://telemetrydeck.com)
+(EU-hosted, built for privacy). Neither stores your IP address. The first report waits at least 24 hours after you install or
+update to a version that has the switch.
+
+**Turn it off:** Settings → General → Usage Data, or `defaults write com.padina.agentreminders usageDataEnabled -bool false`.
+Off deletes the random ID and any counts not yet sent, and nothing more is sent.
+
+**Bug reports and feature requests** you send from the app (**Report a Bug…** and **Request a Feature…** in the menu) go
+through the same relay, which stores the report and opens a public GitHub issue for it. A report holds what you type, the
+app and Mac details shown under the checkbox (app and macOS version, Apple Silicon or Intel, launcher, and whether automatic
+runs and phone push are on; ticked by default, untick to leave them out) and a few fields that help the relay drop spam
+(how long the form was open). Source builds (without the release relay) open GitHub in your browser instead and send nothing.
+
 ## Uninstall
 
 1. Remove the agent setup in **Settings → Agents** (or `agent-reminders setup uninstall --claude` and `--codex`), then quit
@@ -247,7 +278,10 @@ are its own) and no Full Disk Access. Open at Login is optional and only through
 
 ## Feature requests and contributions
 
-Have an idea for Agent Reminders? [Request a feature](https://github.com/roypadina/AgentReminders/issues/new?template=feature_request.yml) and say what you're trying to do; that matters more than the exact feature. Found a bug? [Report it](https://github.com/roypadina/AgentReminders/issues/new?template=bug_report.yml). Agent Reminders is in beta, so a bug report counts as much as a feature request.
+The quickest way is from the app: **Report a Bug…** or **Request a Feature…** in the Agent Reminders menu. No GitHub account
+needed; your report becomes a public GitHub issue, so leave out anything private.
+
+Or on GitHub: have an idea for Agent Reminders? [Request a feature](https://github.com/roypadina/AgentReminders/issues/new?template=feature_request.yml) and say what you're trying to do; that matters more than the exact feature. Found a bug? [Report it](https://github.com/roypadina/AgentReminders/issues/new?template=bug_report.yml). Agent Reminders is in beta, so a bug report counts as much as a feature request.
 
 Code is welcome too: small, focused pull requests, and an issue first for anything bigger. See [CONTRIBUTING.md](CONTRIBUTING.md).
 

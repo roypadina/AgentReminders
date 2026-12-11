@@ -35,6 +35,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Ran before: the first GUI launch sets it (below). Read before that.
         let existingInstall = UserDefaults.standard.bool(forKey: DefaultsKey.didShowWelcome)
         StatusItem.shared.install(store: store)
+        FeedbackWindow.app = FeedbackApp(
+            name: "Agent Reminders", slug: "agentreminders", repo: "roypadina/AgentReminders",
+            diagnostics: { store.feedbackDiagnostics() },
+            present: { AccessoryWindows.shared.show($0) },
+            supporterNote: "Tipped on Ko-fi? Add your Ko-fi name and your request goes to the front of my queue.",
+            onBugSent: { SupportPrompt.shared.recordBugSent() })
+        UsageData.slug = "agentreminders"
+        UsageData.endpoint = { FeedbackWindow.app.endpoint }
+        if store.mode != .app {  // the demo promises no writes and no network: no usage data, reports open GitHub instead
+            UsageData.blocked = true
+            FeedbackWindow.app.compiledEndpoint = ""
+        }
         _ = Updates.controller  // starts the daily update check
         store.start()  // the tick, wake and activation; shows what is due (missed ones too)
         // The demo promises no settings writes: no Welcome, guide or Ko-fi bookkeeping (opening them by hand still writes).

@@ -16,7 +16,7 @@ extension View {
 // MARK: General
 
 struct GeneralTab: View {
-    static let height: CGFloat = 610
+    static var height: CGFloat { UsageData.endpoint().isEmpty ? 610 : 730 }  // +Usage Data section
     @Bindable var store: Store
     /// Renders: a fixed login state (the test runner has no login item).
     var loginStatus: SMAppService.Status?
@@ -24,6 +24,7 @@ struct GeneralTab: View {
     @AppStorage(DefaultsKey.defaultSnooze) private var defaultSnooze = Remind.Option.hour1
     // Sparkle's own key; read here so opening Settings never starts the updater (renders, tests).
     @State private var autoChecks = UserDefaults.standard.object(forKey: "SUEnableAutomaticChecks") as? Bool ?? true
+    @State private var usageData = UsageData.enabled
 
     var body: some View {
         Form {
@@ -46,6 +47,16 @@ struct GeneralTab: View {
                     .onChange(of: autoChecks) { Updates.controller.updater.automaticallyChecksForUpdates = autoChecks }
                 Button("Check for Updates…") { Updates.check() }
             }
+            if !UsageData.endpoint().isEmpty {  // builds without a relay send nothing, so no switch either
+                Section {
+                    Toggle("Share anonymous usage data", isOn: $usageData)
+                        .onChange(of: usageData) { UsageData.enabled = usageData }
+                } header: {
+                    Text("Usage Data")
+                } footer: {
+                    Text("Once a day: app version, macOS version, which settings are on and counts such as reminders created, run or snoozed, with a random ID that isn't tied to you or your Mac. Never reminder text, session names, ids, folders, commands or your ntfy topic. Turning this off deletes the ID.").formFooter()
+                }
+            }
             Section("About") {
                 HStack {
                     Button("About Agent Reminders…") { AboutWindow.show() }
@@ -54,6 +65,7 @@ struct GeneralTab: View {
             }
         }
         .formStyle(.grouped)
+        .onAppear { usageData = UsageData.enabled }
     }
 }
 

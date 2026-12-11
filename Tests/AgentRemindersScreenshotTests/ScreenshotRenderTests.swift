@@ -442,6 +442,35 @@ final class ScreenshotRenderTests: XCTestCase {
         return (AlertContent(store: store, item: item, note: nil, state: state, onClose: {}).padding(20), size)
     }
 
+    /// Review renders of the feedback card and form (light + dark): RENDER_FEEDBACK_DIR=<dir>.
+    func test_renderFeedback() throws {
+        guard let dir = ProcessInfo.processInfo.environment["RENDER_FEEDBACK_DIR"] else { throw XCTSkip("set RENDER_FEEDBACK_DIR=<dir> to render") }
+        try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        let app = FeedbackApp(name: "Agent Reminders", slug: "agentreminders", repo: "roypadina/AgentReminders",
+                              compiledEndpoint: "http://127.0.0.1:8787",
+                              diagnostics: { ["Launcher: ghostex", "Automatic runs: off", "Phone push: on"] },
+                              supporterNote: "Tipped on Ko-fi? Add your Ko-fi name and your request goes to the front of my queue.")
+        for dark in [false, true] {
+            let mode = dark ? "dark" : "light"
+            func save(_ name: String, _ view: some View, _ size: NSSize) throws {
+                try render(view, size: size, dark: dark, to: URL(fileURLWithPath: dir).appendingPathComponent("\(name)-\(mode).png"))
+            }
+            try save("card", FeedbackCardView(appName: "Agent Reminders", accent: Theme.accentFill, onAccent: .white), NSSize(width: 396, height: 250))
+            for kind in FeedbackKind.allCases {
+                let model = FeedbackFormModel(app: app, kind: kind)
+                if kind == .bug { model.title = "Resume does nothing in VS Code"; model.details = "The pop-up closes but no session opens." }
+                try save("form-\(kind.rawValue)", FeedbackForm(model: model), NSSize(width: 500, height: 420))
+            }
+            let sent = FeedbackFormModel(app: app, kind: .bug)
+            sent.phase = .sent(42, URL(string: "https://github.com/roypadina/AgentReminders/issues/42")!)
+            try save("form-sent", FeedbackForm(model: sent), NSSize(width: 500, height: 220))
+            UsageData.endpoint = { "https://relay.example" }  // the Usage Data section shows only with a relay compiled in
+            defer { UsageData.endpoint = { "" } }
+            try save("settings-general", GeneralTab(store: Fixtures.sampleStore(), loginStatus: .notRegistered),
+                     NSSize(width: SettingsTabs.width, height: GeneralTab.height))
+        }
+    }
+
     private func render(_ view: some View, size: NSSize, dark: Bool, to url: URL) throws {
         let png = try XCTUnwrap(bitmap(view, size: size, dark: dark).representation(using: .png, properties: [:]))
         try Self.stripMetadata(png).write(to: url)

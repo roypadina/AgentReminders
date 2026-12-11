@@ -4,6 +4,22 @@ All notable changes to Agent Reminders are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-12
+
+### Added
+
+- **Report a Bug…** and **Request a Feature…** in the menu: write it in the app and it becomes a GitHub issue, no GitHub
+  account needed. You choose whether to include the app and Mac details (versions, launcher, automatic runs and phone push on/off).
+- Now and then, after you act on a reminder, a small card asks whether anything is broken or missing. "Don't Ask Again"
+  stops it for good.
+- Anonymous usage data, sent once a day (app and macOS version, which settings are on, counts such as reminders run or
+  snoozed). Turn it off in Settings › General › Usage Data. Details in the README.
+
+### Changed
+
+- After you send a bug report, the Ko-fi card waits until the next version or 30 days.
+- Tipped on Ko-fi? Add your Ko-fi name to a feature request and it goes to the front of the queue.
+
 ## [0.1.1] - 2026-12-11
 
 ### Added
