@@ -217,6 +217,14 @@ final class StatusItem: NSObject, NSPopoverDelegate {
             menu.addItem(NSMenuItem(title: "Paused until \(Remind.label(until, now: Date()))", action: nil, keyEquivalent: ""))
         }
         menu.addItem(.separator())
+        if SupportPrompt.shared.feedbackShowing {  // the feedback card is mouse-only; same four answers here
+            menu.addItem(.sectionHeader(title: "Feedback for Agent Reminders"))
+            menu.addItem(ClosureMenuItem(title: "Report a Bug…") { FeedbackCardPanel.answer(.report(.bug)) })
+            menu.addItem(ClosureMenuItem(title: "Request a Feature…") { FeedbackCardPanel.answer(.report(.feature)) })
+            menu.addItem(ClosureMenuItem(title: "Not Now") { FeedbackCardPanel.answer(.notNow) })
+            menu.addItem(ClosureMenuItem(title: "Don't Ask Again") { FeedbackCardPanel.answer(.never) })
+            menu.addItem(.separator())
+        }
         let guide = ClosureMenuItem(title: "Agent Reminders Guide") { GuideWindow.showTour() }
         guide.keyEquivalentModifierMask = []  // no modifier, so ⌥ swaps in the alternate below
         menu.addItem(guide)
@@ -231,6 +239,14 @@ final class StatusItem: NSObject, NSPopoverDelegate {
         }
         menu.addItem(ClosureMenuItem(title: "Settings…", key: ",") { SettingsWindow.shared.show() })
         menu.addItem(ClosureMenuItem(title: Updates.menuTitle) { Updates.check() })
+        let bug = ClosureMenuItem(title: FeedbackKind.bug.menuTitle) { FeedbackWindow.show(.bug) }
+        bug.keyEquivalentModifierMask = []  // no modifier, so ⌥ swaps in the alternate below
+        menu.addItem(bug)
+        let preview = ClosureMenuItem(title: "Show Feedback Prompt Now") { SupportPrompt.shared.presentFeedback(record: false) }  // no ask recorded
+        preview.keyEquivalentModifierMask = .option
+        preview.isAlternate = true
+        menu.addItem(preview)
+        menu.addItem(ClosureMenuItem(title: FeedbackKind.feature.menuTitle) { FeedbackWindow.show(.feature) })
         menu.addItem(ClosureMenuItem(title: "About Agent Reminders") { AboutWindow.show() })
         menu.addItem(ClosureMenuItem(title: "Support on Ko-fi ☕") { SupportPrompt.shared.openKofi() })
         menu.addItem(.separator())

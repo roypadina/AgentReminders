@@ -2,6 +2,7 @@ import AppKit
 import AgentRemindersCore
 import Observation
 import os
+import ServiceManagement
 
 /// The app's own `UserDefaults` keys (Settings › Sessions keys are `LaunchSettings.Key`, shared with the CLI).
 enum DefaultsKey {
@@ -211,6 +212,42 @@ struct LaunchFailure: Equatable {
             change(nil) { Reminder.prune(&$0, now: Date()) }
         }
         sync()
+        if mode == .app { UsageData.sendIfDue(installDate: SupportPrompt.installDate, settings: usageSettings()) }
+    }
+
+    /// Settings snapshot for the daily usage report: booleans, enums and buckets only. Never a command, the ntfy server or
+    /// topic, a folder, or anything of a reminder (title, prompt, id, session).
+    func usageSettings(launch s: LaunchSettings = .saved()) -> [String: String] {
+        let d = UserDefaults.standard
+        let styles = PopupCase.saved
+        return [
+            "launcher": s.launcher.rawValue,
+            "customCommand": String(!s.customCommand.isEmpty),
+            "claudeCommand": String(!s.claudeCommand.isEmpty),
+            "codexCommand": String(!s.codexCommand.isEmpty),
+            "closeInstruction": String(!s.closeInstruction.isEmpty),
+            "reuseGhostex": String(s.reuseRunningGhostex),
+            "automaticRuns": String(s.allowAutomaticRuns),
+            "phonePush": String(s.phoneReady),
+            "phoneSelfHosted": String(s.phoneReady && s.ntfyServer != LaunchSettings.defaultNtfyServer),
+            "defaultSnooze": defaultSnooze.rawValue,
+            "playSound": String(d.object(forKey: DefaultsKey.playSound) as? Bool ?? true),
+            "showCount": String(showCount),
+            "styleDue": PopupCase.due.style(in: styles).rawValue,
+            "styleReturned": PopupCase.returned.style(in: styles).rawValue,
+            "styleRan": PopupCase.ranAutomatically.style(in: styles).rawValue,
+            "groupRows": GroupRows.saved.rawValue,
+            "scheduled": UsageData.bucket(reminders.filter { $0.status == .scheduled }.count),
+            "launchAtLogin": String(SMAppService.mainApp.status == .enabled),
+            "autoUpdateChecks": String(d.object(forKey: "SUEnableAutomaticChecks") as? Bool ?? true),
+        ]
+    }
+
+    /// The bug report's "app and Mac details" lines (after the version line): on/off and the launcher's name only.
+    func feedbackDiagnostics() -> [String] {
+        let s = LaunchSettings.saved()
+        return ["Launcher: \(s.launcher.rawValue)", "Automatic runs: \(s.allowAutomaticRuns ? "on" : "off")",
+                "Phone push: \(s.phoneReady ? "on" : "off")"]
     }
 
     /// After every change and tick: the clock, the panels (none while paused), and the timer for the next fire.
@@ -307,6 +344,7 @@ struct LaunchFailure: Equatable {
         let settings = phoneSettings
         guard mode == .app, !isPaused, settings.pushes(r) else { return }
         let message = Ntfy.message(r, event), config = ntfyConfig(settings)
+        UsageData.count("pushes")
         Self.log.info("phone push \(event.rawValue, privacy: .public) for \(r.id, privacy: .public): \(r.title, privacy: .private)")
         Task.detached { _ = await Ntfy.send(message, config: config) }
     }
@@ -366,6 +404,7 @@ struct LaunchFailure: Equatable {
     func snooze(_ ids: some Collection<String>, _ option: Remind.Option) {
         let at = option.date(from: Date())
         apply(ids, "Snooze") { $0.snoozed(until: at, now: Date()) }
+        UsageData.count("snoozed")
     }
 
     /// The Snooze button's plain click: Settings › General › Default snooze (1 hour until set).
@@ -376,6 +415,7 @@ struct LaunchFailure: Equatable {
     /// Mark as Done (`.done`) or Dismiss (`.dismissed`).
     func close(_ ids: some Collection<String>, _ status: ReminderStatus) {
         apply(ids, status == .done ? "Mark as Done" : "Dismiss") { $0.closed(status, by: "user", now: Date()) }
+        UsageData.count(status == .done ? "done" : "dismissed")
         if status == .done { countActed() }
     }
 
@@ -410,6 +450,7 @@ struct LaunchFailure: Equatable {
         (r.handledAt, r.lastRunAt, r.exitStatus) = (nil, nil, nil)  // Duplicate: the copy has not fired or run
         let new = r
         change("New Reminder") { $0.append(new) }
+        UsageData.count("remindersCreated")
         return new.id
     }
 
@@ -432,6 +473,7 @@ struct LaunchFailure: Equatable {
     /// the prompt: it asks only after the user's own action.
     private func countActed(automatic: Bool = false) {
         guard mode == .app else { return }
+        UsageData.count(automatic ? "autoRuns" : "launched")
         if !automatic { SupportPrompt.shared.acted() }
         UserDefaults.standard.set(UserDefaults.standard.integer(forKey: DefaultsKey.remindersActedOn) + 1, forKey: DefaultsKey.remindersActedOn)
     }

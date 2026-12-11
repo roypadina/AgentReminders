@@ -11,6 +11,7 @@ import SwiftUI
 final class SupportPrompt {
     static let shared = SupportPrompt()
     private(set) var showing = false  // mirrored in the status menu: the card never takes keyboard focus
+    private(set) var feedbackShowing = false  // the feedback card, same rules (menu mirror in StatusItem)
     private var pending: Task<Void, Never>?
     private var actedAt: Date?  // the last reminder acted on, not tried yet
     private var kofiOpenedAt = Date.distantPast
@@ -18,7 +19,9 @@ final class SupportPrompt {
 
     private static let installDateKey = "supportInstallDate"
     private static let stateKey = "supportPrompt"
+    private static let feedbackKey = "feedbackPrompt"
     private static var appVersion: String { AppVersion.current }
+    static var installDate: Date? { UserDefaults.standard.object(forKey: installDateKey) as? Date }
     private static var acted: Int { UserDefaults.standard.integer(forKey: DefaultsKey.remindersActedOn) }
 
     private var state: SupportPromptState {
@@ -28,6 +31,28 @@ final class SupportPrompt {
         }
         set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: Self.stateKey) }
     }
+
+    private var feedbackState: FeedbackPromptState {
+        get {
+            UserDefaults.standard.data(forKey: Self.feedbackKey)
+                .flatMap { try? JSONDecoder().decode(FeedbackPromptState.self, from: $0) } ?? FeedbackPromptState()
+        }
+        set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: Self.feedbackKey) }
+    }
+
+    /// Which card the settled moment gets, if any. The feedback card goes first (it asks for words, not money); the two
+    /// cards stay ≥ 14 days apart; a bug report just sent holds the Ko-fi card.
+    enum Card { case feedback, support }
+    static func nextCard(now: Date, installDate: Date, acted: Int, appVersion: String,
+                         feedback: FeedbackPromptState, support: SupportPromptState) -> Card? {
+        if feedback.mayAsk(now: now, installDate: installDate, uses: acted, otherCardShownAt: support.shownAt.max()) { return .feedback }
+        if let shown = feedback.shownAt.max(), now < shown.addingTimeInterval(14 * FeedbackPromptState.day) { return nil }
+        if feedback.holdsSupportAsk(now: now, appVersion: appVersion) { return nil }
+        return support.mayAsk(now: now, installDate: installDate, acted: acted, appVersion: appVersion) ? .support : nil
+    }
+
+    /// A bug report reached GitHub: the Ko-fi card waits until the next version or 30 days.
+    func recordBugSent() { feedbackState.recordBugSent(now: Date(), appVersion: Self.appVersion) }
 
     /// At launch: the first-ask clock starts at the first launch. Our own UI taking focus (the panel, a window, Sparkle) or
     /// the user leaving (sleep, screen lock) drops a pending try and closes a card on screen as "Ask me in 2 weeks".
@@ -53,6 +78,7 @@ final class SupportPrompt {
 
     func makeWay() {
         pending?.cancel()
+        if feedbackShowing { FeedbackCardPanel.answer(.notNow) }
         guard showing else { return }
         SupportPanel.respond(.snooze)
         SupportPanel.close()
@@ -87,22 +113,44 @@ final class SupportPrompt {
         // Not now: our own UI up (the panel, a window, Sparkle, an alert panel, the Guide), no longer calm, Ko-fi just opened
         // by hand, nobody settled at the desk (input in the last 10 s, but not mid-typing), a menu open or a mouse button
         // down, the screen locked, or a call (mic in use). Skipped, not queued: the next reminder acted on tries again.
-        guard !showing, !StatusItem.shared.popoverShown, AlertPanels.shared.isEmpty, !GuideWindow.isShowing, !GuideLauncher.quietForSupport(now: now),
+        guard !showing, !feedbackShowing, !StatusItem.shared.popoverShown, AlertPanels.shared.isEmpty, !GuideWindow.isShowing, !GuideLauncher.quietForSupport(now: now),
               !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeMain }),
               isCalm(now), now.timeIntervalSince(kofiOpenedAt) > 600,
               Self.idleSeconds() < 10, Self.idleSeconds(.keyDown) > 2,
               RunLoop.main.currentMode != .eventTracking, !Self.menuOpen(), NSEvent.pressedMouseButtons == 0,
               !Self.screenLocked, !Self.micInUse(),
               let installDate = UserDefaults.standard.object(forKey: Self.installDateKey) as? Date,
-              state.mayAsk(now: now, installDate: installDate, acted: Self.acted, appVersion: Self.appVersion)
+              let card = Self.nextCard(now: now, installDate: installDate, acted: Self.acted, appVersion: Self.appVersion,
+                                       feedback: feedbackState, support: state)
         else { return }
-        state.recordShown(now)
-        present()
+        switch card {
+        case .feedback: feedbackState.recordShown(now); presentFeedback()
+        case .support: state.recordShown(now); present()
+        }
+    }
+
+    /// `record: false` = the ⌥ menu preview: the real card, but the ask bookkeeping stays untouched.
+    func presentFeedback(record: Bool = true) {
+        guard !feedbackShowing, !showing else { return }
+        feedbackShowing = true
+        FeedbackCardPanel.show(appName: "Agent Reminders", accent: Theme.accentFill, onAccent: .white,
+                               hasRelay: !FeedbackWindow.app.endpoint.isEmpty,
+                               giveUp: { Self.idleSeconds() > 120 || Self.micInUse() },
+                               onAnswer: { [weak self] answer in self?.answerFeedback(answer, record: record) },
+                               onClosed: { [weak self] in self?.feedbackShowing = false })
+    }
+
+    private func answerFeedback(_ answer: FeedbackPromptState.Answer, record: Bool) {
+        if case .report(let kind) = answer { FeedbackWindow.show(kind) }
+        guard record else { return }
+        let name = switch answer { case .report: "feedbackCard_report"; case .notNow: "feedbackCard_notNow"; case .never: "feedbackCard_never" }
+        UsageData.count(name)
+        feedbackState.record(answer, now: Date())
     }
 
     /// `record: false` = a preview: shows the real card but never touches the ask bookkeeping.
     func present(record: Bool = true) {
-        guard !showing else { return }
+        guard !showing, !feedbackShowing else { return }
         showing = true
         SupportPanel.show(acted: Self.acted, since: UserDefaults.standard.object(forKey: Self.installDateKey) as? Date ?? Date(),
                           statusItemWindow: StatusItem.shared.iconWindow,
@@ -119,6 +167,8 @@ final class SupportPrompt {
     private func answer(_ answer: SupportPromptState.Answer, record: Bool) {
         if answer == .support { openKofi() }
         guard record else { return }
+        let name = switch answer { case .support: "supportCard_tip"; case .snooze: "supportCard_snooze"; case .never: "supportCard_never" }
+        UsageData.count(name)
         state.record(answer, now: Date(), appVersion: Self.appVersion)
     }
 

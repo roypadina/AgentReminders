@@ -13,8 +13,9 @@ and the report disclosed, with credit unless you prefer otherwise.
 
 ## Scope
 
-Agent Reminders runs on your Mac. Its only network traffic is Sparkle's daily update check, plus your
-ntfy server if you set up phone pushes. It requests no elevated privileges and has no analytics. Relevant areas:
+Agent Reminders runs on your Mac. Its network traffic is Sparkle's daily update check, your
+ntfy server if you set up phone pushes, and in release builds the feedback and usage-data relay (one anonymous report a day,
+which you can turn off, and the bug reports you send; see README, Privacy). It requests no elevated privileges. Relevant areas:
 
 - **Launching agents:** nothing starts without a click, unless you turn on Settings → Agents → Allow
   automatic runs (off by default; the `agent-reminders` command cannot turn it on, though a process that can run shell commands as you could still change the app's settings). The prompt an agent wrote is written to an
