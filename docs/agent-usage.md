@@ -23,7 +23,7 @@ unless the reminder is set to run automatically and the user has allowed automat
 ## Name your session
 
 - `--session-name <text>` (at most 80 characters): your session's human name. Use the name the user gave it with
-  `/rename`, or its Ghostex session title (in Ghostex, `ghostex agents whoami --json`), else its agentctl name. With no
+  `/rename`, or its Ghostex session title (in Ghostex, `ghostex agents whoami --json`). With no
   name at all, use a short kebab-case name for the task.
 - `--subject <text>` (at most 160 characters): one line on what this session is working on.
 - Your session id (`$CLAUDE_CODE_SESSION_ID` or Codex's `$CODEX_THREAD_ID`) and the folder you run the command in are
