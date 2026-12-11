@@ -43,7 +43,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onBugSent: { SupportPrompt.shared.recordBugSent() })
         UsageData.slug = "agentreminders"
         UsageData.endpoint = { FeedbackWindow.app.endpoint }
-        if store.mode != .app { UsageData.blocked = true }  // the demo promises no writes and no network
+        if store.mode != .app {  // the demo promises no writes and no network: no usage data, reports open GitHub instead
+            UsageData.blocked = true
+            FeedbackWindow.app.compiledEndpoint = ""
+        }
         _ = Updates.controller  // starts the daily update check
         store.start()  // the tick, wake and activation; shows what is due (missed ones too)
         // The demo promises no settings writes: no Welcome, guide or Ko-fi bookkeeping (opening them by hand still writes).

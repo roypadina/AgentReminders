@@ -141,7 +141,7 @@ final class SupportPrompt {
     }
 
     private func answerFeedback(_ answer: FeedbackPromptState.Answer, record: Bool) {
-        if case .report(let kind) = answer { FeedbackWindow.show(kind) }
+        if case .report(let kind) = answer { Task { @MainActor in FeedbackWindow.show(kind) } }  // after the card is answered: its window taking focus must not answer it again
         guard record else { return }
         let name = switch answer { case .report: "feedbackCard_report"; case .notNow: "feedbackCard_notNow"; case .never: "feedbackCard_never" }
         UsageData.count(name)

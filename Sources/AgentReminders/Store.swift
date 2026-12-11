@@ -473,7 +473,6 @@ struct LaunchFailure: Equatable {
     /// the prompt: it asks only after the user's own action.
     private func countActed(automatic: Bool = false) {
         guard mode == .app else { return }
-        UsageData.count(automatic ? "autoRuns" : "launched")
         if !automatic { SupportPrompt.shared.acted() }
         UserDefaults.standard.set(UserDefaults.standard.integer(forKey: DefaultsKey.remindersActedOn) + 1, forKey: DefaultsKey.remindersActedOn)
     }
@@ -529,6 +528,7 @@ struct LaunchFailure: Equatable {
                     list[i] = done
                 }
             }
+            UsageData.count(automatic ? "autoRuns" : "launched")
             countActed(automatic: automatic)
             finishAutomatic(id, ran: true)
             return nil
@@ -577,6 +577,7 @@ struct LaunchFailure: Equatable {
                 finishAutomatic(id)
                 return error
             }
+            UsageData.count(automatic ? "autoRuns" : "launched")
             countActed(automatic: automatic)
             finishAutomatic(id, ran: true)
             return nil

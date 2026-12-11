@@ -237,15 +237,6 @@ are its own) and no Full Disk Access. Open at Login is optional and only through
   command as you can also run commands itself, change Agent Reminders' preferences file, or read the ntfy token with
   `/usr/bin/security`: macOS doesn't separate programs running as the same user.
 
-## Uninstall
-
-1. Remove the agent setup in **Settings → Agents** (or `agent-reminders setup uninstall --claude` and `--codex`), then quit
-   Agent Reminders.
-2. Homebrew: `brew uninstall --cask agent-reminders`. Otherwise delete `/Applications/AgentReminders.app`.
-3. Delete its data: `~/Library/Application Support/Agent Reminders` and `~/Library/Preferences/com.padina.agentreminders.plist`.
-4. If you turned on Open at Login, it is removed with the app; check
-   **System Settings → General → Login Items & Extensions**.
-
 ### Usage data and reports
 
 **Usage data (on by default).** Once a day Agent Reminders sends one anonymous report, so I can see which versions and
@@ -259,11 +250,11 @@ any reminder, your ntfy server or topic, or anything that identifies you. It hol
   automatic runs, phone push and Open at Login are on, whether a custom command is set (never the command), the default
   snooze, the pop-up style per case and how many reminders are scheduled ([the full list](Sources/AgentReminders/Store.swift),
   `usageSettings()`);
-- counts since the last report: reminders created in the app, sessions launched by you or automatically, reminders marked done,
-  dismissed or snoozed, phone pushes sent, and which button you chose on the feedback and Ko-fi cards.
+- counts since the last report: reminders created in the app, reminders run (a session or a command) by you or automatically, reminders
+  marked done, dismissed or snoozed, phone pushes sent, and which button you chose on the feedback and Ko-fi cards.
 
 The complete list of fields is one function: `UsageData.report` in [UsageData.swift](Sources/AgentReminders/UsageData.swift).
-The report goes through a small relay I run on Cloudflare, which forwards it to [TelemetryDeck](https://telemetrydeck.com)
+The report goes through a small relay I run on Cloudflare, which stores it and forwards it to [TelemetryDeck](https://telemetrydeck.com)
 (EU-hosted, built for privacy). Neither stores your IP address. The first report waits at least 24 hours after you install or
 update to a version that has the switch.
 
@@ -275,6 +266,15 @@ through the same relay, which stores the report and opens a public GitHub issue 
 app and Mac details shown under the checkbox (app and macOS version, Apple Silicon or Intel, launcher, and whether automatic
 runs and phone push are on; ticked by default, untick to leave them out) and a few fields that help the relay drop spam
 (how long the form was open). Source builds (without the release relay) open GitHub in your browser instead and send nothing.
+
+## Uninstall
+
+1. Remove the agent setup in **Settings → Agents** (or `agent-reminders setup uninstall --claude` and `--codex`), then quit
+   Agent Reminders.
+2. Homebrew: `brew uninstall --cask agent-reminders`. Otherwise delete `/Applications/AgentReminders.app`.
+3. Delete its data: `~/Library/Application Support/Agent Reminders` and `~/Library/Preferences/com.padina.agentreminders.plist`.
+4. If you turned on Open at Login, it is removed with the app; check
+   **System Settings → General → Login Items & Extensions**.
 
 ## Feature requests and contributions
 
