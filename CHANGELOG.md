@@ -4,6 +4,19 @@ All notable changes to Agent Reminders are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-11
+
+### Added
+
+- Sessions can open in cmux and in VS Code. VS Code opens Claude reminders in the Claude Code extension, with the
+  prompt filled in for you to send, so reminders set to run automatically show their pop-up there instead; Codex
+  reminders need a terminal.
+
+### Changed
+
+- Settings › Agents › Allow automatic runs: the footer now says that no `agent-reminders` command turns it on.
+- The README's pop-up and panel screenshots have dark-mode versions.
+
 ## [0.1.0] - 2026-12-11
 
 ### Added
@@ -32,9 +45,9 @@ All notable changes to Agent Reminders are documented here. The format follows
   a snooze or a failed run is always open. Nothing moves when you point at it.
 - Menu-bar icon with a dot and a count, a status panel of what is due and what comes next, and a menu with the due
   reminders, New Reminder…, Pause Alerts and Settings.
-- Main window: Due, Upcoming, Snoozed, Done, Dismissed and All, grouped by session, agent or folder, with search
+- Main window: Due, Upcoming, Snoozed, Done, Dismissed, Expired and All, grouped by session, agent or folder, with search
   (`session:` and `folder:`), a context menu and the reminder editor.
-- Reminder editor: title, notes, quick times, the three actions, recent Claude Code sessions, a folder picker, the
+- Reminder editor: title, notes, quick times, the four actions, recent Claude Code sessions, a folder picker, the
   prompt and Close the session when done; Run Now; past reminders open read-only with Duplicate.
 - Sessions open in Terminal, iTerm2, Ghostty, Ghostex (focuses a session that is still open) or a command of your
   own, with optional wrapper commands for `claude` and `codex`.

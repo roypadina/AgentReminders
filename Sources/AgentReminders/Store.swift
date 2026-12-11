@@ -167,6 +167,9 @@ struct LaunchFailure: Equatable {
         if r.status == .scheduled, r.runsAutomatically(under: r.appliedRule), !allowsAutomaticRuns {
             parts.append(parts.isEmpty ? "Set to run automatically — automatic runs are off (Settings)" : "automatic runs are off (Settings)")
         }
+        if r.status == .scheduled, r.runsAutomatically(under: r.appliedRule), allowsAutomaticRuns, waitsForClick(r) {
+            parts.append("Not run automatically: VS Code only fills in the prompt, so it waits for your click")
+        }
         if r.status == .scheduled, skippedAutomatic.contains(r.id) {
             parts.append("Not run automatically: too many were missed at once")
         }
@@ -241,6 +244,11 @@ struct LaunchFailure: Equatable {
         }
     }
 
+    /// VS Code only fills in the prompt, never sends it: a session reminder there is never run automatically.
+    private func waitsForClick(_ r: Reminder) -> Bool {
+        (r.action == .resume || r.action == .new) && mode == .app && LaunchSettings.saved().launcher == .vscode
+    }
+
     /// Catch-up and late rules: each due fire is handled once, the first time the app sees it (on time, at launch, on wake,
     /// on the tick): marked, then expired by a rule, run automatically, or left to its panel. Alerts paused: it still runs.
     private func handleDue() {
@@ -249,6 +257,7 @@ struct LaunchFailure: Equatable {
         let pending = reminders.filter { $0.needsHandling(now: at) }.map(\.id)
         var runs: [String] = [], skipped: [String] = []
         change(nil, resync: false) { (runs, skipped) = Reminder.handleDue(&$0, now: at, allowed: allowed) }
+        runs.removeAll { reminder($0).map(waitsForClick) ?? false }  // their panel instead (below)
         skippedAutomatic.subtract(pending)
         skippedAutomatic.formUnion(skipped)
         queueAutomatic(runs)
