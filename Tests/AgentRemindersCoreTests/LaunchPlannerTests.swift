@@ -54,6 +54,27 @@ final class LaunchPlannerTests: XCTestCase {
             XCTAssertThrowsError(try plan(r, LaunchSettings(launcher: .custom, customCommand: bad))) { XCTAssertEqual($0 as? LaunchError, .emptyCustomCommand) }
         }
         XCTAssertThrowsError(try plan(r, installed: { $0 != .terminal })) { XCTAssertEqual($0 as? LaunchError, .notInstalled("Terminal")) }
+        XCTAssertEqual(try plan(r, LaunchSettings(launcher: .cmux)).launchLine, "open -b com.cmuxterm.app '/tmp/cb runs/RUN.command'")
+    }
+
+    /// VS Code: the folder, then the Claude Code extension's link with the session and the encoded prompt. Claude only.
+    func testVSCode() throws {
+        var r = make(.resume)
+        r.prompt = "a b'$(x)`y`&z=1"
+        let p = try plan(r, LaunchSettings(launcher: .vscode))
+        XCTAssertEqual(p.launchLine, "/bin/zsh -f '/tmp/cb runs/RUN.command'")
+        let lines = p.script.components(separatedBy: "\n")
+        XCTAssertEqual(Array(lines.prefix(4)), ["#!/bin/zsh -f", "# Agent Reminders reminder", "open -b com.microsoft.VSCode '\(home.app)' || exit 1", "sleep 2"])
+        let link = lines[4]
+        XCTAssertTrue(link.hasPrefix("open 'vscode://anthropic.claude-code/open?session=\(sessionA)&prompt=This%20is%20"), link)
+        XCTAssertTrue(link.contains("a%20b%27%24%28x%29%60y%60%26z%3D1"), link)
+        XCTAssertEqual(link.filter { $0 == "'" }.count, 2, "only the wrapping quotes")
+        let new = try plan(make(.new), LaunchSettings(launcher: .vscode))
+        XCTAssertNil(new.newSessionID, "the extension picks the id")
+        XCTAssertFalse(new.script.contains("session="))
+        XCTAssertThrowsError(try plan(make(.resume, agent: .codex), LaunchSettings(launcher: .vscode))) {
+            XCTAssertEqual($0 as? LaunchError, .claudeOnly("VS Code"))
+        }
     }
 
     /// Agent-written text never reaches a shell line: only the prompt file path does, quoted.
@@ -65,9 +86,12 @@ final class LaunchPlannerTests: XCTestCase {
         r.prompt = "-p $(touch /tmp/pwned) `id` '\"\n--dangerously-skip-permissions"
         for launcher in Launcher.allCases {
             let p = try plan(r, LaunchSettings(launcher: launcher, customCommand: "run {script} {title} {cwd}"))
-            XCTAssertTrue(p.script.contains("cd '\(home.path)/Code/it'\\''s here' || exit 1"), launcher.rawValue)
+            XCTAssertTrue(p.script.contains(launcher == .vscode ? "VSCode '\(home.path)/Code/it'\\''s here' || exit 1"
+                                                                 : "cd '\(home.path)/Code/it'\\''s here' || exit 1"), launcher.rawValue)
             for shell in [p.script, p.launchLine] {
-                XCTAssertFalse(shell.contains("touch /tmp/pwned") || shell.contains("dangerously"), launcher.rawValue)
+                XCTAssertFalse(shell.contains("touch /tmp/pwned"), launcher.rawValue)
+                // VS Code: the prompt is in the link, percent-encoded, so its letters remain but no quote, space, $ or backtick.
+                if launcher != .vscode { XCTAssertFalse(shell.contains("dangerously"), launcher.rawValue) }
                 XCTAssertFalse(shell.contains("x'; rm"), "the title is quoted: \(launcher.rawValue)")
             }
             XCTAssertTrue(p.promptText.contains(r.prompt), "the prompt file keeps it verbatim")
@@ -81,7 +105,7 @@ final class LaunchPlannerTests: XCTestCase {
         XCTAssertEqual(ghostty.launcher, .ghostty)
         XCTAssertEqual(ghostty.timeout.seconds, 60)
         XCTAssertTrue(ghostty.timeout.message.hasSuffix("Allow Agent Reminders to control Ghostty in System Settings › Privacy › Automation, then Try Again"))
-        for launcher in [Launcher.terminal, .iterm2, .ghostex] {
+        for launcher in [Launcher.terminal, .iterm2, .ghostex, .cmux, .vscode] {
             XCTAssertEqual(try plan(make(.new), LaunchSettings(launcher: launcher)).timeout.seconds, 10, launcher.rawValue)
         }
     }

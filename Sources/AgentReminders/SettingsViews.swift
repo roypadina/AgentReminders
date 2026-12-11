@@ -216,6 +216,8 @@ struct SessionsTab: View {
                          ? "Runs in a login shell. {script} is the launch script and must be there; {cwd}, {title} and {prompt_file} are optional. Each is inserted already quoted."
                          : "The command needs {script}, the launch script it runs.")
                         .formFooter()
+                } else if launcher == .vscode {
+                    Text("Opens the reminder's folder in VS Code, then the session in the Claude Code extension with the prompt filled in: press Return to send it. Codex reminders can't open here, and the Claude command below isn't used.").formFooter()
                 } else {
                     Text("Only Ghostex can find a session that is still open. With other terminals, Resume opens the session in a new window even if it is open elsewhere.").formFooter()
                 }
@@ -297,7 +299,7 @@ struct AgentsTab: View {
             } header: {
                 Text("Automatic runs")
             } footer: {
-                Text("A reminder set to run automatically resumes its session, starts one or runs its shell command by itself when it is due, and shows that it ran. Off: it waits for your click, like every other reminder. Agents can set reminders to run automatically, but only you can turn this on.").formFooter()
+                Text("A reminder set to run automatically resumes its session, starts one or runs its shell command by itself when it is due, and shows that it ran. Off: it waits for your click, like every other reminder. Agents can set reminders to run automatically, but no agent-reminders command turns this on.").formFooter()
             }
         }
         .formStyle(.grouped)

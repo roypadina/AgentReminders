@@ -101,7 +101,7 @@ public enum GhostexProjects {
 
 public enum LaunchError: Error, Equatable, LocalizedError {
     case badWorkingDirectory(String), badSessionID, emptyCustomCommand, folderGone(String), sessionGone(String), notInstalled(String),
-         nothingToLaunch, badCommand(String)
+         nothingToLaunch, badCommand(String), claudeOnly(String)
 
     public var errorDescription: String? {
         switch self {
@@ -113,6 +113,7 @@ public enum LaunchError: Error, Equatable, LocalizedError {
         case .notInstalled(let app): "\(app) is not installed; choose another app in Settings › Sessions"
         case .nothingToLaunch: "This reminder only reminds; there is nothing to launch"
         case .badCommand(let problem): problem
+        case .claudeOnly(let app): "\(app) opens Claude sessions only; choose a terminal for Codex in Settings › Sessions"
         }
     }
 
@@ -201,9 +202,11 @@ public enum LaunchPlanner {
         guard r.action == .resume || r.action == .new else { throw LaunchError.nothingToLaunch }
         let launcher = settings.launcher
         guard installed(launcher) else { throw LaunchError.notInstalled(launcher.title) }
+        if launcher == .vscode, r.agent != .claude { throw LaunchError.claudeOnly("VS Code") }
         let session = r.action == .resume ? r.sessionID ?? "" : nil
         if let session, !isValidSessionID(session) { throw LaunchError.badSessionID }
-        let newSession = r.action == .new && r.agent == .claude ? newSessionID : nil
+        // VS Code's extension picks the new session's id itself.
+        let newSession = r.action == .new && r.agent == .claude && launcher != .vscode ? newSessionID : nil
         if let newSession, UUID(uuidString: newSession) == nil { throw LaunchError.badSessionID }
         guard let cwd = try? directory(r.cwd ?? "", home: home) else { throw LaunchError.folderGone(r.cwd ?? "") }
         let title = PromptTemplate.clean("Agent Reminders: \(r.title)", max: 200)
@@ -211,11 +214,11 @@ public enum LaunchPlanner {
         let scriptPath = runsDir.appendingPathComponent("\(runID).command").path
         // A resumed Claude session kept under a non-default config folder: only the agent's own command gets it (no export).
         let config = r.action == .resume && r.agent == .claude ? r.configDir.flatMap { configDir($0, home: home) } : nil
-        let command = (config.map { "CLAUDE_CONFIG_DIR=\(shellQuote($0)) " } ?? "")
+        var command = (config.map { "CLAUDE_CONFIG_DIR=\(shellQuote($0)) " } ?? "")
             + agentCommand(r, settings: settings, session: session, newSession: newSession, promptPath: promptPath)
         // -il: interactive login shell, so the user's PATH, functions and aliases apply; the exec keeps the window open.
         // No reminder text in it, not even the title in a comment: every script line is shell.
-        let script = """
+        var script = """
             #!/bin/zsh -il
             # Agent Reminders reminder
             cd \(shellQuote(cwd)) || exit 1
@@ -238,6 +241,13 @@ public enum LaunchPlanner {
         // Ghostex 11.5: `ghostex terminal` only records a session that never starts; create-session --start runs it and types
         // --input (the quoted script path, submitted). The project id comes from the launcher at run time.
         case .ghostex: line = "ghostex create-session \(q(title)) --start --project-id \"$AGENT_REMINDERS_GHOSTEX_PROJECT\" --cwd \(q(cwd)) --input \(q(q(scriptPath)))"
+        // cmux opens a script file it is asked to open in a new tab, like Terminal (its CLI only answers processes inside cmux).
+        case .cmux: line = "open -b com.cmuxterm.app \(q(scriptPath))"
+        // The Claude Code extension's link (`/open?session=&prompt=`), after the folder's window is open. The prompt is
+        // percent-encoded to unreserved characters only, so it is inert inside the script's single quotes.
+        case .vscode:
+            command = "Claude Code extension: " + (session.map { "resume \($0)" } ?? "new session") + ", prompt from the prompt file"
+            line = "/bin/zsh -f \(q(scriptPath))"
         case .custom:
             let custom = settings.customCommand.trimmingCharacters(in: .whitespacesAndNewlines)
             guard custom.contains("{script}") else { throw LaunchError.emptyCustomCommand }
@@ -247,6 +257,7 @@ public enum LaunchPlanner {
         // The prompt is the agent's positional argument: starting with "-" it would be an option. A leading newline makes it
         // plain text for claude and codex alike.
         if text.first == "-" { text = "\n" + text }
+        if launcher == .vscode { script = vscodeScript(cwd: cwd, session: session, prompt: text) }
         // Only Ghostex can find the window of an agent session; Settings can turn that off.
         let reuse = launcher == .ghostex && settings.reuseRunningGhostex ? session : nil
         return LaunchPlan(cwd: cwd, title: title, promptText: text, promptPath: promptPath, scriptPath: scriptPath, script: script,
@@ -254,6 +265,24 @@ public enum LaunchPlanner {
                           focusRunning: reuse.map { GhostexSessions.focusRunning(sessionID: $0, agent: r.agent) },
                           draftLine: reuse.map { GhostexSessions.draft(sessionID: $0, promptPath: promptPath) }, newSessionID: newSession,
                           launcher: launcher)
+    }
+
+    /// VS Code: open the folder, give the window a moment, then the extension's link (verified 2026-12-11, extension 2.1.325:
+    /// the session opens with the prompt filled in, not sent). shortcut: a fixed 2 s wait; a cold
+    /// VS Code start may take longer, then the link opens in whichever window is first.
+    static func vscodeScript(cwd: String, session: String?, prompt: String) -> String {
+        var allowed = CharacterSet.alphanumerics.intersection(CharacterSet(charactersIn: Unicode.Scalar(0)..<Unicode.Scalar(128)))
+        allowed.insert(charactersIn: "-._~")
+        let encoded = prompt.addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
+        let link = "vscode://anthropic.claude-code/open?" + (session.map { "session=\($0)&" } ?? "") + "prompt=" + encoded
+        return """
+            #!/bin/zsh -f
+            # Agent Reminders reminder
+            open -b com.microsoft.VSCode \(shellQuote(cwd)) || exit 1
+            sleep 2
+            open \(shellQuote(link))
+
+            """
     }
 
     /// The prompt file (§6.3): the only place the reminder's texts meet. Values are inserted once, never expanded.

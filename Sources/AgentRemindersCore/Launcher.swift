@@ -2,8 +2,8 @@ import Foundation
 
 public enum AgentKind: String, Codable, Sendable, CaseIterable { case claude, codex }
 /// Terminal apps with a confirmed "new window running this script" command (`LaunchPlanner.plan`), in picker order.
-/// Others (WezTerm, kitty, Alacritty, cmux, Warp) go through `.custom`.
-public enum Launcher: String, Codable, Sendable, CaseIterable { case terminal, iterm2, ghostty, ghostex, custom }
+/// Others (WezTerm, kitty, Alacritty, Warp) go through `.custom`. VS Code: Claude only, through the Claude Code extension's link.
+public enum Launcher: String, Codable, Sendable, CaseIterable { case terminal, iterm2, ghostty, ghostex, cmux, vscode, custom }
 
 extension AgentKind {
     /// "Claude" / "Codex": context lines, `agent-reminders` output, the prompt's preamble.
@@ -23,6 +23,8 @@ extension Launcher {
         case .iterm2: "iTerm2"
         case .ghostty: "Ghostty"
         case .ghostex: "Ghostex"
+        case .cmux: "cmux"
+        case .vscode: "VS Code (Claude only)"
         case .custom: "Custom command"
         }
     }
@@ -34,6 +36,8 @@ extension Launcher {
         case .iterm2: ["com.googlecode.iterm2"]
         case .ghostty: ["com.mitchellh.ghostty"]
         case .ghostex: ["com.madda.ghostex.host", "com.madda.ghostex.gpui"]  // .host since Ghostex 11.5
+        case .cmux: ["com.cmuxterm.app"]
+        case .vscode: ["com.microsoft.VSCode"]
         case .custom: []
         }
     }

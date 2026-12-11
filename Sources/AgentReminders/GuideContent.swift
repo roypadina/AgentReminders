@@ -25,7 +25,7 @@ enum GuideApp {
     }
 
     /// A release with Added/Changed entries that deliberately gets no What's New page: set to that version.
-    static let reviewedFor = "0.1.0"
+    static let reviewedFor = "0.1.1"
 
     static let tour: [GuidePage] = [
         GuidePage(tour: "agents-set", introduced: "0.1.0",
@@ -36,9 +36,9 @@ enum GuideApp {
                   title: "It waits in the menu bar",
                   text: "The icon shows a dot and a count when something is due. Click it for the panel: what is due, and what comes next. Right-click it for the menu, where Agent Reminders Guide opens this guide again.",
                   picture: "The Agent Reminders panel with due reminders and the upcoming ones.", art: .menuBar),
-        GuidePage(tour: "resume", introduced: "0.1.0",
+        GuidePage(tour: "resume", introduced: "0.1.0", updated: "0.1.1", changed: "Sessions can now open in cmux or VS Code too: pick one in Settings › Sessions",
                   title: "One click brings the session back",
-                  text: "Resume Session reopens the same conversation with the agent's own note; Start Session opens a fresh one. The panel names the agent, the session and the folder before you click.",
+                  text: "Resume Session reopens the same conversation with the agent's own note; Start Session opens a fresh one. The panel names the agent, the session and the folder before you click. Settings › Sessions picks where it opens: Terminal, iTerm2, Ghostty, Ghostex, cmux, VS Code or your own command.",
                   picture: "A due reminder's Capsule, open, with Resume Session, Snooze, Done and Details.", art: .resume),
         GuidePage(tour: "snooze-done-dismiss", introduced: "0.1.0",
                   title: "Snooze, done or dismiss",
@@ -51,7 +51,7 @@ enum GuideApp {
         GuidePage(tour: "add-your-own", introduced: "0.1.0",
                   title: "Add your own",
                   text: "New Reminder takes a time, a folder and a prompt; or just a title to remind yourself. Open Agent Reminders lists every reminder, grouped by session, agent or folder.",
-                  picture: "The New Reminder sheet: a title, quick times and the three actions.", art: .add),
+                  picture: "The New Reminder sheet: a title, quick times and the four actions.", art: .add),
         GuidePage(tour: "teach-agents", introduced: "0.1.0",
                   title: "Teach your agents",
                   text: "Settings › Agents installs a small skill so Claude Code and Codex know the agent-reminders command. Nothing runs by itself unless you allow it.",
