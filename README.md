@@ -33,7 +33,7 @@ brew install --cask roypadina/tap/agent-reminders
 &nbsp;
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/status-panel-dark.png"><img src="docs/screenshots/status-panel.png" alt="The Agent Reminders status panel: due reminders with Done, Start, Try Again and Resume buttons, then upcoming reminders" width="300"></picture>
 
-<img src="docs/screenshots/main-window.png" alt="The Agent Reminders main window: a sidebar with Due, Upcoming, Snoozed, Done, Dismissed, Expired and All, and every reminder grouped by session" width="720"></picture>
+<img src="docs/screenshots/main-window.png" alt="The Agent Reminders main window: a sidebar with Due, Upcoming, Snoozed, Done, Dismissed, Expired and All, and every reminder grouped by session" width="720">
 
 </div>
 
