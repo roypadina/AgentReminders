@@ -68,9 +68,12 @@ public enum GhostexSessions {
         return ref
     }
 
-    /// `focus … --if-running --json`: `{"focused": true, …}` when it focused a running session (`notRunning` is `false`).
+    /// `focus … --if-running --json` that exited 0: focused a running session. Older Ghostex printed `{"focused": true}`;
+    /// Ghostex 13 prints the focus result `{"ok": true, "session": {…}, "shown": true}` with no `focused` key, and answers
+    /// "not running" with `{"focused": false, "reason": "notRunning"}` and exit 3.
     public static func focused(_ json: Data) -> Bool {
-        ((try? JSONSerialization.jsonObject(with: json)) as? [String: Any])?["focused"] as? Bool == true
+        let raw = (try? JSONSerialization.jsonObject(with: json)) as? [String: Any]
+        return raw?["focused"] as? Bool ?? (raw?["ok"] as? Bool == true)
     }
 
     public static func focus(globalRef: String) -> [String] { ["focus", globalRef] }
@@ -78,7 +81,7 @@ public enum GhostexSessions {
         ["focus", "--agent-session-id", sessionID, "--agent", agent.rawValue, "--if-running", "--json"]
     }
     /// Sent to the running session (text and Enter; mid-turn, the agent queues it): a fixed sentence and Agent Reminders' own
-    /// prompt path, no agent-written text. The agent session id is a Ghostex selector.
+    /// prompt path, no agent-written text. The launcher swaps the agent session id for the focused session's ref (`globalRef`).
     public static func draft(sessionID: String, promptPath: String) -> [String] {
         ["send-message", sessionID, "Agent Reminders: a reminder you set is due. Read \(promptPath) and act on it."]
     }

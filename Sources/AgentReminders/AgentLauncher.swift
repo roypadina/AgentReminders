@@ -39,8 +39,8 @@ enum AgentLauncher {
         }
         var environment = LaunchPlanner.launchEnvironment(ProcessInfo.processInfo.environment)
         // A resume whose session already runs in Ghostex: focus it and send it the draft line, no second copy on one transcript.
-        if let focus = plan.focusRunning, ghostex(focus, environment: environment).map(GhostexSessions.focused) == true {
-            return draft(plan, environment: environment)
+        if let focus = plan.focusRunning, let json = ghostex(focus, environment: environment), GhostexSessions.focused(json) {
+            return draft(plan, ref: GhostexSessions.globalRef(json), environment: environment)
         }
         do {
             removeOldRuns()
@@ -92,8 +92,10 @@ enum AgentLauncher {
     }
 
     /// The running session was focused: writes the prompt (0600) and sends it the draft line (with Enter). Resume
-    /// Without Prompt (no prompt path): nothing more.
-    static func draft(_ plan: LaunchPlan, environment: [String: String] = LaunchPlanner.launchEnvironment(ProcessInfo.processInfo.environment))
+    /// Without Prompt (no prompt path): nothing more. `ref`: the focused session's Ghostex ref from the focus reply; Ghostex 13
+    /// sends only to a session selector (an agent session id was retired), older ones took the agent session id in the line.
+    static func draft(_ plan: LaunchPlan, ref: String? = nil,
+                      environment: [String: String] = LaunchPlanner.launchEnvironment(ProcessInfo.processInfo.environment))
         -> (error: String?, note: String) {
         guard !plan.promptPath.isEmpty else { return (nil, GhostexSessions.focusedNote) }
         do {
@@ -103,7 +105,9 @@ enum AgentLauncher {
         } catch {
             return ("Couldn't write the run files: \(error.localizedDescription)", "")
         }
-        let sent = plan.draftLine.flatMap { ghostex($0, environment: environment) } != nil
+        var line = plan.draftLine
+        if let ref, line?.count == 3 { line?[1] = ref }
+        let sent = line.flatMap { ghostex($0, environment: environment) } != nil
         return (nil, GhostexSessions.focusedNote + (sent ? "" : " (prompt not sent)"))
     }
 

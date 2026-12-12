@@ -64,7 +64,7 @@ brew install --cask roypadina/tap/agent-reminders
 - **Your own reminders too.** New Reminder (in the menu or the window) takes a title and a time, and optionally a
   folder and a prompt.
 - **Opens sessions where you work:** Terminal, iTerm2, Ghostty, Ghostex, cmux, VS Code (Claude, through the Claude Code
-  extension) or a command of your own (WezTerm, kitty, …). In Ghostex, Resume focuses a session that is still open.
+  extension) or a command of your own (WezTerm, kitty, …). In Ghostex, Resume focuses a session that is still open and sends it the reminder.
 - **A short tour** (Agent Reminders Guide in the menu) and What's New after updates.
 
 ## Install
