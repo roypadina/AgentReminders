@@ -7,6 +7,7 @@ All notable changes to Agent Reminders are documented here. The format follows
 ## [Unreleased]
 
 ### Changed
+- The daily usage report also says which of my other apps are installed on the same Mac (app names from a fixed list, nothing else), so I can see which apps are used together.
 - Claude Code skill: the session name comes from `/rename` or the Ghostex title; the agentctl fallback is gone.
 
 ## [0.2.0] - 2026-12-12
