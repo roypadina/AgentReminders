@@ -6,12 +6,14 @@ All notable changes to Agent Reminders are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-12
+
 ### Changed
 - The daily usage report also says which of my other apps are installed on the same Mac (app names from a fixed list, nothing else), so I can see which apps are used together.
 - Claude Code skill: the session name comes from `/rename` or the Ghostex title; the agentctl fallback is gone.
 
 ### Fixed
-- Ghostex: resuming a session that is already open in Ghostex focuses it and sends it the reminder again, instead of starting a second copy that fails with "session is open and active somewhere else". Newer Ghostex versions answer the focus and send-message calls differently, and Agent Reminders now reads both.
+- Ghostex: resuming a session that is already open in Ghostex focuses it and sends it the reminder, instead of starting a second copy that fails with "session is open and active somewhere else". Newer Ghostex versions answer the focus and send-message calls differently, and Agent Reminders now reads both.
 
 ## [0.2.0] - 2026-12-12
 
