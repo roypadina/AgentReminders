@@ -12,7 +12,7 @@ enum PopupStyle: String, CaseIterable {
     var title: String { self == .hairline ? "Hairline" : "Capsule" }
 
     /// The visible shape; a Capsule is wider so its one line holds the title and the filled button.
-    var width: CGFloat { self == .capsule ? 540 : 440 }
+    var width: CGFloat { self == .capsule ? 740 : 440 }
     /// Capsule: the pill, and the most the open card takes (a 2-line meta and the actions row).
     static let capsuleClosed: CGFloat = 56
     static let capsuleOpen: CGFloat = 150
@@ -141,7 +141,9 @@ struct PopupView: View {
         let shape = RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
-                stateLabel
+                PopupSourceTag()
+                PopupSourceTag.dot(12)
+                stateLabel.fixedSize()
                 Spacer(minLength: 4)
                 badgeText
                 closeButton
@@ -166,7 +168,7 @@ struct PopupView: View {
     private var capsule: some View {
         let open = state.isOpen
         let shape = RoundedRectangle(cornerRadius: theme.pillRadius, style: .continuous)
-        return line(open: open, toggle: state.forced ? nil : { state.toggle() })
+        return line(open: open, toggle: state.forced ? nil : { state.toggle() }, source: true)
         .padding(.leading, 16).padding(.trailing, 10)
         // Open, the shape hugs its content (at most `capsuleOpen`, which the panel frame holds).
         .frame(width: PopupStyle.capsule.width, height: open ? nil : PopupStyle.capsuleClosed, alignment: .topLeading)
@@ -183,25 +185,11 @@ struct PopupView: View {
 
     /// The Capsule's and a block row's one line, and under it when open: the badge, the meta, ✕ and the other actions.
     /// `toggle` nil: it can't close (urgent, or Always expanded), so no chevron.
-    private func line(open: Bool, toggle: (() -> Void)?) -> some View {
+    private func line(open: Bool, toggle: (() -> Void)?, source: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
-                stateLabel.fixedSize()
-                Text(verbatim: content.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(theme.ink).lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                    .onTapGesture { toggle?() }
-                if let toggle {
-                    Button(action: toggle) { Label(open ? "Hide Details" : "Show Details", systemImage: open ? "chevron.up" : "chevron.down") }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(PopupButtonStyle(level: content.level, flat: true, padding: 6))
-                        .help(open ? "Hide the details and actions" : "Show the details and actions")
-                }
-                if let primary = content.actions.first(where: \.prominent) {
-                    button(primary, flat: false, iconOnly: false).fixedSize()
-                }
-                // "…" holds every other action while closed and keeps its slot (hidden) when open, so the primary never moves.
-                moreButton.opacity(open ? 0 : 1).disabled(open).accessibilityHidden(open)
+            ViewThatFits(in: .horizontal) {  // the name goes first when a long title would be squeezed
+                topRow(open: open, toggle: toggle, source: source, iconOnly: false)
+                if source { topRow(open: open, toggle: toggle, source: true, iconOnly: true) }
             }
             .frame(height: PopupStyle.capsuleClosed)
             if open {
@@ -218,6 +206,31 @@ struct PopupView: View {
                 .transition(.opacity)
             }
         }
+    }
+
+    private func topRow(open: Bool, toggle: (() -> Void)?, source: Bool, iconOnly: Bool) -> some View {
+        HStack(spacing: 10) {
+                if source {
+                    PopupSourceTag(iconOnly: iconOnly)
+                    PopupSourceTag.divider(22)
+                }
+                stateLabel.fixedSize()
+                Text(verbatim: content.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(theme.ink).lineLimit(1)
+                    .frame(idealWidth: 160, maxWidth: .infinity, alignment: .leading)  // the name stays while the title keeps 160 pt
+                    .contentShape(Rectangle())
+                    .onTapGesture { toggle?() }
+                if let toggle {
+                    Button(action: toggle) { Label(open ? "Hide Details" : "Show Details", systemImage: open ? "chevron.up" : "chevron.down") }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(PopupButtonStyle(level: content.level, flat: true, padding: 6))
+                        .help(open ? "Hide the details and actions" : "Show the details and actions")
+                }
+                if let primary = content.actions.first(where: \.prominent) {
+                    button(primary, flat: false, iconOnly: false).fixedSize()
+                }
+                // "…" holds every other action while closed and keeps its slot (hidden) when open, so the primary never moves.
+                moreButton.opacity(open ? 0 : 1).disabled(open).accessibilityHidden(open)
+            }
     }
 
     private var moreButton: some View {
@@ -383,7 +396,7 @@ struct PopupRow: Identifiable {
 enum PopupBlockLayout {
     static let margin: CGFloat = 12
     static let maxRows = 5
-    static let width = PopupStyle.capsule.width
+    static let width: CGFloat = 540  // as the Capsule was: the block's rows carry no source tag
     static let header: CGFloat = 40
     static let row = PopupStyle.capsuleClosed
     /// What the fold reserves for an open row (a 2-line meta and the actions row; a test measures it).
@@ -432,12 +445,16 @@ struct PopupBlockView: View {
         let shape = RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
         let shown = PopupBlockLayout.shown(rows.map(block.isOpen), room: block.room)
         return VStack(alignment: .leading, spacing: 0) {
-            Label { Text(header.stateWord) } icon: { Image(systemName: header.stateSymbol) }
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(theme.signal(header.level))
-                .padding(.horizontal, 16)
-                .frame(height: PopupBlockLayout.header)
-                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: 6) {
+                PopupSourceTag()
+                PopupSourceTag.dot(13)
+                Label { Text(header.stateWord) } icon: { Image(systemName: header.stateSymbol) }
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(theme.signal(header.level))
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .padding(.horizontal, 16)
+            .frame(height: PopupBlockLayout.header)
             ForEach(rows.prefix(shown)) { row in
                 hairline
                 PopupView(content: row.content, state: state,
