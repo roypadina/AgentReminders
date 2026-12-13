@@ -6,6 +6,8 @@ All notable changes to Agent Reminders are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-13
+
 ### Added
 - Every pop-up now shows the app's icon and name at its top left, so you can tell which app it comes from.
 
