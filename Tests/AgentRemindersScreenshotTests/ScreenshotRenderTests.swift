@@ -9,6 +9,10 @@ import XCTest
 ///   RENDER_DIR=$TMPDIR/agent-reminders-renders swift test --filter ScreenshotRenderTests
 @MainActor
 final class ScreenshotRenderTests: XCTestCase {
+    override func setUp() {
+        PopupSourceTag.iconOverride = NSImage(contentsOf: Self.repo.appendingPathComponent("Assets/icons/AppIcon-1024.png"))  // a renderer has no app icon
+    }
+
     func test_renderPanels() throws {
         guard let dir = ProcessInfo.processInfo.environment["RENDER_DIR"] else { throw XCTSkip("set RENDER_DIR=<dir> to render") }
         try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
@@ -53,6 +57,8 @@ final class ScreenshotRenderTests: XCTestCase {
             }
             sections.append("<h3>\(title)</h3><div class=\"row\">\(figures.joined())</div>")
         }
+        let long = Fixtures.sampleStore()
+        long.change(nil) { list in list[list.firstIndex { $0.id == "1a2b3c4d" }!].title = "Quarterly planning sync with the whole customer integrations team" }
         var theme = PopupTheme.nativeGlass
         func cell(_ name: String, _ s: Store, _ item: AlertItem, style: PopupStyle? = nil, open: Bool = false) -> (name: String, view: AnyView, size: NSSize) {
             let p = popup(s, item, style: style, open: open)
@@ -71,6 +77,7 @@ final class ScreenshotRenderTests: XCTestCase {
             }
             try row("\(style.title) · launch error (opens fully)", [cell("\(style.rawValue)-error", store, .reminder("4d5e6f70"), style: style)])
             try row("\(style.title) · remind-only", [cell("\(style.rawValue)-remind", store, .reminder("3c4d5e6f"), style: style, open: true)])
+            try row("\(style.title) · long title", [false, true].map { cell("\(style.rawValue)-long-\($0 ? "open" : style == .capsule ? "closed" : "card")", long, .reminder("1a2b3c4d"), style: style, open: $0) })
         }
         }
         try row("Settings › Pop-ups", [("settings-popups", AnyView(PopupsTab(store: store)), NSSize(width: SettingsTabs.width, height: PopupsTab.height))])
@@ -151,7 +158,7 @@ final class ScreenshotRenderTests: XCTestCase {
         guard let base = ProcessInfo.processInfo.environment["RENDER_DIR"] else { throw XCTSkip("set RENDER_DIR=<dir> to render") }
         let dir = base.hasSuffix("group-block") ? URL(fileURLWithPath: base) : URL(fileURLWithPath: base).appendingPathComponent("group-block")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let screen = NSSize(width: 640, height: 900), menuBar: CGFloat = 24
+        let screen = NSSize(width: 840, height: 900), menuBar: CGFloat = 24
         let visible = NSRect(x: 0, y: 0, width: screen.width, height: screen.height - menuBar)
         /// `view` placed at `frame` (AppKit coordinates) on a wallpaper under a menu bar.
         func desk(_ view: some View, _ frame: NSRect) -> some View {
@@ -205,6 +212,15 @@ final class ScreenshotRenderTests: XCTestCase {
         mixedHost.layoutSubtreeIfNeeded()
         try row("Mixed: failed run, due, ran automatically, file note", [("block-mixed", "Urgent rows open; the notice collapsed",
             AnyView(desk(mixed, PopupBlockLayout.frame(width: PopupBlockLayout.width, height: ceil(mixedHost.fittingSize.height), in: visible))), screen)])
+        let longGroup = Fixtures.groupStore(count: 3)
+        longGroup.change(nil) { $0[0].title = "Quarterly planning sync with the whole customer integrations team" }
+        let longBlock = PopupBlockState()
+        longBlock.room = visible.height - 2 * PopupBlockLayout.margin
+        let longView = AlertBlock(store: longGroup, items: longGroup.due.map { .reminder($0.id) }, note: nil, block: longBlock, state: PopupState(.hairline)) { _ in }
+        let longHost = NSHostingView(rootView: longView)
+        longHost.layoutSubtreeIfNeeded()
+        try row("Long title in a row", [("block-long", "A long title truncates in its row",
+            AnyView(desk(longView, PopupBlockLayout.frame(width: PopupBlockLayout.width, height: ceil(longHost.fittingSize.height), in: visible))), screen)])
         let single = Fixtures.groupStore(count: 1)
         var capsules: [(String, String, AnyView, NSSize)] = []
         for open in [false, true] {
