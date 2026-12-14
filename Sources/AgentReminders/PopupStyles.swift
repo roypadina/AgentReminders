@@ -232,7 +232,7 @@ struct PopupView: View {
                 // "…" holds every other action while closed and keeps its slot (hidden) when open, so the primary never moves.
                 moreButton.opacity(open ? 0 : 1).disabled(open).accessibilityHidden(open)
                 if dismiss, let close = content.close {
-                    Button(action: close.run) { Label("Dismiss \(content.title)", systemImage: close.symbol) }
+                    Button(action: close.run) { Label("\(close.title): \(content.title)" as String, systemImage: close.symbol) }
                         .labelStyle(.iconOnly)
                         .buttonStyle(PopupButtonStyle(level: content.level, flat: true, padding: 6))
                         .disabled(close.disabled)
@@ -466,7 +466,8 @@ struct PopupBlockView: View {
                 }
                 .labelStyle(PopupLabelStyle(icon: false, title: true))
                 .buttonStyle(PopupButtonStyle(level: header.level, flat: true, padding: 10))
-                .help("Dismiss every notice")
+                .help("Dismiss every reminder here: they will not happen. Reopen them from Dismissed.")
+                .disabled(rows.contains { $0.content.close?.disabled == true })
             }
             .padding(.horizontal, 16)
             .frame(height: PopupBlockLayout.header)

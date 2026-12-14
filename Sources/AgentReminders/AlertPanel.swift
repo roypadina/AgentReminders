@@ -553,7 +553,7 @@ struct AlertContent: View {
             metaLines: failure == nil && note == nil ? 1 : 2,
             metaTruncation: failure == nil && note == nil && run.action != .remind ? .middle : .tail, metaLabel: failure.map { "Launch failed: \($0.message)" },
             stateWord: look.word, stateSymbol: look.symbol, level: look.level, badge: r.dueLine(now: store.now), actions: actions,
-            close: PopupAction(title: "Dismiss Reminder", symbol: "xmark", help: "Dismiss Reminder: it will not happen", disabled: blocked) {
+            close: PopupAction(title: "Dismiss Reminder", symbol: "xmark", help: "Dismiss Reminder: it will not happen", disabled: blocked || busy) {
                 store.close([r.id], .dismissed)
             })
     }

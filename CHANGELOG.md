@@ -6,11 +6,14 @@ All notable changes to Agent Reminders are documented here. The format follows
 
 ## [Unreleased]
 
-### Fixed
-- The update window (Check for Updates…) now closes the status panel right away, like every other window opened from it.
+## [0.3.0] - 2026-12-14
 
 ### Added
-- When several notices are stacked in one pop-up, the header has a **Dismiss All** button that clears every notice, and each row has its own ✕ (VoiceOver: "Dismiss <title>") that works without opening the row or its "…" menu. Dismissing the last row closes the pop-up.
+- When several reminders are stacked in one pop-up, the header has a **Dismiss All** button that dismisses every reminder (also those under "+N more") and closes any note, and each row has its own ✕ (VoiceOver reads the action and the title) that works without opening the row or its "…" menu. Dismissing the last row closes the pop-up.
+
+### Fixed
+- The Ko-fi card no longer comes up right after a reminder failed to launch, also not when you then mark that reminder Done.
+- The update window (Check for Updates…) now closes the status panel right away, like every other window opened from it.
 
 ## [0.2.2] - 2026-12-13
 

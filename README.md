@@ -117,7 +117,7 @@ The menu-bar icon shows a dot and a count, and a pop-up appears in the corner of
 with **Resume Session** that opens when you point at it or click its title or chevron, or a full card when the reminder is back
 from a snooze or still due after 10 minutes (**Settings → Pop-ups** picks the style for each). Two or more due: one
 card, "N reminders due", a row each (the 5 oldest, then "+N more"); a click opens a row in place, or set **Reminders in
-a group** to **Always expanded**. Pointing at the shared card never opens or moves anything. **Resume Session** or
+a group** to **Always expanded**. The header has **Dismiss All** (it dismisses every reminder, also those under "+N more", and closes any note) and each row has its own ✕ that dismisses that reminder without opening it. Pointing at the shared card never opens or moves anything. **Resume Session** or
 **Start Session** opens the terminal you picked in **Settings → Sessions**. **Snooze** takes your default time with a
 click; its menu has the others. **Done** means it happened, **Dismiss** means it will not. Click the icon for the
 panel of what is due and what comes next; right-click it for the menu. **Open Agent Reminders** lists every reminder,
