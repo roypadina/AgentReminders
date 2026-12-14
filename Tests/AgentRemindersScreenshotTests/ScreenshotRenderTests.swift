@@ -254,6 +254,36 @@ final class ScreenshotRenderTests: XCTestCase {
         try html.write(to: dir.appendingPathComponent("index.html"), atomically: true, encoding: .utf8)
     }
 
+    /// The notice stack with "Dismiss All" in the header and a ✕ on every row, light and dark, in one small index.html:
+    /// RENDER_DIR=<dir>/dismiss-controls.
+    func test_renderDismissControls() throws {
+        guard let base = ProcessInfo.processInfo.environment["RENDER_DIR"] else { throw XCTSkip("set RENDER_DIR=<dir> to render") }
+        let dir = base.hasSuffix("dismiss-controls") ? URL(fileURLWithPath: base) : URL(fileURLWithPath: base).appendingPathComponent("dismiss-controls")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let store = Fixtures.groupStore(count: 2)
+        let block = PopupBlockState()
+        let view = AlertBlock(store: store, items: store.due.map { .ran($0.id) }, note: nil, block: block, state: PopupState(.hairline)) { _ in }
+        let host = NSHostingView(rootView: view)
+        host.layoutSubtreeIfNeeded()
+        let size = NSSize(width: PopupBlockLayout.width + 40, height: ceil(host.fittingSize.height) + 40)
+        var figures: [String] = []
+        for dark in [false, true] {
+            let file = "stack-\(dark ? "dark" : "light").png"
+            try render(view.padding(20), size: size, dark: dark, to: dir.appendingPathComponent(file))
+            figures.append("<figure class=\"\(dark ? "dark" : "light")\"><img src=\"\(file)\" width=\"\(Int(size.width))\"><figcaption>\(dark ? "Dark" : "Light")</figcaption></figure>")
+        }
+        let html = """
+            <!doctype html><meta charset="utf-8"><title>Agent Reminders: dismiss controls</title>
+            <style>body{font:13px -apple-system,sans-serif;margin:24px;background:#f4f4f6}.row{display:flex;flex-wrap:wrap;gap:16px}
+            figure{margin:0;padding:16px;border-radius:10px}.light{background:#dfe4ec}.dark{background:#1c1f26;color:#ccc}
+            figcaption{margin-top:6px;font:11px ui-monospace,monospace}</style>
+            <h1>Agent Reminders: notice stack</h1><p>"Dismiss All" in the header clears every notice; each row has its own ✕
+            (VoiceOver: "Dismiss &lt;title&gt;"). Dismissing the last row closes the pop-up. Made-up data; offscreen render.</p>
+            <div class="row">\(figures.joined())</div>
+            """
+        try html.write(to: dir.appendingPathComponent("index.html"), atomically: true, encoding: .utf8)
+    }
+
     /// Session details: main window rows (ungrouped and by session), the editor's From session, a Capsule and a group block
     /// row, light and dark, in one index.html: RENDER_DIR=<dir>/session-details.
     func test_renderSessionDetails() throws {

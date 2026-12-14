@@ -125,7 +125,7 @@ struct PopupView: View {
 
     var body: some View {
         if let row {
-            line(open: row.open, toggle: row.toggle).padding(.leading, 16).padding(.trailing, 10)
+            line(open: row.open, toggle: row.toggle, dismiss: true).padding(.leading, 16).padding(.trailing, 10)
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: row.open)
         } else {
             switch state.style {
@@ -185,11 +185,12 @@ struct PopupView: View {
 
     /// The Capsule's and a block row's one line, and under it when open: the badge, the meta, ✕ and the other actions.
     /// `toggle` nil: it can't close (urgent, or Always expanded), so no chevron.
-    private func line(open: Bool, toggle: (() -> Void)?, source: Bool = false) -> some View {
+    /// `dismiss` (a block row): the ✕ sits in the top line, open or closed, with the title in its VoiceOver label.
+    private func line(open: Bool, toggle: (() -> Void)?, source: Bool = false, dismiss: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ViewThatFits(in: .horizontal) {  // the name goes first when a long title would be squeezed
-                topRow(open: open, toggle: toggle, source: source, iconOnly: false)
-                if source { topRow(open: open, toggle: toggle, source: true, iconOnly: true) }
+                topRow(open: open, toggle: toggle, source: source, iconOnly: false, dismiss: dismiss)
+                if source { topRow(open: open, toggle: toggle, source: true, iconOnly: true, dismiss: dismiss) }
             }
             .frame(height: PopupStyle.capsuleClosed)
             if open {
@@ -198,7 +199,7 @@ struct PopupView: View {
                         badgeText
                         metaText
                         Spacer(minLength: 0)
-                        closeButton
+                        if !dismiss { closeButton }
                     }
                     actionRow(flat: false, skipPrimary: true)
                 }
@@ -208,7 +209,7 @@ struct PopupView: View {
         }
     }
 
-    private func topRow(open: Bool, toggle: (() -> Void)?, source: Bool, iconOnly: Bool) -> some View {
+    private func topRow(open: Bool, toggle: (() -> Void)?, source: Bool, iconOnly: Bool, dismiss: Bool) -> some View {
         HStack(spacing: 10) {
                 if source {
                     PopupSourceTag(iconOnly: iconOnly)
@@ -230,6 +231,13 @@ struct PopupView: View {
                 }
                 // "…" holds every other action while closed and keeps its slot (hidden) when open, so the primary never moves.
                 moreButton.opacity(open ? 0 : 1).disabled(open).accessibilityHidden(open)
+                if dismiss, let close = content.close {
+                    Button(action: close.run) { Label("Dismiss \(content.title)", systemImage: close.symbol) }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(PopupButtonStyle(level: content.level, flat: true, padding: 6))
+                        .disabled(close.disabled)
+                        .help(close.help)
+                }
             }
     }
 
@@ -452,6 +460,13 @@ struct PopupBlockView: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(theme.signal(header.level))
                     .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 4)
+                Button { Self.dismissAll(rows) } label: {
+                    Label("Dismiss All", systemImage: "xmark")
+                }
+                .labelStyle(PopupLabelStyle(icon: false, title: true))
+                .buttonStyle(PopupButtonStyle(level: header.level, flat: true, padding: 10))
+                .help("Dismiss every notice")
             }
             .padding(.horizontal, 16)
             .frame(height: PopupBlockLayout.header)
@@ -480,6 +495,11 @@ struct PopupBlockView: View {
         .modifier(HoverHold(state: state, shape: shape))
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: block.expanded)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: block.always)
+    }
+
+    /// "Dismiss All": every row's ✕, the rows that can't be dismissed right now (disabled) left alone.
+    static func dismissAll(_ rows: [PopupRow]) {
+        for row in rows { if let close = row.content.close, !close.disabled { close.run() } }
     }
 
     private var hairline: some View { Rectangle().fill(theme.stroke).frame(height: PopupBlockLayout.divider).accessibilityHidden(true) }

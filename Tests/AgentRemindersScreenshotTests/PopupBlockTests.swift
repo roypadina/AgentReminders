@@ -176,4 +176,15 @@ final class PopupHeightTests: XCTestCase {
         XCTAssertEqual(AlertPanels.target([.preview(.due)], current: .block, held: false), .preview(.due))
         XCTAssertEqual(AlertPanels.target(items, current: .preview(.due), held: true), .block)
     }
+
+    /// "Dismiss All" runs every row's ✕ except a disabled one; the last row's ✕ is the one that closes the pop-up.
+    func test_dismissAllRunsEveryEnabledClose() {
+        var closed: [String] = []
+        func row(_ id: String, disabled: Bool = false) -> PopupRow {
+            PopupRow(id: id, content: PopupContent(title: id, meta: "", stateWord: "w", stateSymbol: "bell", level: .accent,
+                close: PopupAction(title: "Dismiss", symbol: "xmark", help: "", disabled: disabled) { closed.append(id) }))
+        }
+        PopupBlockView.dismissAll([row("a"), row("b", disabled: true), row("c")])
+        XCTAssertEqual(closed, ["a", "c"])
+    }
 }

@@ -6,6 +6,9 @@ All notable changes to Agent Reminders are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- When several notices are stacked in one pop-up, the header has a **Dismiss All** button that clears every notice, and each row has its own ✕ (VoiceOver: "Dismiss <title>") that works without opening the row or its "…" menu. Dismissing the last row closes the pop-up.
+
 ## [0.2.2] - 2026-12-13
 
 ### Added
