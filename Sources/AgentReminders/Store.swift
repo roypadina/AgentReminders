@@ -414,10 +414,11 @@ struct LaunchFailure: Equatable {
 
     /// Mark as Done (`.done`) or Dismiss (`.dismissed`).
     func close(_ ids: some Collection<String>, _ status: ReminderStatus) {
+        let failed = ids.contains { failures[$0] != nil }  // read first: apply() prunes the failures of reminders no longer due
         apply(ids, status == .done ? "Mark as Done" : "Dismiss") { $0.closed(status, by: "user", now: Date()) }
         UsageData.count(status == .done ? "done" : "dismissed")
         // Done on a reminder whose launch failed counts but never arms the Ko-fi card (a stressful moment).
-        if status == .done { countActed(automatic: ids.contains { failures[$0] != nil }) }
+        if status == .done { countActed(automatic: failed) }
     }
 
     func reopen(_ ids: some Collection<String>) { apply(ids, "Reopen") { $0.reopened() } }
