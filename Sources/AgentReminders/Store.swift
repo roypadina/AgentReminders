@@ -416,7 +416,8 @@ struct LaunchFailure: Equatable {
     func close(_ ids: some Collection<String>, _ status: ReminderStatus) {
         apply(ids, status == .done ? "Mark as Done" : "Dismiss") { $0.closed(status, by: "user", now: Date()) }
         UsageData.count(status == .done ? "done" : "dismissed")
-        if status == .done { countActed() }
+        // Done on a reminder whose launch failed counts but never arms the Ko-fi card (a stressful moment).
+        if status == .done { countActed(automatic: ids.contains { failures[$0] != nil }) }
     }
 
     func reopen(_ ids: some Collection<String>) { apply(ids, "Reopen") { $0.reopened() } }
@@ -509,7 +510,7 @@ struct LaunchFailure: Equatable {
                                           runsDir: AgentLauncher.runsDir, home: NSHomeDirectory(), newSessionID: LaunchPlanner.newSessionID(for: r),
                                           now: Date(), installed: { $0.isInstalled }, unavailable: unavailable)
         } catch {
-            failures[id] = LaunchFailure(message: error.localizedDescription, error: error as? LaunchError, automatic: automatic)
+            SupportPrompt.shared.failed(); failures[id] = LaunchFailure(message: error.localizedDescription, error: error as? LaunchError, automatic: automatic)
             finishAutomatic(id)
             return nil
         }
@@ -519,7 +520,7 @@ struct LaunchFailure: Equatable {
             let result = await AgentLauncher.launch(plan)
             launching.remove(id)
             if let error = result.error {
-                failures[id] = LaunchFailure(message: error, automatic: automatic)
+                SupportPrompt.shared.failed(); failures[id] = LaunchFailure(message: error, automatic: automatic)
                 finishAutomatic(id)
                 return error
             }
@@ -547,7 +548,7 @@ struct LaunchFailure: Equatable {
             try FileManager.default.createDirectory(at: AgentLauncher.runsDir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
             log = AgentLauncher.runsDir.appendingPathComponent(name)
         } catch {
-            failures[id] = LaunchFailure(message: error.localizedDescription, automatic: automatic)
+            SupportPrompt.shared.failed(); failures[id] = LaunchFailure(message: error.localizedDescription, automatic: automatic)
             finishAutomatic(id)
             return nil
         }
@@ -573,7 +574,7 @@ struct LaunchFailure: Equatable {
                 error = "Couldn't start the command: \(failure.localizedDescription)"
             }
             if let error {
-                failures[id] = LaunchFailure(message: error, automatic: automatic, output: FileManager.default.fileExists(atPath: log.path) ? log : nil)
+                SupportPrompt.shared.failed(); failures[id] = LaunchFailure(message: error, automatic: automatic, output: FileManager.default.fileExists(atPath: log.path) ? log : nil)
                 finishAutomatic(id)
                 return error
             }

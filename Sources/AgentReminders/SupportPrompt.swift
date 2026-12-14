@@ -70,6 +70,9 @@ final class SupportPrompt {
     /// A reminder was acted on (launched, or marked done): the value moment (`Store`, real store only; it counts them).
     func acted() { actedAt = Date() }
 
+    /// A launch failed: no card right after a frustrating moment, also not for an earlier success still armed.
+    func failed() { actedAt = nil; pending?.cancel() }
+
     /// The Support buttons: no card right after the user went to Ko-fi on their own.
     func openKofi() {
         kofiOpenedAt = Date()
