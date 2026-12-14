@@ -4,7 +4,7 @@ import Sparkle
 /// Sparkle updater: feed URL + public key come from Info.plist.
 @MainActor enum Updates {
     static let controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: presenter, userDriverDelegate: presenter)
-    static func check() { controller.checkForUpdates(nil) }
+    static func check() { StatusItem.shared.closePopover(); controller.checkForUpdates(nil) }
     /// Version of an update Sparkle found that is not installed yet; nil when none is known.
     private(set) static var availableVersion: String?
     /// Title for the status-item menu: offers a found update, else a manual check.
@@ -31,7 +31,7 @@ import Sparkle
                 SupportPrompt.shared.makeWay()  // the update alert comes first, also when activation is refused
                 NSApp.setActivationPolicy(.regular)
                 // Check for Updates… is a click: come to the front; a scheduled check only asks (never steals focus).
-                if state.userInitiated { StatusItem.shared.closePopover(); NSApp.activate(ignoringOtherApps: true) } else { NSApp.activate() }
+                if state.userInitiated { NSApp.activate(ignoringOtherApps: true) } else { NSApp.activate() }
             }
         }
 

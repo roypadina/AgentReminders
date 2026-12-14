@@ -278,7 +278,7 @@ final class ScreenshotRenderTests: XCTestCase {
             figure{margin:0;padding:16px;border-radius:10px}.light{background:#dfe4ec}.dark{background:#1c1f26;color:#ccc}
             figcaption{margin-top:6px;font:11px ui-monospace,monospace}</style>
             <h1>Agent Reminders: notice stack</h1><p>"Dismiss All" in the header clears every notice; each row has its own ✕
-            (VoiceOver: "Dismiss &lt;title&gt;"). Dismissing the last row closes the pop-up. Made-up data; offscreen render.</p>
+            (VoiceOver reads the action and the title). Dismissing the last row closes the pop-up. Made-up data; offscreen render.</p>
             <div class="row">\(figures.joined())</div>
             """
         try html.write(to: dir.appendingPathComponent("index.html"), atomically: true, encoding: .utf8)
