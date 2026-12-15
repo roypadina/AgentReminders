@@ -67,7 +67,12 @@ enum GuideApp {
     ]
 
     /// What's New pages, one per feature worth showing after an update.
-    static let news: [GuidePage] = []
+    static let news: [GuidePage] = [
+        GuidePage(news: "fixes", introduced: "NEXT",
+                  title: "Fixes in this update",
+                  text: "The Ko-fi card no longer comes up right after a reminder fails to launch. Check for Updates… now closes the status panel right away, like every other window opened from it.",
+                  picture: "The Agent Reminders panel with due reminders and the upcoming ones.", art: .menuBar)
+    ]
 }
 
 /// One picture per page; a What's New page adds its case here and its view in `GuidePicture`.

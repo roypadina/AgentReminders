@@ -6,6 +6,9 @@ All notable changes to Agent Reminders are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- What's New now ends with a "Fixes in this update" page that lists the bug fixes of each release, starting with the fixes from 0.3.0.
+
 ## [0.3.0] - 2026-12-14
 
 ### Added
