@@ -281,7 +281,13 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
     }
 
     /// Closed by a session launch (a click or an automatic run): the launched agent can still mark it seen and done.
-    public var wasLaunched: Bool { status == .done && closedBy == "launch" && launchedAt != nil && (action == .resume || action == .new) }
+    public var wasLaunched: Bool {
+        // A command (also a late rule's on a session reminder) records its exit status; a session launch never does.
+        status == .done && closedBy == "launch" && launchedAt != nil && (action == .resume || action == .new) && exitStatus == nil
+    }
+
+    /// An agent marked the current fire seen (`seen` on a due reminder): no pop-up for it.
+    public var seenThisFire: Bool { status == .scheduled && seenAt.map { $0 >= fireAt } ?? false }
 
     /// Where the launched agent is: started (a click, nothing heard yet), ran (an automatic run, nothing heard yet), seen
     /// (it has it), done (it finished). nil = not closed by a launch.
@@ -294,10 +300,11 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         return automaticRunAt != nil ? .ran : .started
     }
 
-    /// `agent-reminders seen`: the launched agent has it. Only after a launch, and not once it marked it done.
+    /// `agent-reminders seen`: an agent has it, after a launch or on a due reminder (its pop-up goes; it stays scheduled, and a
+    /// snooze or a new time brings it back). After the agent's done: nothing changes.
     public func markedSeen(by: String, note: String?, now: Date) -> Result<Reminder, Refusal> {
-        guard wasLaunched else { return .failure(.notLaunched) }
-        guard agentDoneAt == nil else { return .failure(.notScheduled(.done)) }
+        guard wasLaunched || state(now: now) == .due else { return .failure(status == .scheduled ? .notDue : .notLaunched) }
+        if agentDoneAt != nil { return .success(self) }
         var r = self
         r.seenAt = now
         r.agentBy = by
@@ -326,6 +333,7 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
             var r = r
             r.launchedAt = now
             r.launchedSessionID = sessionID
+            r.clearAgentMarks()  // marks from an earlier fire (a seen due one, a Redo) are not this launch's
             r.automaticRunAt = automatic ? now : nil
             return r
         }

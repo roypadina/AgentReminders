@@ -123,7 +123,7 @@ struct LaunchFailure: Equatable {
         return store
     }
 
-    /// After launch: the 30 s tick, wake and activation re-read the file and re-check the clock (MBX-19).
+    /// After launch: the folder watch, the 30 s tick, wake and activation re-read the file and re-check the clock (MBX-19).
     func start() {
         guard mode != .fixture else { return }
         let timer = Timer(timeInterval: 30, repeats: true) { _ in MainActor.assumeIsolated { self.tick() } }
@@ -169,10 +169,12 @@ struct LaunchFailure: Equatable {
 
     var isPaused: Bool { pausedUntil.map { $0 > now } ?? false }
 
-    /// Due ones with a panel: not while they run automatically, nor when Settings › Pop-ups › Show turns their pop-up off
-    /// (a failed automatic run, or one that did not run automatically, still shows: it needs the user).
+    /// Due ones with a panel: not while they run automatically, nor once an agent marked this fire seen, nor when Settings ›
+    /// Pop-ups › Show turns their pop-up off (one that did not run automatically still shows; a failed run always does).
     var panelDue: [Reminder] {
-        due.filter { !runningAutomatically.contains($0.id) && (popupPrefs.shows(.due, for: $0) || failures[$0.id] != nil || lateNote($0) != nil) }
+        due.filter { r in
+            !runningAutomatically.contains(r.id) && (failures[r.id] != nil || (!r.seenThisFire && (popupPrefs.shows(.due, for: r) || lateNote(r) != nil)))
+        }
     }
 
     /// Settings › Pop-ups › Show; fixtures' own in renders and tests.

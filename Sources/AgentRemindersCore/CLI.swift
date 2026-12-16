@@ -1,6 +1,6 @@
 import Foundation
 
-/// `agent-reminders …`: the agent CLI (§4). It reads and writes `reminders.json` directly (the app notices within 30 s), never
+/// `agent-reminders …`: the agent CLI (§4). It reads and writes `reminders.json` directly (the app notices at once), never
 /// starts or signals the app, and has no `run` command: a reminder runs on the user's click, or by itself only when it is
 /// set to (`--auto`) and the user turned on Allow automatic runs in the app, which nothing here can change.
 /// Exit status: 0 ok, 1 not found, ambiguous id, refused or store unreadable, 2 usage error.
@@ -10,7 +10,7 @@ public enum CLI {
 
         Reminders that bring your agent sessions back. An agent (or you) leaves a reminder; when it is due, Agent Reminders
         shows a panel and one click resumes the session, or starts a new one, with the reminder's prompt. Works while
-        Agent Reminders is not running; the app picks changes up within 30 seconds and alerts once it is open.
+        Agent Reminders is not running; the app picks changes up at once and alerts once it is open.
 
         Commands:
           add --title <text> (--in <duration> | --at <when>)
@@ -26,7 +26,7 @@ public enum CLI {
           show <id> [--plan] [--json]       --plan: what a click or an automatic run would do; starts nothing
           edit <id> [add options but --by, --session-id] [--remind-only] [--no-close-when-done] [--no-auto] [--clear-late-rules] [--json]
           snooze <id> (--in <duration> | --at <when>) [--json]    only a due reminder
-          seen <id> [--note <text>] [--by <text>] [--json]    after a launch: you have it (the user sees it)
+          seen <id> [--note <text>] [--by <text>] [--json]    a due one, or after a launch: you have it
           done <id> [--note <text>] [--by <text>] [--json]
           dismiss <id> [--by <text>] [--json]    alias: cancel
           reopen <id> [--json]

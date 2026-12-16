@@ -29,13 +29,18 @@ final class AgentMarksTests: XCTestCase {
         XCTAssertEqual(try seen.markedDone(by: sessionA, note: nil, now: t0 + 60).get().agentNote, "on it", "no --note keeps the last one")
     }
 
-    func testSeenOnlyAfterALaunch() throws {
-        XCTAssertEqual(reminder(due: due).markedSeen(by: "x", note: nil, now: t0).failure, .notLaunched)
+    func testSeenAfterALaunchOrOnADueOne() throws {
+        let seenDue = try reminder(due: due).markedSeen(by: "x", note: "looking", now: t0).get()
+        XCTAssertEqual(seenDue.status, .scheduled, "a due one stays scheduled")
+        XCTAssertTrue(seenDue.seenThisFire, "its pop-up goes")
+        XCTAssertFalse(try seenDue.snoozed(until: t0 + 3600, now: t0).get().seenThisFire, "a snooze is a new fire")
+        XCTAssertNil(try seenDue.launched(sessionID: nil, now: t0).get().seenAt, "a launch starts without old marks")
+        XCTAssertEqual(reminder().markedSeen(by: "x", note: nil, now: t0).failure, .notDue)
         XCTAssertEqual(try reminder(due: due).closed(.done, by: "user", now: t0).get().markedSeen(by: "x", note: nil, now: t0).failure, .notLaunched)
         XCTAssertEqual(try launched(automatic: true, action: .command).markedSeen(by: "x", note: nil, now: t0).failure, .notLaunched,
                        "a command has no agent")
         let done = try launched(automatic: true).markedDone(by: "x", note: nil, now: t0).get()
-        XCTAssertEqual(done.markedSeen(by: "x", note: nil, now: t0).failure, .notScheduled(.done), "seen after done is refused")
+        XCTAssertEqual(try done.markedSeen(by: "x", note: "late", now: t0 + 9).get(), done, "seen after done changes nothing")
     }
 
     func testDoneOnAScheduledOneClosesIt() throws {
@@ -183,13 +188,12 @@ final class CLIMarkTests: XCTestCase {
         XCTAssertEqual(run("done", "abcd0001", "--note", "green").output, "Reminder abcd0001 marked as done.")
         XCTAssertEqual(store.load().reminders[0].agentPhase, .done)
         XCTAssertEqual(store.load().reminders[0].agentNote, "green")
-        let again = run("seen", "abcd0001")
-        XCTAssertEqual(again.status, 1)
-        XCTAssertTrue(again.error.contains("done already"), again.error)
+        XCTAssertEqual(run("seen", "abcd0001").status, 0, "seen after done: nothing changes, no error to act on")
+        XCTAssertEqual(store.load().reminders[0].agentPhase, .done)
         store.mutate { $0.reminders.append(reminder("abcd0002")) }
-        let notLaunched = run("seen", "abcd0002")
-        XCTAssertEqual(notLaunched.status, 1)
-        XCTAssertTrue(notLaunched.error.contains("did not start a session"), notLaunched.error)
+        let notDue = run("seen", "abcd0002")
+        XCTAssertEqual(notDue.status, 1)
+        XCTAssertTrue(notDue.error.contains("not due yet"), notDue.error)
         XCTAssertTrue(run("show", "abcd0001").output.contains("agent: done by \(sessionA): green"))
         XCTAssertTrue(CLI.help.contains("seen <id> [--note <text>]"))
     }

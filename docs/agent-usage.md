@@ -107,6 +107,7 @@ agent-reminders done <id> --note "CI green, old version removed" --json
 ```
 
 - `seen` tells the user you have it. When the reminder ran automatically, the app shows "Automation ran" until then.
+  `seen` on a due reminder closes its pop-up; it stays scheduled, so still run `done` (or `dismiss`) when you are through.
 - `done` after a launch records that you finished; on a reminder that is still scheduled it closes it.
 - Keep secrets out of notes. If you cannot finish, set a new reminder first, then run `done`.
 
@@ -117,7 +118,7 @@ agent-reminders list --session self --json     # what this session left for itse
 agent-reminders show <id> --json
 agent-reminders snooze <id> --in 1h --json      # only a due reminder
 agent-reminders edit <id> --in 2d --json
-agent-reminders seen <id> --note <text> --json  # only after a reminder started your session
+agent-reminders seen <id> --note <text> --json  # you have it: after a launch, or a due one
 agent-reminders done <id> --note <text> --json
 agent-reminders dismiss <id> --json
 ```

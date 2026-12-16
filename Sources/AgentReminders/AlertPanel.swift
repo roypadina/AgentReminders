@@ -120,7 +120,8 @@ final class AlertPanels {
     /// `due`: oldest first, empty while alerts are paused.
     func sync(_ due: [Reminder], store: Store) {
         self.store = store
-        ran.removeAll { store.reminder($0) == nil }  // deleted since it ran
+        // Deleted since it ran, or its agent answered while the app was writing (a mark no read saw).
+        ran.removeAll { id in store.reminder(id).map { $0.seenAt != nil || $0.agentDoneAt != nil } ?? true }
         marks.removeAll { store.reminder($0.id) == nil }
         let new = due.filter { !items.contains(.reminder($0.id)) }
         items = due.map { AlertItem.reminder($0.id) } + ran.map { .ran($0) } + marks.map { .mark($0.id) } + (note == nil ? [] : [.note])
