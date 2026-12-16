@@ -56,9 +56,9 @@ enum GuideApp {
                   title: "Teach your agents",
                   text: "Settings › Agents installs a small skill so Claude Code and Codex know the agent-reminders command. Nothing runs by itself unless you allow it.",
                   picture: "Settings, Agents: the command on the PATH, the Claude Code skill installed, the Codex note not yet.", art: .agents),
-        GuidePage(tour: "automatic-runs", introduced: "0.1.0",
+        GuidePage(tour: "automatic-runs", introduced: "0.1.0", updated: "NEXT", changed: "A session it starts now shows Automation ran until the agent answers",
                   title: "Let reminders run on their own",
-                  text: "With Settings › Agents › Allow automatic runs on, a reminder set to run automatically resumes, starts or runs its command by itself. Missed while the Mac slept, it comes when it can; its late rules say what then.",
+                  text: "With Settings › Agents › Allow automatic runs on, a reminder set to run automatically resumes, starts or runs its command by itself. A session it starts shows Automation ran until the agent answers. Late rules handle missed ones.",
                   picture: "A Capsule saying a backup ran automatically, and a late reminder whose rule turned it into a plain reminder.", art: .automatic),
         GuidePage(tour: "phone", introduced: "0.1.0",
                   title: "Get reminders on your phone",
@@ -68,6 +68,14 @@ enum GuideApp {
 
     /// What's New pages, one per feature worth showing after an update.
     static let news: [GuidePage] = [
+        GuidePage(news: "agent-marks", introduced: "NEXT",
+                  title: "Automation ran, then the agent answers",
+                  text: "A reminder that runs a session by itself says Automation ran until that session answers. The agent marks it seen with a short note, then done, and a small pop-up shows each mark for a few seconds.",
+                  picture: "The Automation ran notice, then two small pop-ups: Agent on it with the agent's note, and Done by agent.", art: .agentMarks),
+        GuidePage(news: "popup-show", introduced: "NEXT",
+                  title: "Choose which pop-ups show",
+                  text: "Settings › Pop-ups › Show turns the full pop-up when a reminder comes due, the one after an automatic run, and the small agent pop-up on or off. Set Claude or Codex apart from all agents.",
+                  picture: "Settings, Pop-ups, Show: three switches for all agents and Same, On or Off for Claude and Codex.", art: .popupShow),
         GuidePage(news: "fixes", introduced: "0.3.1",
                   title: "Fixes in this update",
                   text: "The Ko-fi card no longer comes up right after a reminder fails to launch. Check for Updates… now closes the status panel right away, like every other window opened from it.",
@@ -76,7 +84,7 @@ enum GuideApp {
 }
 
 /// One picture per page; a What's New page adds its case here and its view in `GuidePicture`.
-enum GuideArt: CaseIterable { case agentsSet, menuBar, resume, snooze, ladder, add, agents, automatic, phone }
+enum GuideArt: CaseIterable { case agentsSet, menuBar, resume, snooze, ladder, add, agents, automatic, phone, agentMarks, popupShow }
 
 /// One page's picture: the app's own views with made-up, fixed data (stable renders), inert, fits 512 × 250.
 struct GuidePicture: View {
@@ -160,6 +168,23 @@ struct GuidePicture: View {
             .background(LinearGradient(colors: [Color(red: 0.2, green: 0.24, blue: 0.4), Color(red: 0.45, green: 0.3, blue: 0.5)],
                                        startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: 26))
             .environment(\.colorScheme, .dark)
+        case .agentMarks:
+            VStack(alignment: .leading, spacing: 8) {
+                Self.popup(.ran("a9e00001"), .capsule, from: Self.marks).scaleEffect(0.64, anchor: .topLeading).frame(width: 486, height: 36, alignment: .topLeading)
+                HStack(alignment: .top, spacing: 10) {
+                    Self.mark("a9e00002", .seen)
+                    Self.mark("a9e00003", .done)
+                }
+                .scaleEffect(0.74, anchor: .topLeading)
+                .frame(width: 486, height: 70, alignment: .topLeading)
+            }
+        case .popupShow:
+            PopupsTab(store: Self.marks)
+                .frame(width: 520, height: 190, alignment: .top)  // the Show grid, without its footer
+                .scaleEffect(0.9)
+                .frame(width: 468, height: 171)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .allowsHitTesting(false)
         }
     }
 }
@@ -171,10 +196,11 @@ extension GuidePicture {
         popup(.reminder(id), style, open: open)
     }
 
-    static func popup(_ item: AlertItem, _ style: PopupStyle, open: Bool = false) -> some View {
+    static func popup(_ item: AlertItem, _ style: PopupStyle, open: Bool = false, from store: Store? = nil) -> some View {
         let state = PopupState(style)
         state.forced = open
-        let from: Store = if case .reminder(let id) = item { store(for: id) } else { automation }
+        let fixture: Store = if case .reminder(let id) = item { Self.store(for: id) } else { automation }
+        let from = store ?? fixture
         return AlertContent(store: from, item: item, note: nil, state: state, onClose: {})
             .padding([.horizontal, .bottom], -style.inset)
             .frame(height: style == .capsule ? (open ? PopupStyle.capsuleOpen : PopupStyle.capsuleClosed) : nil, alignment: .top)
@@ -187,6 +213,12 @@ extension GuidePicture {
     }
 
     private static let automation = Fixtures.automationStore()
+    private static let marks = Fixtures.marksStore()
+
+    /// An agent's small pop-up (`MarkToast`) for a `marksStore` reminder, inert.
+    private static func mark(_ id: String, _ mark: Reminder.AgentMark) -> some View {
+        MarkToast(content: AlertContent.markContent(marks.reminder(id)!, mark, close: {}), state: PopupState(.hairline)).allowsHitTesting(false)
+    }
 
     private static func ladderLabel(_ title: String, _ style: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {

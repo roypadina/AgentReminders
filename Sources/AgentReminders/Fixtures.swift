@@ -137,5 +137,21 @@ enum Fixtures {
     }
 
     /// No reminders: the empty states.
+    /// After automatic session runs: one waiting for its agent ("Automation ran"), one the agent marked seen with a note,
+    /// one it marked done; Settings › Pop-ups › Show with the full pop-up after an automatic run off for every agent.
+    static func marksStore(now: Date = Date()) -> Store {
+        let store = automationStore(now: now)
+        store.fixturePopupPrefs = PopupPrefs(["ran": false])
+        func launched(_ id: String, _ title: String) -> Reminder {
+            var r = Reminder(id: id, title: title, dueAt: now.addingTimeInterval(-120), createdAt: now.addingTimeInterval(-86_400), createdBy: sessionA)
+            (r.action, r.sessionID, r.cwd, r.prompt, r.auto, r.sessionName) = (.resume, sessionA, "~/Code/app", "Check the soak and report.", true, "deploy-soak")
+            return (try? r.launched(sessionID: sessionA, now: now.addingTimeInterval(-60), automatic: true).get()) ?? r
+        }
+        let seen = (try? launched("a9e00002", "Check the deploy soak on staging").markedSeen(by: sessionA, note: "on it: checking the error rate first", now: now).get())
+        let done = (try? launched("a9e00003", "Rotate the staging keys").markedDone(by: sessionA, note: "keys rotated, old ones revoked", now: now).get())
+        store.change(nil) { $0 += [launched("a9e00001", "Check the deploy soak on staging")] + [seen, done].compactMap { $0 } }
+        return store
+    }
+
     static func emptyStore() -> Store { Store(file: ReminderStore(url: nil), mode: .fixture) }
 }
