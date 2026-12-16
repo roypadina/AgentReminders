@@ -6,12 +6,15 @@ import SwiftUI
 /// Settings' preview of a case, or the group block of several.
 enum AlertItem: Hashable {
     case reminder(String), note, ran(String), preview(PopupCase), block
+    /// The launched agent marked it seen or done (or dismissed it): the small pop-up, for a few seconds.
+    case mark(String)
 
     /// A group block row's id.
     var key: String {
         switch self {
         case .reminder(let id): "reminder-\(id)"
         case .ran(let id): "ran-\(id)"
+        case .mark(let id): "mark-\(id)"
         case .note: "note"
         case .preview(let c): "preview-\(c.rawValue)"
         case .block: "block"
@@ -99,6 +102,8 @@ final class AlertPanels {
     private var note: (title: String, text: String)?
     /// Reminders that ran automatically, oldest first, until closed.
     private var ran: [String] = []
+    /// Agent marks shown now (reminder id → the mark and when it showed), oldest first; each goes after a few seconds.
+    private(set) var marks: [(id: String, mark: Reminder.AgentMark, at: Date)] = []
     private var preview: PopupCase?
     private weak var store: Store?
     let block = PopupBlockState()
@@ -116,8 +121,9 @@ final class AlertPanels {
     func sync(_ due: [Reminder], store: Store) {
         self.store = store
         ran.removeAll { store.reminder($0) == nil }  // deleted since it ran
+        marks.removeAll { store.reminder($0.id) == nil }
         let new = due.filter { !items.contains(.reminder($0.id)) }
-        items = due.map { AlertItem.reminder($0.id) } + ran.map { .ran($0) } + (note == nil ? [] : [.note])
+        items = due.map { AlertItem.reminder($0.id) } + ran.map { .ran($0) } + marks.map { .mark($0.id) } + (note == nil ? [] : [.note])
         new.forEach(chime)
         if !new.isEmpty { preview = nil }  // a made-up pop-up never hides a real one
         if let first = new.first { announce(due.count == 1 ? "Reminder due: \(first.title)" : "\(due.count) reminders due") }
@@ -148,6 +154,34 @@ final class AlertPanels {
         if ran.count > 3 { ran.removeFirst() }
         sync(store.isPaused ? [] : store.panelDue, store: store)
         announce("Ran automatically: \(store.reminder(id)?.title ?? "")")
+    }
+
+    /// The launched agent marked `id` (the CLI): its open pop-up turns into the small one, which goes after a few seconds;
+    /// with none open, the small one shows when Settings › Pop-ups › Show allows it.
+    func showMark(_ id: String, _ mark: Reminder.AgentMark, store: Store) {
+        guard let r = store.reminder(id) else { return }
+        let open = items.contains(.reminder(id)) || items.contains(.ran(id))
+        ran.removeAll { $0 == id }
+        guard open || (!store.isPaused && store.popupPrefs.shows(.marks, for: r)) else { return apply() }
+        marks.removeAll { $0.id == id }
+        marks.append((id, mark, Date()))
+        self.store = store
+        sync(store.isPaused ? [] : store.panelDue, store: store)
+        announce("\(AlertContent.markWord(mark)): \(r.title)")
+        expireMarks(after: PopupPrefs.markSeconds)
+    }
+
+    /// Drops the marks past their time; one under the pointer waits until it leaves.
+    private func expireMarks(after delay: TimeInterval) {
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard let self, !marks.isEmpty else { return }
+            let held = entry?.state.pointerInside == true
+            let before = marks.count
+            marks.removeAll { PopupPrefs.markExpired(shownAt: $0.at, now: Date(), held: held) }
+            if marks.count != before, let store { sync(store.isPaused ? [] : store.panelDue, store: store) }
+            if !marks.isEmpty { expireMarks(after: 1) }
+        }
     }
 
     /// A note (the unreadable file): stays until dismissed; a newer note replaces it.
@@ -188,6 +222,7 @@ final class AlertPanels {
         switch item {
         case .preview: preview = nil
         case .ran(let id): ran.removeAll { $0 == id }; items.removeAll { $0 == item }
+        case .mark(let id): marks.removeAll { $0.id == id }; items.removeAll { $0 == item }
         case .note: note = nil; items.removeAll { $0 == .note }
         case .reminder, .block: return
         }
@@ -197,10 +232,14 @@ final class AlertPanels {
     private func root(_ item: AlertItem, store: Store, state: PopupState) -> AnyView {
         if item == .block {
             // Top-aligned: while the window animates to a new height the card stays put under the menu bar.
-            return AnyView(AlertBlock(store: store, items: rows, note: note, block: block, state: state) { [weak self] in self?.close($0) }
+            return AnyView(AlertBlock(store: store, items: rows, note: note, marks: marks, block: block, state: state) { [weak self] in self?.close($0) }
                 .frame(maxHeight: .infinity, alignment: .top))
         }
-        return AnyView(AlertContent(store: store, item: item, note: note, state: state) { [weak self] in self?.close(item) })
+        if case .mark = item {
+            return AnyView(MarkToast(content: AlertContent(store: store, item: item, note: note, state: state, marks: marks) { [weak self] in self?.close(item) }.content,
+                                     state: state))
+        }
+        return AnyView(AlertContent(store: store, item: item, note: note, state: state, marks: marks) { [weak self] in self?.close(item) })
     }
 
     /// The style an item takes now, and whether it must open fully (it came back, its launch failed, a note to read).
@@ -213,6 +252,7 @@ final class AlertPanels {
             let popupCase = PopupCase.of(r, now: store.now)
             return (popupCase.style(in: styles), popupCase == .returned || store.failures[id] != nil || store.lateNote(r) != nil)
         case .ran: return (PopupCase.ranAutomatically.style(in: styles), false)
+        case .mark: return (.hairline, false)
         case .preview(let popupCase): return (popupCase.style(in: styles), popupCase == .returned)
         case .note: return (.hairline, true)
         case .block: return (.hairline, false)
@@ -280,7 +320,8 @@ final class AlertPanels {
             return PopupBlockLayout.frame(width: style.width, inset: style.inset, height: PopupStyle.capsuleOpen + style.inset, in: visible)
         }
         let height = store.map { Self.height(root(entry.item, store: $0, state: entry.state)) } ?? 0
-        return PopupBlockLayout.frame(width: entry.item == .block ? PopupBlockLayout.width : style.width, height: height, in: visible)
+        let width = entry.item == .block ? PopupBlockLayout.width : { if case .mark = entry.item { MarkToast.width } else { style.width } }()
+        return PopupBlockLayout.frame(width: width, height: height, in: visible)
     }
 
     /// The content's height. A separate host: the panel's own has `sizingOptions = []` (so it never resizes the window
@@ -346,6 +387,7 @@ struct AlertBlock: View {
     let store: Store
     let items: [AlertItem]
     let note: (title: String, text: String)?
+    var marks: [(id: String, mark: Reminder.AgentMark, at: Date)] = []
     let block: PopupBlockState
     let state: PopupState
     let close: (AlertItem) -> Void
@@ -356,7 +398,7 @@ struct AlertBlock: View {
         PopupBlockView(
             header: PopupContent(title: word, meta: "", stateWord: word, stateSymbol: "bell.badge", level: .accent),
             rows: items.map { item in
-                PopupRow(id: item.key, content: AlertContent(store: store, item: item, note: note, state: state) { close(item) }.content,
+                PopupRow(id: item.key, content: AlertContent(store: store, item: item, note: note, state: state, marks: marks) { close(item) }.content,
                          urgent: AlertPanels.resolve(item, store: store, styles: [:]).forced)
             },
             more: PopupAction(title: "Open Agent Reminders", symbol: "macwindow", help: "Open the window with every reminder") {
@@ -456,6 +498,25 @@ extension Reminder {
         return ([sessionName, (originFolder as NSString).lastPathComponent, base].filter { !$0.isEmpty }).joined(separator: " · ")
     }
 
+    /// Who marked it seen or done: the setting session's name when it is that session (or the one it started), else a short id.
+    var agentWho: String {
+        guard let by = agentBy else { return "The agent" }
+        if [launchedSessionID, sessionID, originSessionID].contains(by) { return sessionName ?? "The agent" }
+        return by.count > 8 && LaunchPlanner.isValidSessionID(by) ? "Agent session \(by.prefix(8))…" : by
+    }
+
+    /// After a launch, where the agent is: "Automation ran · waiting for the agent", "Agent on it: <note>", "Done by agent".
+    var agentLine: String? {
+        let note = agentNote.map { ": \($0)" } ?? ""
+        switch agentPhase {
+        case .started?: return "Session started · waiting for the agent"
+        case .ran?: return "Automation ran · waiting for the agent"
+        case .seen?: return "Agent on it (\(agentWho))\(note)"
+        case .done?: return "Done by agent (\(agentWho))\(note)"
+        case nil: return nil
+        }
+    }
+
     /// "now" in its first minute, then "was due 2h 10m ago".
     func dueLine(now: Date) -> String {
         now.timeIntervalSince(fireAt) < 60 ? "now" : "was due \(When.firesIn(now, now: fireAt)) ago"
@@ -469,6 +530,8 @@ struct AlertContent: View {
     let item: AlertItem
     let note: (title: String, text: String)?
     let state: PopupState
+    /// The agent marks shown now (`.mark` items).
+    var marks: [(id: String, mark: Reminder.AgentMark, at: Date)] = []
     /// The note's and the preview's ✕ (every preview button too).
     let onClose: () -> Void
 
@@ -492,14 +555,40 @@ struct AlertContent: View {
                 })
             }
             actions.append(PopupAction(title: "Details", symbol: "info.circle", help: "Show the reminder") { MainWindow.shared.show(select: r.id) })
-            return PopupContent(title: r.title, meta: r.effective.context, metaTruncation: .middle, stateWord: look.word, stateSymbol: look.symbol,
+            return PopupContent(title: r.title, meta: r.agentPhase == .ran ? "Waiting for the agent · \(r.effective.context)" : r.effective.context, metaTruncation: .middle,
+                                stateWord: r.agentPhase == nil ? look.word : "Automation ran", stateSymbol: look.symbol,
                                 level: look.level, badge: r.launchedAt.map { Remind.label($0, now: store.now) }, actions: actions,
                                 close: PopupAction(title: "Close", symbol: "xmark", help: "Close this note", run: onClose))
+        case .mark(let id):
+            guard let r = store.reminder(id), let mark = marks.last(where: { $0.id == id })?.mark else {
+                return PopupContent(title: "", meta: "", stateWord: "", stateSymbol: "eye", level: .good)
+            }
+            return Self.markContent(r, mark, close: onClose)
         case .preview(let popupCase):
             return Self.preview(popupCase, close: onClose)
         case .block:
             return PopupContent(title: "", meta: "", stateWord: "", stateSymbol: "bell", level: .accent)
         }
+    }
+
+    static func markWord(_ mark: Reminder.AgentMark) -> String {
+        switch mark {
+        case .seen: "Agent on it"
+        case .done: "Done by agent"
+        case .dismissed: "Dismissed by agent"
+        }
+    }
+
+    /// The small pop-up: what the agent marked, the title, and the agent's note (else who marked it).
+    static func markContent(_ r: Reminder, _ mark: Reminder.AgentMark, close: @escaping () -> Void) -> PopupContent {
+        let symbol = switch mark {
+        case .seen: "eye"
+        case .done: "checkmark.circle"
+        case .dismissed: "xmark.circle"
+        }
+        return PopupContent(title: r.title, meta: r.agentNote ?? r.agentWho, stateWord: markWord(mark), stateSymbol: symbol,
+                            level: mark == .dismissed ? .warn : .good,
+                            close: PopupAction(title: "Close", symbol: "xmark", help: "Close this note", run: close))
     }
 
     /// The case's state word, symbol and level: "Reminder due" in the accent; "Back from snooze" or "Still due" in amber.

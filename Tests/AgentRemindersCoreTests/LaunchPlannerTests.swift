@@ -218,7 +218,9 @@ final class LaunchPlannerTests: XCTestCase {
             What to do:
             Check the error rate.
 
-            If this cannot be finished now, set a new reminder with `agent-reminders add` (see `agent-reminders setup guide`) instead of waiting.
+            First, as soon as you read this, run `agent-reminders seen aaaa0001 --note "<a few words on what you will do>"`: the user sees that you have it. When the work is finished, run `agent-reminders done aaaa0001 --note "<one line on the result>"`.
+
+            If this cannot be finished now, set a new reminder with `agent-reminders add` (see `agent-reminders setup guide`) instead of waiting, then run `agent-reminders done aaaa0001`.
 
             """)
         r.createdBy = sessionB
@@ -235,10 +237,10 @@ final class LaunchPlannerTests: XCTestCase {
         var r = make(.new)
         XCTAssertFalse(try plan(r).promptText.contains("When you have finished"), "only with close when done")
         r.closeWhenDone = true
-        XCTAssertTrue(try plan(r).promptText.hasSuffix("instead of waiting.\n\nWhen you have finished, write a short summary of what you did, say that this window can be closed, and stop. Do not start other work.\n"))
+        XCTAssertTrue(try plan(r).promptText.hasSuffix("instead of waiting, then run `agent-reminders done aaaa0001`.\n\nWhen you have finished, write a short summary of what you did, say that this window can be closed, and stop. Do not start other work.\n"))
         XCTAssertTrue(try plan(r, LaunchSettings(launcher: .ghostex)).promptText.hasSuffix("close this session by running: `ghostex kill \"$GHOSTEX_GLOBAL_SESSION_REF\"`\n"))
         XCTAssertTrue(try plan(r, LaunchSettings(launcher: .ghostex, closeInstruction: " When you are done, run /finish-session close. "))
-            .promptText.hasSuffix("instead of waiting.\n\nWhen you are done, run /finish-session close.\n"))
+            .promptText.hasSuffix("instead of waiting, then run `agent-reminders done aaaa0001`.\n\nWhen you are done, run /finish-session close.\n"))
         XCTAssertEqual(LaunchPlanner.builtInClose(.iterm2), LaunchPlanner.builtInClose(.terminal))
     }
 

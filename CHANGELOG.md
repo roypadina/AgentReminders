@@ -6,6 +6,15 @@ All notable changes to Agent Reminders are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Automation ran:** a reminder that ran a session by itself says "Automation ran · waiting for the agent" until that session answers, in its pop-up and in the list.
+- Agents mark the reminder that started their session: `agent-reminders seen <id> --note "…"` as soon as they read the prompt and `agent-reminders done <id> --note "…"` when they finish. The prompt now carries the reminder's id and asks for both.
+- A small pop-up shows each agent mark (Agent on it, Done by agent, Dismissed by agent) with the agent's note, then goes after 5 seconds (it stays while you point at it). A pop-up still open for that reminder turns into it and goes the same way.
+- **Settings → Pop-ups → Show:** turn the full pop-up when a reminder comes due, the one after an automatic run, and the small agent-mark pop-up on or off for all agents, with an override for Claude or Codex. A failed automatic run, or one that did not run by itself, always shows.
+
+### Changed
+- The app reads changes from `agent-reminders` at once instead of within 30 seconds.
+
 ## [0.3.1] - 2026-12-15
 
 ### Changed

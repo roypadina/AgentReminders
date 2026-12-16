@@ -201,7 +201,7 @@ public enum LaunchPlanner {
     /// or folder was gone); a sentence in the preamble says so.
     public static func plan(_ r: Reminder, settings: LaunchSettings, runID: String, runsDir: URL, home: String,
                             newSessionID: String?, now: Date, installed: (Launcher) -> Bool = { _ in true },
-                            unavailable: String? = nil, timeZone: TimeZone = .current) throws -> LaunchPlan {
+                            unavailable: String? = nil, automatic: Bool = false, timeZone: TimeZone = .current) throws -> LaunchPlan {
         guard r.action == .resume || r.action == .new else { throw LaunchError.nothingToLaunch }
         let launcher = settings.launcher
         guard installed(launcher) else { throw LaunchError.notInstalled(launcher.title) }
@@ -256,7 +256,7 @@ public enum LaunchPlanner {
             guard custom.contains("{script}") else { throw LaunchError.emptyCustomCommand }
             line = PromptTemplate.render(custom, ["script": q(scriptPath), "cwd": q(cwd), "title": q(title), "prompt_file": q(promptPath)])
         }
-        var text = promptText(r, settings: settings, now: now, unavailable: unavailable, timeZone: timeZone)
+        var text = promptText(r, settings: settings, now: now, unavailable: unavailable, automatic: automatic, timeZone: timeZone)
         // The prompt is the agent's positional argument: starting with "-" it would be an option. A leading newline makes it
         // plain text for claude and codex alike.
         if text.first == "-" { text = "\n" + text }
@@ -295,7 +295,7 @@ public enum LaunchPlanner {
 
     /// The prompt file (§6.3): the only place the reminder's texts meet. Values are inserted once, never expanded.
     public static func promptText(_ r: Reminder, settings: LaunchSettings, now: Date, unavailable: String? = nil,
-                                  timeZone: TimeZone = .current) -> String {
+                                  automatic: Bool = false, timeZone: TimeZone = .current) -> String {
         let format = DateFormatter()
         format.locale = Locale(identifier: "en_US_POSIX")
         format.timeZone = timeZone
@@ -303,11 +303,16 @@ public enum LaunchPlanner {
         var parts = ["""
             This is a reminder from Agent Reminders (a reminder app on this Mac). \(who(r)) set it on \(format.string(from: r.createdAt))
             for \(format.string(from: r.dueAt)). It is now \(format.string(from: now)).
-            """]
+            """ + (automatic ? "\nIt started by itself (set to run automatically): the user did not click it." : "")]
         if let unavailable { parts.append(unavailable) }
         parts.append("Reminder: \(r.title)" + (r.notes.isEmpty ? "" : "\n\(r.notes)"))
         parts.append("What to do:\n\(r.prompt)")
-        parts.append("If this cannot be finished now, set a new reminder with `agent-reminders add` (see `agent-reminders setup guide`) instead of waiting.")
+        // The id (8 hex characters) is the only reminder value in these commands.
+        parts.append("""
+            First, as soon as you read this, run `agent-reminders seen \(r.id) --note "<a few words on what you will do>"`: the user \
+            sees that you have it. When the work is finished, run `agent-reminders done \(r.id) --note "<one line on the result>"`.
+            """)
+        parts.append("If this cannot be finished now, set a new reminder with `agent-reminders add` (see `agent-reminders setup guide`) instead of waiting, then run `agent-reminders done \(r.id)`.")
         if r.closeWhenDone {
             let custom = settings.closeInstruction.trimmingCharacters(in: .whitespacesAndNewlines)
             parts.append(custom.isEmpty ? builtInClose(settings.launcher) : custom)

@@ -8,7 +8,8 @@ import ServiceManagement
 enum DefaultsKey {
     static let pausedUntil = "pausedUntil", playSound = "playSound", showCount = "showCount", defaultSnooze = "defaultSnooze",
                remindersActedOn = "remindersActedOn", didShowWelcome = "didShowWelcome", settingsTab = "settingsTab",
-               mainFilter = "mainFilter", mainGroup = "mainGroup", alertStyles = "alertStyles", groupRows = "groupRows"
+               mainFilter = "mainFilter", mainGroup = "mainGroup", alertStyles = "alertStyles", groupRows = "groupRows",
+               popupShow = "popupShow"
 }
 
 /// What the editor sheet opens on: New Reminder (`reminderID` nil, `template` nil), Duplicate (`template`), or an existing one.
@@ -74,6 +75,10 @@ struct LaunchFailure: Equatable {
     @ObservationIgnored var fixtureAllowsAutomaticRuns = false
     /// Renders and tests: Settings › Phone.
     @ObservationIgnored var fixturePhone = LaunchSettings()
+    /// Renders and tests: Settings › Pop-ups › Show.
+    @ObservationIgnored var fixturePopupPrefs = PopupPrefs()
+    /// Watches the reminders folder: the CLI's atomic writes (rename) are read at once, not on the next tick.
+    @ObservationIgnored private var folderWatch: DispatchSourceFileSystemObject?
     /// The last failed launch per reminder id (fixtures set one for the renders).
     var failures: [String: LaunchFailure] = [:] {
         didSet { if clock != nil { DispatchQueue.main.async { AlertPanels.shared.refit() } } }  // after SwiftUI has the new text
@@ -125,6 +130,7 @@ struct LaunchFailure: Equatable {
         timer.tolerance = 5
         RunLoop.main.add(timer, forMode: .common)
         clock = timer
+        watchFolder()
         let workspace = NSWorkspace.shared.notificationCenter
         observers = [(workspace, workspace.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { self.tick() }
@@ -132,6 +138,19 @@ struct LaunchFailure: Equatable {
             MainActor.assumeIsolated { self.tick() }
         })]
         tick()
+    }
+
+    /// `reminders.json`'s folder: any change there re-reads the file when its date changed (`tick`). O_EVTONLY never blocks
+    /// the folder; the source lives as long as the app.
+    private func watchFolder() {
+        guard let dir = file.url?.deletingLastPathComponent() else { return }
+        let fd = open(dir.path, O_EVTONLY)
+        guard fd >= 0 else { return }
+        let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: .write, queue: .main)
+        source.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.tick() } }
+        source.setCancelHandler { Darwin.close(fd) }
+        source.resume()
+        folderWatch = source
     }
 
     // MARK: Derived
@@ -150,8 +169,21 @@ struct LaunchFailure: Equatable {
 
     var isPaused: Bool { pausedUntil.map { $0 > now } ?? false }
 
-    /// Due ones with a panel: not while they run automatically.
-    var panelDue: [Reminder] { due.filter { !runningAutomatically.contains($0.id) } }
+    /// Due ones with a panel: not while they run automatically, nor when Settings › Pop-ups › Show turns their pop-up off
+    /// (a failed automatic run, or one that did not run automatically, still shows: it needs the user).
+    var panelDue: [Reminder] {
+        due.filter { !runningAutomatically.contains($0.id) && (popupPrefs.shows(.due, for: $0) || failures[$0.id] != nil || lateNote($0) != nil) }
+    }
+
+    /// Settings › Pop-ups › Show; fixtures' own in renders and tests.
+    var popupPrefs: PopupPrefs {
+        get { mode == .app ? PopupPrefs(raw: UserDefaults.standard.object(forKey: DefaultsKey.popupShow)) : fixturePopupPrefs }
+        set {
+            guard mode == .app else { return fixturePopupPrefs = newValue }
+            UserDefaults.standard.set(newValue.values, forKey: DefaultsKey.popupShow)
+            sync()
+        }
+    }
 
     /// Settings › Agents › Allow automatic runs: only the app's Settings writes it (the CLI reads it to warn).
     var allowsAutomaticRuns: Bool {
@@ -194,7 +226,12 @@ struct LaunchFailure: Equatable {
     // MARK: File and clock
 
     private func load() {
+        let old = reminders
         reminders = file.load().reminders
+        // The CLI's marks (seen, done, dismissed by an agent): a small pop-up, or the open pop-up says so and goes.
+        if clock != nil {
+            for (id, mark) in Reminder.agentMarks(from: old, to: reminders, now: Date()) { AlertPanels.shared.showMark(id, mark, store: self) }
+        }
         modified = fileDate()
         fileProblem = file.failure
         if fileProblem != nil { undoManager.removeAllActions() }
@@ -324,7 +361,7 @@ struct LaunchFailure: Equatable {
     /// phone too when the reminder is set to send.
     private func finishAutomatic(_ id: String, ran: Bool = false) {
         guard runningAutomatically.remove(id) != nil else { return }
-        if ran, !isPaused { AlertPanels.shared.showRan(id, store: self) }
+        if ran, !isPaused, let r = reminder(id), popupPrefs.shows(.ran, for: r) { AlertPanels.shared.showRan(id, store: self) }
         if let r = reminder(id), ran || failures[id] != nil { push(r, ran ? .ran : .failed) }
         sync()
     }
@@ -450,6 +487,7 @@ struct LaunchFailure: Equatable {
         r.status = .scheduled
         (r.snoozedUntil, r.closedAt, r.closedBy, r.launchedAt, r.launchedSessionID) = (nil, nil, "", nil, nil)
         (r.handledAt, r.lastRunAt, r.exitStatus) = (nil, nil, nil)  // Duplicate: the copy has not fired or run
+        r.clearAgentMarks()
         let new = r
         change("New Reminder") { $0.append(new) }
         UsageData.count("remindersCreated")
@@ -509,7 +547,7 @@ struct LaunchFailure: Equatable {
             try LaunchPlanner.preflight(r, env: env)
             plan = try LaunchPlanner.plan(r, settings: LaunchSettings.saved(), runID: UUID().uuidString,
                                           runsDir: AgentLauncher.runsDir, home: NSHomeDirectory(), newSessionID: LaunchPlanner.newSessionID(for: r),
-                                          now: Date(), installed: { $0.isInstalled }, unavailable: unavailable)
+                                          now: Date(), installed: { $0.isInstalled }, unavailable: unavailable, automatic: automatic)
         } catch {
             SupportPrompt.shared.failed(); failures[id] = LaunchFailure(message: error.localizedDescription, error: error as? LaunchError, automatic: automatic)
             finishAutomatic(id)
@@ -526,7 +564,7 @@ struct LaunchFailure: Equatable {
                 return error
             }
             change(nil) { list in
-                if let i = list.firstIndex(where: { $0.id == id }), case .success(let done) = list[i].launched(sessionID: plan.newSessionID ?? resumed, now: Date()) {
+                if let i = list.firstIndex(where: { $0.id == id }), case .success(let done) = list[i].launched(sessionID: plan.newSessionID ?? resumed, now: Date(), automatic: automatic) {
                     list[i] = done
                 }
             }

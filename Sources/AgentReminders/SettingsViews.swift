@@ -73,13 +73,43 @@ struct GeneralTab: View {
 
 /// One style per case (`PopupCase`), each with a Preview; Restore Defaults brings back the ladder. How a group's rows open.
 struct PopupsTab: View {
-    static let height: CGFloat = 430
+    static let height: CGFloat = 700
     @Bindable var store: Store
     @State private var styles = PopupCase.saved
     @State private var groupRows = GroupRows.saved
+    @State private var show: PopupPrefs?
 
     var body: some View {
         Form {
+            Section {
+                Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
+                    GridRow {
+                        Text("")
+                        Text("All agents").font(.caption).foregroundStyle(.secondary)
+                        ForEach(AgentKind.allCases, id: \.self) { Text($0.title).font(.caption).foregroundStyle(.secondary) }
+                    }
+                    ForEach(PopupPrefs.Kind.allCases, id: \.self) { kind in
+                        GridRow {
+                            Text(kind.title)
+                            Toggle(kind.title, isOn: Binding(get: { prefs.all(kind) }, set: { setShow(kind, nil, $0) })).labelsHidden()
+                            ForEach(AgentKind.allCases, id: \.self) { agent in
+                                Picker("\(kind.title), \(agent.title)", selection: Binding(get: { prefs.override(kind, agent) },
+                                                                                            set: { setShow(kind, agent, $0) })) {
+                                    Text("Same").tag(Bool?.none)
+                                    Text("On").tag(Bool?.some(true))
+                                    Text("Off").tag(Bool?.some(false))
+                                }
+                                .labelsHidden()
+                                .fixedSize()
+                            }
+                        }
+                    }
+                }
+            } header: {
+                Text("Show")
+            } footer: {
+                Text("Turn a pop-up off for every agent, or set one agent's reminders apart (Same follows All agents). With the full pop-up off, a reminder still counts in the menu bar; one that failed or did not run by itself always shows. The small pop-up says an agent has a reminder it started, or finished it, with the agent's note, and goes after a few seconds; an open pop-up for that reminder does the same.").formFooter()
+            }
             Section {
                 ForEach(PopupCase.allCases, id: \.self) { popupCase in
                     LabeledContent(popupCase.label) {
@@ -113,6 +143,16 @@ struct PopupsTab: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    private var prefs: PopupPrefs { show ?? store.popupPrefs }
+
+    /// Saved at once (never in renders: `Store.popupPrefs` keeps fixtures in memory); the pop-ups follow.
+    private func setShow(_ kind: PopupPrefs.Kind, _ agent: AgentKind?, _ on: Bool?) {
+        var new = prefs
+        new.set(kind, agent, on)
+        show = new
+        store.popupPrefs = new
     }
 
     /// Saved at once (never in renders); the open block follows.

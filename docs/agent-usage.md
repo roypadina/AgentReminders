@@ -96,6 +96,20 @@ agent-reminders add --title "Check the deploy soak" --in 3d --resume-self --push
 - You cannot set the server, the topic or the token; only the user can, in the app. When the result has a `warning`
   that the phone is not set up, tell the user.
 
+## When a reminder starts your session
+
+A session a reminder resumed or started gets a prompt with the reminder's id. Mark it as soon as you read it, and again
+when you have finished; the user sees each mark in a small pop-up, with your note (at most 160 characters):
+
+```bash
+agent-reminders seen <id> --note "on it: checking the CI run first" --json
+agent-reminders done <id> --note "CI green, old version removed" --json
+```
+
+- `seen` tells the user you have it. When the reminder ran automatically, the app shows "Automation ran" until then.
+- `done` after a launch records that you finished; on a reminder that is still scheduled it closes it.
+- Keep secrets out of notes. If you cannot finish, set a new reminder first, then run `done`.
+
 ## Look, change, close
 
 ```bash
@@ -103,7 +117,8 @@ agent-reminders list --session self --json     # what this session left for itse
 agent-reminders show <id> --json
 agent-reminders snooze <id> --in 1h --json      # only a due reminder
 agent-reminders edit <id> --in 2d --json
-agent-reminders done <id> --json
+agent-reminders seen <id> --note <text> --json  # only after a reminder started your session
+agent-reminders done <id> --note <text> --json
 agent-reminders dismiss <id> --json
 ```
 

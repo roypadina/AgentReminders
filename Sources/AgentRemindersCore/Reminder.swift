@@ -13,7 +13,7 @@ public enum ReminderState: String, Codable, Sendable, CaseIterable { case due, u
 /// the prompt is kept verbatim and only ever written to an owner-only file (`LaunchPlanner`).
 public struct Reminder: Codable, Identifiable, Equatable, Sendable {
     public static let titleMax = 120, notesMax = 2_000, sessionNameMax = 80, subjectMax = 160, originCwdMax = 1_024, promptMaxBytes = 32 * 1024, byMax = 64, commandMaxBytes = 8 * 1024,
-                      maxLateRules = 10
+                      maxLateRules = 10, agentNoteMax = 160
     /// `add` refuses more scheduled reminders than this.
     public static let maxScheduled = 500
     /// Closed reminders stay this long (by `closedAt`), then `prune` drops them.
@@ -69,6 +69,14 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
     public var originSessionID: String?
     public var originCwd: String?
     public var originAgent: AgentKind?
+    /// The launch that closed it was an automatic run (no click): "Automation ran" until the agent says it has it.
+    public var automaticRunAt: Date?
+    /// The launched agent's own marks (`agent-reminders seen` / `done` after a launch): when, by whom, and its short note.
+    /// Agent-written, display only (never in a launch, a prompt or a phone push).
+    public var seenAt: Date?
+    public var agentDoneAt: Date?
+    public var agentBy: String?
+    public var agentNote: String?
 
     public init(id: String, title: String, dueAt: Date, createdAt: Date, createdBy: String) {
         self.id = id
@@ -115,6 +123,11 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         originSessionID = (try? c.decodeIfPresent(String.self, forKey: .originSessionID)).flatMap { LaunchPlanner.isValidSessionID($0) ? $0 : nil }
         originCwd = (try? c.decodeIfPresent(String.self, forKey: .originCwd)).flatMap { $0.hasPrefix("/") ? Self.cleanOrigin($0, max: Self.originCwdMax) : nil }
         originAgent = try? c.decodeIfPresent(AgentKind.self, forKey: .originAgent)
+        automaticRunAt = try? c.decodeIfPresent(Date.self, forKey: .automaticRunAt)
+        seenAt = try? c.decodeIfPresent(Date.self, forKey: .seenAt)
+        agentDoneAt = try? c.decodeIfPresent(Date.self, forKey: .agentDoneAt)
+        agentBy = (try? c.decodeIfPresent(String.self, forKey: .agentBy)).flatMap { Self.cleanOrigin($0, max: Self.byMax) }
+        agentNote = (try? c.decodeIfPresent(String.self, forKey: .agentNote)).flatMap { Self.cleanOrigin($0, max: Self.agentNoteMax) }
     }
 
     /// Session name, subject and origin folder: cleaned like the title; empty = nil.
@@ -235,13 +248,14 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
     // MARK: Operations (§3.1): each returns the changed reminder, or why it is refused
 
     public enum Refusal: Error, Equatable, LocalizedError {
-        case notDue, notScheduled(ReminderStatus), notClosed, invalid(String)
+        case notDue, notScheduled(ReminderStatus), notClosed, notLaunched, invalid(String)
 
         public var errorDescription: String? {
             switch self {
             case .notDue: "it is not due yet; change its time with edit instead"
             case .notScheduled(let status): "it is \(status.rawValue) already; reopen it first"
             case .notClosed: "it is still scheduled"
+            case .notLaunched: "it did not start a session; use done or dismiss instead"
             case .invalid(let message): message
             }
         }
@@ -266,12 +280,53 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         return .success(r)
     }
 
+    /// Closed by a session launch (a click or an automatic run): the launched agent can still mark it seen and done.
+    public var wasLaunched: Bool { status == .done && closedBy == "launch" && launchedAt != nil && (action == .resume || action == .new) }
+
+    /// Where the launched agent is: started (a click, nothing heard yet), ran (an automatic run, nothing heard yet), seen
+    /// (it has it), done (it finished). nil = not closed by a launch.
+    public enum AgentPhase: String, Sendable { case started, ran, seen, done }
+
+    public var agentPhase: AgentPhase? {
+        guard wasLaunched else { return nil }
+        if agentDoneAt != nil { return .done }
+        if seenAt != nil { return .seen }
+        return automaticRunAt != nil ? .ran : .started
+    }
+
+    /// `agent-reminders seen`: the launched agent has it. Only after a launch, and not once it marked it done.
+    public func markedSeen(by: String, note: String?, now: Date) -> Result<Reminder, Refusal> {
+        guard wasLaunched else { return .failure(.notLaunched) }
+        guard agentDoneAt == nil else { return .failure(.notScheduled(.done)) }
+        var r = self
+        r.seenAt = now
+        r.agentBy = by
+        if let note { r.agentNote = note }
+        return .success(r)
+    }
+
+    /// `agent-reminders done`: a scheduled reminder is closed as done; one a launch closed records the agent's own done.
+    public func markedDone(by: String, note: String?, now: Date) -> Result<Reminder, Refusal> {
+        var r = self
+        if !wasLaunched {
+            switch closed(.done, by: by, now: now) {
+            case .success(let closed): r = closed
+            case .failure(let refusal): return .failure(refusal)
+            }
+        }
+        r.agentDoneAt = now
+        r.agentBy = by
+        if let note { r.agentNote = note }
+        return .success(r)
+    }
+
     /// A successful Resume / Start Session: done, by "launch". `sessionID`: the resumed or the new Claude session's id.
-    public func launched(sessionID: String?, now: Date) -> Result<Reminder, Refusal> {
+    public func launched(sessionID: String?, now: Date, automatic: Bool = false) -> Result<Reminder, Refusal> {
         closed(.done, by: "launch", now: now).map { r in
             var r = r
             r.launchedAt = now
             r.launchedSessionID = sessionID
+            r.automaticRunAt = automatic ? now : nil
             return r
         }
     }
@@ -370,6 +425,7 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         r.closedAt = nil
         r.closedBy = ""
         r.snoozedUntil = nil
+        r.clearAgentMarks()
         return .success(r)
     }
 
@@ -401,12 +457,35 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         return records
     }
 
+    /// A new fire (Reopen, Duplicate): no automatic run and no agent marks.
+    public mutating func clearAgentMarks() { (automaticRunAt, seenAt, agentDoneAt, agentBy, agentNote) = (nil, nil, nil, nil, nil) }
+
+    /// What the launched agent marked since `old` (the CLI wrote it): seen, done (also a scheduled one it closed) or dismissed.
+    /// Marks older than `fresh` are dropped: a file read after a sleep must not pop up old news.
+    public enum AgentMark: String, Sendable { case seen, done, dismissed }
+
+    public static func agentMarks(from old: [Reminder], to new: [Reminder], now: Date, fresh: TimeInterval = 120) -> [(id: String, mark: AgentMark)] {
+        let before = Dictionary(old.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        func recent(_ at: Date?) -> Bool { at.map { now.timeIntervalSince($0) <= fresh } ?? false }
+        return new.compactMap { r in
+            guard let o = before[r.id] else { return nil }
+            if r.agentDoneAt != o.agentDoneAt, recent(r.agentDoneAt) { return (r.id, .done) }
+            if r.seenAt != o.seenAt, recent(r.seenAt) { return (r.id, .seen) }
+            if o.status == .scheduled, r.status == .dismissed, !reservedBy.contains(r.closedBy), recent(r.closedAt) { return (r.id, .dismissed) }
+            return nil
+        }
+    }
+
     /// `self` with `current`'s newer handling and last run: an edit or Undo made from an older copy must not make a handled
     /// fire look unhandled (a second automatic run) or drop the last run's record.
     public func keepingRunState(of current: Reminder) -> Reminder {
         var r = self
         if let at = current.handledAt, r.handledAt.map({ $0 < at }) ?? true { r.handledAt = at }
         if let at = current.lastRunAt, r.lastRunAt.map({ $0 < at }) ?? true { (r.lastRunAt, r.exitStatus) = (at, current.exitStatus) }
+        // The agent's marks (the CLI) are newer news too.
+        if let at = [current.seenAt, current.agentDoneAt].compactMap({ $0 }).max(), [r.seenAt, r.agentDoneAt].compactMap({ $0 }).max().map({ $0 < at }) ?? true {
+            (r.seenAt, r.agentDoneAt, r.agentBy, r.agentNote) = (current.seenAt, current.agentDoneAt, current.agentBy, current.agentNote)
+        }
         return r
     }
 

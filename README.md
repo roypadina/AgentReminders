@@ -128,6 +128,12 @@ when others are showing) says **Ran automatically** (with **Show Output** for a 
 error) is a full card with **Run Again** and **Show Output**. A reminder handled late says how late and which rule
 applied; one a rule expired gets no pop-up and waits under **Expired**.
 
+A session a reminder started is asked to mark it: `agent-reminders seen <id> --note "…"` when it reads the prompt, `done`
+when it has finished. Until then an automatic run shows **Automation ran**; each mark shows a small pop-up with the
+agent's note for a few seconds, and a pop-up still open for that reminder says so and goes. **Settings → Pop-ups → Show**
+turns the full pop-up (when due, after an automatic run) and the small one on or off for every agent, with an override for
+Claude or Codex.
+
 ### On your phone
 
 **Settings → Phone** sends reminders to [ntfy](https://ntfy.sh) as well: subscribe to the same topic in the ntfy phone
@@ -176,7 +182,7 @@ EOF
   Allow automatic runs**. Agents can set `--auto`; nothing in the `agent-reminders` command can turn the switch on.
 - Late: `--if-late <duration> <then>` (repeatable), `<then>` being `run`, `remind`, `expire`, `prompt=<text>` or
   `command=<text>`. The rule with the largest duration that fits applies; expired reminders are listed under **Expired**.
-- Later: `agent-reminders list`, `show` (`--plan` shows exactly what would run), `snooze`, `edit`, `done`, `dismiss`.
+- Later: `agent-reminders list`, `show` (`--plan` shows exactly what would run), `snooze`, `edit`, `seen`, `done`, `dismiss`.
   `agent-reminders --help` lists everything; [docs/agent-usage.md](docs/agent-usage.md) is the guide the agents get.
 
 ## Permissions

@@ -151,6 +151,50 @@ final class ScreenshotRenderTests: XCTestCase {
         try html.write(to: dir.appendingPathComponent("index.html"), atomically: true, encoding: .utf8)
     }
 
+    /// Agent marks: the "Automation ran" notice of a session run, the small pop-ups (seen with a note, done, dismissed) and
+    /// Settings › Pop-ups with its Show grid, light and dark, with an index.html: RENDER_DIR=<dir>/agent-marks.
+    func test_renderAgentMarks() throws {
+        guard let base = ProcessInfo.processInfo.environment["RENDER_DIR"] else { throw XCTSkip("set RENDER_DIR=<dir> to render") }
+        let dir = URL(fileURLWithPath: base).appendingPathComponent("agent-marks")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let now = Date(), session = "0f3c2a1e-4b5d-4c6e-8f70-1a2b3c4d5e6f"
+        let store = Fixtures.automationStore(now: now)
+        store.fixturePopupPrefs = PopupPrefs(["ran": false, "codex.due": false])
+        var r = Reminder(id: "a9e00001", title: "Check the deploy soak on staging", dueAt: now.addingTimeInterval(-60), createdAt: now.addingTimeInterval(-86_400), createdBy: session)
+        (r.action, r.sessionID, r.cwd, r.prompt, r.auto, r.sessionName) = (.resume, session, "~/Code/app", "Check the soak.", true, "deploy-soak")
+        r = try XCTUnwrap(try? r.launched(sessionID: session, now: now, automatic: true).get())
+        var seen = try XCTUnwrap(try? r.markedSeen(by: session, note: "on it: checking the error rate first", now: now).get())
+        seen.id = "a9e00002"
+        var done = try XCTUnwrap(try? r.markedDone(by: session, note: "soak clean, old version removed", now: now).get())
+        done.id = "a9e00003"
+        store.change(nil) { $0 += [r, seen, done] }
+        var figures: [String] = []
+        func save(_ name: String, _ caption: String, _ view: some View, _ size: NSSize) throws {
+            for dark in [false, true] {
+                let file = "\(name)-\(dark ? "dark" : "light").png"
+                try render(view, size: size, dark: dark, to: dir.appendingPathComponent(file))
+                figures.append("<figure class=\"\(dark ? "dark" : "light")\"><img src=\"\(file)\" width=\"\(Int(size.width))\"><figcaption>\(caption) · \(file)</figcaption></figure>")
+            }
+        }
+        let ran = popup(store, .ran("a9e00001"), open: true)
+        try save("ran-session", "Automation ran, waiting for the agent (Capsule, open)", ran.view, ran.size)
+        for (id, mark) in [("a9e00002", Reminder.AgentMark.seen), ("a9e00003", .done), ("a9e00003", .dismissed)] {
+            let content = AlertContent.markContent(try XCTUnwrap(store.reminder(id)), mark, close: {})
+            try save("mark-\(mark.rawValue)", "Small pop-up: \(AlertContent.markWord(mark))",
+                     MarkToast(content: content, state: PopupState(.hairline)).padding(20), NSSize(width: MarkToast.width + 40, height: 120))
+        }
+        try save("settings-popups", "Settings › Pop-ups: Show grid", PopupsTab(store: store), NSSize(width: SettingsTabs.width, height: PopupsTab.height))
+        let html = """
+            <!doctype html><meta charset="utf-8"><title>Agent Reminders agent marks</title>
+            <style>body{font:13px -apple-system,sans-serif;margin:24px;background:#f4f4f6}.row{display:flex;flex-wrap:wrap;gap:16px}
+            figure{margin:0;padding:16px;border-radius:10px}.light{background:#dfe4ec}.dark{background:#1c1f26;color:#ccc}
+            figcaption{margin-top:6px;font:11px ui-monospace,monospace}</style>
+            <h1>Agent Reminders: automation ran, agent marks, Show settings</h1><p>Made-up data. Material renders flat offscreen.</p>
+            <div class="row">\(figures.joined())</div>
+            """
+        try html.write(to: dir.appendingPathComponent("index.html"), atomically: true, encoding: .utf8)
+    }
+
     /// The group block on the top-right of a made-up screen: 2, 4 and 7 due (collapsed, one row open, Always expanded),
     /// the single Capsule closed and open, Settings › Pop-ups and the Guide page, light and dark, with an index.html:
     /// RENDER_DIR=<dir>/group-block.

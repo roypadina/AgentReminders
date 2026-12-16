@@ -26,7 +26,8 @@ public enum CLI {
           show <id> [--plan] [--json]       --plan: what a click or an automatic run would do; starts nothing
           edit <id> [add options but --by, --session-id] [--remind-only] [--no-close-when-done] [--no-auto] [--clear-late-rules] [--json]
           snooze <id> (--in <duration> | --at <when>) [--json]    only a due reminder
-          done <id> [--by <text>] [--json]
+          seen <id> [--note <text>] [--by <text>] [--json]    after a launch: you have it (the user sees it)
+          done <id> [--note <text>] [--by <text>] [--json]
           dismiss <id> [--by <text>] [--json]    alias: cancel
           reopen <id> [--json]
           rm <id> [--json]
@@ -40,6 +41,8 @@ public enum CLI {
         human name, at most 80 characters) and --subject (one line on what it is working on, at most 160). The session id
         (from that variable, or --session-id) and this folder are recorded on every reminder; the app shows them.
         <id> is the 8-character id, or a unique prefix of at least 4 characters. Agents: start with agent-reminders setup guide.
+        A session a reminder started runs seen <id> as soon as it reads the prompt and done <id> when it has finished;
+        --note (at most 160 characters) is shown to the user in a small pop-up and on the reminder.
 
         --run: a shell command, run by /bin/zsh -l -c in --cwd (default: this folder) without the agent's variables, at
         most 8 KB, stopped after 10 minutes; its output stays in runs/ for 7 days. --auto: when it is due, Agent Reminders does
@@ -174,7 +177,8 @@ public enum CLI {
             case "show": return try show(rest)
             case "edit": return try edit(rest)
             case "snooze": return try snooze(rest)
-            case "done": return try close(rest, as: .done)
+            case "seen": return try mark(rest, seen: true)
+            case "done": return try mark(rest, seen: false)
             case "dismiss", "cancel": return try close(rest, as: .dismissed)
             case "reopen": return try reopen(rest)
             case "rm": return try remove(rest)
@@ -278,6 +282,7 @@ public enum CLI {
             lines.append("created: \(Remind.label(r.createdAt, now: now)) by \(r.createdBy)")
             if let closedAt = r.closedAt { lines.append("\(r.status.rawValue): \(Remind.label(closedAt, now: now)) by \(r.closedBy)") }
             if let launched = r.launchedSessionID { lines.append("launched session: \(launched)") }
+            if let phase = r.agentPhase { lines.append("agent: \(phase.rawValue)" + (r.agentBy.map { " by \($0)" } ?? "") + (r.agentNote.map { ": \($0)" } ?? "")) }
             if !r.notes.isEmpty { lines.append("notes:\n\(r.notes)") }
             if !r.prompt.isEmpty { lines.append("prompt:\n\(r.prompt)") }
             if !r.command.isEmpty { lines.append("command:\n\(r.command)") }
@@ -316,7 +321,8 @@ public enum CLI {
             try LaunchPlanner.preflight(r, env: env)
             let runs = store.runsDirectory ?? FileManager.default.temporaryDirectory.appendingPathComponent("agent-reminders-runs")
             let p = try LaunchPlanner.plan(r, settings: settings, runID: "\(r.id)-\(Int(now.timeIntervalSince1970))", runsDir: runs, home: home,
-                                           newSessionID: LaunchPlanner.newSessionID(for: r), now: now, installed: installed)
+                                           newSessionID: LaunchPlanner.newSessionID(for: r), now: now, installed: installed,
+                                           automatic: automatic && settings.allowAutomaticRuns)
             if asJSON {
                 return try json(PlanOutput(launcher: settings.launcher.rawValue, cwd: p.cwd, command: p.command, launch_line: p.launchLine,
                                            script: p.script, prompt: p.promptText, prompt_path: p.promptPath,
@@ -368,6 +374,15 @@ public enum CLI {
             let by = o.value("by").map { Reminder.cleanBy($0) } ?? defaultBy
             let saved = try change(o.positional[0]) { $0.closed(status, by: by, now: now) }
             return o.has("json") ? try json(item(saved)) : "Reminder \(saved.id) \(status == .done ? "marked as done" : "dismissed")."
+        }
+
+        /// `seen` and `done`: the launched agent's marks (`Reminder.markedSeen`, `markedDone`), with its note.
+        func mark(_ args: [String], seen: Bool) throws -> String {
+            let o = try parse(args, values: ["by", "note"], flags: ["json"], positional: 1)
+            let by = o.value("by").map { Reminder.cleanBy($0) } ?? defaultBy
+            let note = o.value("note").flatMap { Reminder.cleanOrigin($0, max: Reminder.agentNoteMax) }
+            let saved = try change(o.positional[0]) { seen ? $0.markedSeen(by: by, note: note, now: now) : $0.markedDone(by: by, note: note, now: now) }
+            return o.has("json") ? try json(item(saved)) : "Reminder \(saved.id) marked as \(seen ? "seen" : "done")."
         }
 
         func reopen(_ args: [String]) throws -> String {
@@ -623,7 +638,9 @@ id: r.id, title: r.title, state: r.state(now: now).rawValue, due_at: r.dueAt, sn
                  command: full && !r.command.isEmpty ? r.command : nil, late_rules: r.lateRules.isEmpty ? nil : r.lateRules.map(LateRuleOutput.init),
                  late_rule_now: ruleNow(r).map(LateRuleOutput.init), last_run_at: r.lastRunAt, exit_status: r.exitStatus, output_log: logPath(r),
                  push: r.push == true, sends_to_phone: settings().pushes(r), session_name: r.sessionName, subject: r.subject,
-                 session_id: r.originSessionID, origin_cwd: r.originCwd, origin_agent: r.originAgent?.rawValue)
+                 session_id: r.originSessionID, origin_cwd: r.originCwd, origin_agent: r.originAgent?.rawValue,
+                 agent_state: r.agentPhase?.rawValue, automatic_run_at: r.automaticRunAt, seen_at: r.seenAt, agent_done_at: r.agentDoneAt,
+                 agent_by: r.agentBy, agent_note: r.agentNote)
         }
 
         func json<T: Encodable>(_ value: T) throws -> String {
@@ -662,6 +679,10 @@ id: r.id, title: r.title, state: r.state(now: now).rawValue, due_at: r.dueAt, sn
         /// The session that set it (`--session-name`, `--subject`, its id, the CLI's folder, its agent); `session` above is
         /// the session a resume opens.
         var session_name, subject, session_id, origin_cwd, origin_agent: String?
+        /// After a launch: started, ran (automatically), seen or done (`Reminder.AgentPhase`), and the agent's marks.
+        var agent_state: String?
+        var automatic_run_at, seen_at, agent_done_at: Date?
+        var agent_by, agent_note: String?
     }
 
     /// One late rule in `--json`: `after` in the `--in` form, `then` as `--if-late` takes it.

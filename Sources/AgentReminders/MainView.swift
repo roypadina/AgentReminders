@@ -281,6 +281,12 @@ struct ReminderRow: View {
                     Chip(text: MainFilter(rawValue: state.rawValue)?.title ?? "", symbol: MainFilter(rawValue: state.rawValue)?.symbol ?? "",
                          tint: state == .due ? Theme.accent : Theme.neutral)
                 }
+                if let phase = r.agentPhase, phase != .started {
+                    // "Automation ran" until the agent marks it; then what it marked.
+                    Chip(text: phase == .ran ? "Automation ran" : phase == .seen ? "Agent on it" : "Agent done",
+                         symbol: phase == .ran ? "bolt.circle" : phase == .seen ? "eye" : "checkmark.circle", tint: phase == .ran ? Theme.accent : Theme.neutral)
+                        .help(r.agentLine ?? "")
+                }
                 Spacer(minLength: 8)
                 Text(Remind.label(r.status == .scheduled ? r.fireAt : r.closedAt ?? r.fireAt, now: now))
                     .foregroundStyle(.secondary).monospacedDigit().lineLimit(1).fixedSize()

@@ -310,6 +310,7 @@ struct ReminderEditorView: View {
             LabeledContent("State") { Text(MainFilter(rawValue: r.state(now: store.now).rawValue)?.title ?? "") }
             if let snoozed = r.snoozedUntil { LabeledContent("Snoozed until") { Text(Remind.label(snoozed, now: store.now)) } }
             if let closed = r.closedAt { LabeledContent("Closed") { Text(verbatim: "\(who(r.closedBy)), \(Remind.label(closed, now: store.now))") } }
+            if let line = r.agentLine { LabeledContent("After launch") { Text(verbatim: line).textSelection(.enabled) } }
             if let launched = r.launchedSessionID { LabeledContent("Launched session") { Text(verbatim: launched).font(.body.monospaced()).textSelection(.enabled) } }
             if let ran = r.lastRunAt {
                 LabeledContent("Last run") {
