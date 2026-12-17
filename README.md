@@ -54,6 +54,8 @@ brew install --cask roypadina/tap/agent-reminders
   10 minutes, with its output kept for 7 days.
 - **Missed while you were away?** A reminder due while the Mac slept or Agent Reminders was closed comes as soon as it can.
   Late rules (`--if-late 1h remind`, `--if-late 5d expire`) say what to do when it is that late.
+- **Repeats.** `--every 1d` or a full cron schedule (`--cron "0 9 * * 1-5"`), with a start (`--from`) and an end
+  (`--until`, `--times`). After a long sleep it runs once, then waits for the next slot; Dismiss ends the series.
 - **Snooze, done, dismiss, for you and the agent.** The panel, the menu, the main window and the CLI do the same
   things.
 - **Quiet first, louder when it comes back.** A reminder that comes due is a one-line Capsule that opens when you point
@@ -182,6 +184,8 @@ EOF
   Allow automatic runs**. Agents can set `--auto`; nothing in the `agent-reminders` command can turn the switch on.
 - Late: `--if-late <duration> <then>` (repeatable), `<then>` being `run`, `remind`, `expire`, `prompt=<text>` or
   `command=<text>`. The rule with the largest duration that fits applies; expired reminders are listed under **Expired**.
+- Repeat: `--every <n>h|d|w` or `--cron "<minute hour day month weekday>"` (or `@daily`, `@weekly`…), from `--from <when>`,
+  until `--until <when>` and/or `--times <n>`. Each occurrence is its own reminder; `dismiss` ends the series, `edit --no-repeat` stops it.
 - Later: `agent-reminders list`, `show` (`--plan` shows exactly what would run), `snooze`, `edit`, `seen`, `done`, `dismiss`.
   `agent-reminders --help` lists everything; [docs/agent-usage.md](docs/agent-usage.md) is the guide the agents get.
 

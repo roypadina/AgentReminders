@@ -13,18 +13,20 @@ public enum CLI {
         Agent Reminders is not running; the app picks changes up at once and alerts once it is open.
 
         Commands:
-          add --title <text> (--in <duration> | --at <when>)
+          add --title <text> (--in <duration> | --at <when> | --from <when> | --every <n>h|d|w | --cron <expr>)
               [--resume-self | --resume <session-id> | --new-session |    none = just remind
                --run <command> | --run-file <path|->]
               [--prompt <text> | --prompt-file <path|->]                   required with resume/new
               [--agent claude|codex] [--cwd <dir>] [--close-when-done] [--auto]
               [--if-late <duration> <then>]...       then: run, remind, expire, prompt=<text>, command=<text>
+              [--every <n>h|d|w | --cron "<min hour day month weekday>"] [--until <when>] [--times <n>]
               [--push on|off] [--notes <text>] [--by <text>] [--json]
               [--session-name <text>] [--subject <text>] [--session-id <id>]   name, subject required inside an agent
           list [--state due|upcoming|snoozed|done|dismissed|expired|active|all]   default active
                [--session <id>|self] [--agent claude|codex] [--cwd <dir>] [--json]
           show <id> [--plan] [--json]       --plan: what a click or an automatic run would do; starts nothing
-          edit <id> [add options but --by, --session-id] [--remind-only] [--no-close-when-done] [--no-auto] [--clear-late-rules] [--json]
+          edit <id> [add options but --by, --session-id] [--remind-only] [--no-close-when-done] [--no-auto] [--clear-late-rules]
+               [--no-repeat] [--json]          --until/--times on a repeating one change its end
           snooze <id> (--in <duration> | --at <when>) [--json]    only a due reminder
           seen <id> [--note <text>] [--by <text>] [--json]    a due one, or after a launch: you have it
           done <id> [--note <text>] [--by <text>] [--json]
@@ -50,6 +52,14 @@ public enum CLI {
         nothing in this command turns it on. A reminder missed while the Mac slept or Agent Reminders was closed fires as soon
         as the app can. --if-late <duration> <then> (repeatable): handled at least that late, the rule with the largest
         duration applies instead: run, remind (a panel, never by itself), expire, prompt=<text> or command=<text>.
+        Repeats: --every <n>h|d|w (1 to 999; days and weeks keep the wall-clock time across DST), or --cron with 5 fields
+        (minute hour day-of-month month weekday: *, 5, 1-5, 1,3, */15, jan, mon; weekday 0 or 7 = Sunday; when both day
+        fields are set either matches) or @hourly, @daily, @weekly, @monthly, @yearly; local time. Start: --from (same
+        forms as --at; --at and --in work too), default now; --every starts there (alone: one step from now), --cron at
+        its first match at or after it. End: --until <when> (no occurrence after it) and/or --times <n> (n occurrences in
+        all). Each occurrence is its own reminder: done (a launch, done) or expired, the next one is set for the first slot
+        after its planned time that is still ahead, so after a long sleep it runs once, not once per missed slot. One
+        still open when its next slot comes moves to that slot. dismiss ends the series; edit --no-repeat stops it.
         --push on|off: send this reminder to the user's phone (ntfy) or not; default: off, nothing goes to the phone. The
         phone gets the title, the kind of action, the folder's name and how late, never the prompt or the command. Only
         the user sets up the server and topic, in the app.
@@ -142,7 +152,7 @@ public enum CLI {
     }
 
     static let addValues: Set<String> = ["title", "in", "at", "resume", "prompt", "prompt-file", "agent", "cwd", "notes", "run", "run-file", "push",
-                                         "session-name", "subject"]
+                                         "session-name", "subject", "every", "cron", "from", "until", "times"]
     static let addFlags: Set<String> = ["resume-self", "new-session", "close-when-done", "auto", "json"]
     static let addPairs: Set<String> = ["if-late"]
 
@@ -192,7 +202,7 @@ public enum CLI {
         func add(_ args: [String]) throws -> String {
             let o = try parse(args, values: addValues.union(["by", "session-id"]), flags: addFlags, positional: 0, pairs: addPairs)
             guard o.has("title") else { throw Usage(message: "add needs --title") }
-            guard o.has("in") || o.has("at") else { throw Usage(message: "add needs --in or --at") }
+            guard ["in", "at", "from", "every", "cron"].contains(where: o.has) else { throw Usage(message: "add needs --in, --at, --from, --every or --cron") }
             let agent = agentSession
             if agent != nil {
                 // Cleaned first: an empty or all-invisible value is missing too.
@@ -255,7 +265,7 @@ public enum CLI {
             return zip(rows, whens).map { r, when in
                 [r.id, r.state(now: now).rawValue.padding(toLength: 9, withPad: " ", startingAt: 0),
                  when.padding(toLength: width, withPad: " ", startingAt: 0), r.action.rawValue.padding(toLength: 7, withPad: " ", startingAt: 0),
-                 (r.auto ? "[automatic] " : "") + r.title + (r.sessionName.map { "  · \($0)" } ?? "")].joined(separator: "  ")
+                 (r.auto ? "[automatic] " : "") + (r.repeating.map { "[\($0.title)] " } ?? "") + r.title + (r.sessionName.map { "  · \($0)" } ?? "")].joined(separator: "  ")
             }.joined(separator: "\n")
         }
 
@@ -268,6 +278,10 @@ public enum CLI {
             var lines = ["\(r.id)  \(r.title)", "state: \(r.state(now: now).rawValue)",
                          "due: \(Remind.label(r.dueAt, now: now))" + (r.snoozedUntil.map { ", snoozed until \(Remind.label($0, now: now))" } ?? ""),
                          "action: \(phrase(r))"]
+            if let series = r.repeating {
+                lines.append("repeats: \(series.title)" + (series.until.map { ", until \(Remind.label($0, now: now))" } ?? "")
+                             + (series.left.map { ", \($0) more after this one" } ?? ""))
+            }
             if r.auto { lines.append("automatic: yes, it runs by itself when due (automatic runs are \(settings().allowAutomaticRuns ? "on" : "off") in the app)") }
             lines.append("phone: \(r.push == true ? "on" : "off") (\(settings().pushes(r) ? "sent to the phone" : "not sent"))")
             if let cwd = r.cwd { lines.append("folder: \(cwd)") }
@@ -342,7 +356,7 @@ public enum CLI {
         }
 
         func edit(_ args: [String]) throws -> String {
-            let o = try parse(args, values: addValues, flags: addFlags.union(["remind-only", "no-close-when-done", "no-auto", "clear-late-rules"]),
+            let o = try parse(args, values: addValues, flags: addFlags.union(["remind-only", "no-close-when-done", "no-auto", "clear-late-rules", "no-repeat"]),
                               positional: 1, pairs: addPairs)
             guard !o.values.isEmpty || !o.flags.subtracting(["json"]).isEmpty || !o.pairs.isEmpty else { throw Usage(message: "edit needs at least one option to change") }
             let saved = try store.mutate { file -> Reminder in
@@ -444,7 +458,10 @@ public enum CLI {
             try store.mutate { file in
                 let i = try index(id, in: file)
                 switch operation(file.reminders[i]) {
-                case .success(let r): file.reminders[i] = r; return r
+                case .success(let r):
+                    file.reminders[i] = r
+                    Reminder.followSeries(&file.reminders, now: now)  // done: the next occurrence
+                    return file.reminders[i]
                 case .failure(let refusal): throw Failure(message: "\(file.reminders[i].id): \(refusal.localizedDescription)")
                 }
             }
@@ -462,10 +479,11 @@ public enum CLI {
         }
 
         func time(_ o: Options) throws -> Date? {
-            guard !(o.has("in") && o.has("at")) else { throw Usage(message: "use --in or --at, not both") }
+            let given = ["in", "at", "from"].filter(o.has)
+            guard given.count <= 1 else { throw Usage(message: "use only one of --\(given.joined(separator: ", --"))") }
             do {
                 if let duration = o.value("in") { return now.addingTimeInterval(try When.duration(duration)) }
-                if let at = o.value("at") { return try When.date(at, now: now) }
+                if let at = o.value("at") ?? o.value("from") { return try When.date(at, now: now) }
             } catch let invalid as When.Invalid {
                 throw Usage(message: invalid.message)
             }
@@ -489,7 +507,7 @@ public enum CLI {
                 guard let value = Reminder.cleanOrigin(raw, max: max) else { throw Usage(message: "--\(name) is empty") }
                 if name == "subject" { r.subject = value } else { r.sessionName = value }
             }
-            if let due = try time(o) { r.dueAt = due }
+            try applyRepeat(o, to: &r, adding: adding)
             let actions = ["resume-self", "resume", "new-session", "remind-only", "run", "run-file"].filter(o.has)
             guard actions.count <= 1 else { throw Usage(message: "use only one of --\(actions.joined(separator: ", --"))") }
             let before = (r.action, r.agent, r.sessionID)
@@ -559,6 +577,40 @@ public enum CLI {
                 r.closeWhenDone = true
             }
             if o.has("no-close-when-done") { r.closeWhenDone = false }
+        }
+
+        /// `--every`/`--cron`, `--until`, `--times`, `--no-repeat` and the start (`--from`, `--at`, `--in`) onto `r`.
+        func applyRepeat(_ o: Options, to r: inout Reminder, adding: Bool) throws {
+            let kinds = ["every", "cron", "no-repeat"].filter(o.has)
+            guard kinds.count <= 1 else { throw Usage(message: "use only one of --\(kinds.joined(separator: ", --"))") }
+            do {
+                if let raw = o.value("every") { r.repeating = Repeat(try Repeat.every(raw), until: r.repeating?.until, left: r.repeating?.left) }
+                if let raw = o.value("cron") { r.repeating = Repeat(.cron(try Cron(raw)), until: r.repeating?.until, left: r.repeating?.left) }
+            } catch let invalid as When.Invalid { throw Usage(message: invalid.message) }
+            if o.has("no-repeat") { r.repeating = nil }
+            if o.has("until") || o.has("times") {
+                guard r.repeating != nil else { throw Usage(message: "--until and --times need --every or --cron") }
+                if let raw = o.value("until") {
+                    do { r.repeating?.until = try When.date(raw, now: now) } catch let invalid as When.Invalid { throw Usage(message: "--until: " + invalid.message) }
+                }
+                if let raw = o.value("times") {
+                    guard let n = Int(raw), (1...Repeat.maxTimes).contains(n) else { throw Usage(message: "--times takes 1 to \(Repeat.maxTimes), not '\(raw)'") }
+                    r.repeating?.left = n - 1
+                }
+            }
+            let start = try time(o)
+            if case let .cron(cron)? = r.repeating?.rule, o.has("cron") || start != nil {
+                // The first match at or after the start (a match on the start's own minute counts).
+                guard let first = cron.next(after: (start ?? now).addingTimeInterval(start == nil ? 0 : -1)) else {
+                    throw Usage(message: "--cron \(cron.text) never matches")
+                }
+                r.dueAt = first
+            } else if let start {
+                r.dueAt = start
+            } else if adding, let series = r.repeating, let first = series.next(after: now, now: now) {
+                r.dueAt = first
+            }
+            if let until = r.repeating?.until, r.dueAt > until { throw Usage(message: "the first one is after --until") }
         }
 
         /// `--prompt` or `--prompt-file <path|->`, verbatim; at most 32 KB.
@@ -640,7 +692,8 @@ id: r.id, title: r.title, state: r.state(now: now).rawValue, due_at: r.dueAt, sn
                  push: r.push == true, sends_to_phone: settings().pushes(r), session_name: r.sessionName, subject: r.subject,
                  session_id: r.originSessionID, origin_cwd: r.originCwd, origin_agent: r.originAgent?.rawValue,
                  agent_state: r.agentPhase?.rawValue, automatic_run_at: r.automaticRunAt, seen_at: r.seenAt, agent_done_at: r.agentDoneAt,
-                 agent_by: r.agentBy, agent_note: r.agentNote)
+                 agent_by: r.agentBy, agent_note: r.agentNote,
+                 repeat_every: r.repeating?.everyText, repeat_cron: r.repeating?.cronText, repeat_until: r.repeating?.until, repeat_left: r.repeating?.left)
         }
 
         func json<T: Encodable>(_ value: T) throws -> String {
@@ -683,6 +736,10 @@ id: r.id, title: r.title, state: r.state(now: now).rawValue, due_at: r.dueAt, sn
         var agent_state: String?
         var automatic_run_at, seen_at, agent_done_at: Date?
         var agent_by, agent_note: String?
+        /// Repeats: `--every` ("1d") or `--cron` text, the end (`--until`) and the occurrences still to come after this one.
+        var repeat_every, repeat_cron: String?
+        var repeat_until: Date?
+        var repeat_left: Int?
     }
 
     /// One late rule in `--json`: `after` in the `--in` form, `then` as `--if-late` takes it.

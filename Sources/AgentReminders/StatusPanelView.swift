@@ -125,6 +125,7 @@ private struct DueRow: View {
                 HStack(spacing: 6) {
                     Text(r.dueLine(now: store.now))
                     if r.auto { Label("Automatic", systemImage: "bolt.fill") }
+                    if let series = r.repeating { Label(series.title.prefix(1).uppercased() + series.title.dropFirst(), systemImage: "repeat") }
                 }
                 .font(.caption).foregroundStyle(.secondary)
                 if let note = store.lateNote(r) { Text(verbatim: note).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
@@ -172,6 +173,7 @@ private struct UpcomingRow: View {
                 Text(verbatim: r.title).lineLimit(1)
                 Spacer(minLength: 4)
                 if r.auto { Label("Automatic", systemImage: "bolt.fill").font(.caption).foregroundStyle(.secondary).lineLimit(1).fixedSize() }
+                if let series = r.repeating { Image(systemName: "repeat").font(.caption).foregroundStyle(.secondary).accessibilityLabel(series.title) }
                 Text(Remind.label(r.fireAt, now: store.now)).font(.caption).foregroundStyle(.secondary).lineLimit(1).fixedSize()
             }
             .padding(.horizontal, 12)

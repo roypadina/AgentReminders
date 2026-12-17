@@ -311,7 +311,9 @@ struct LaunchFailure: Equatable {
         if skipped != skippedAutomatic { skippedAutomatic = skipped }
         AlertPanels.shared.sync(isPaused ? [] : panelDue, store: self)
         fire?.invalidate()
-        let next = (reminders.filter { $0.status == .scheduled }.map(\.fireAt) + [pausedUntil].compactMap { $0 }).filter { $0 > now }.min()
+        // A repeat still open moves on at its next slot (`handleDue`).
+        let rolls = reminders.filter { $0.status == .scheduled }.compactMap { r in r.repeating?.next(after: r.dueAt, now: r.dueAt) }
+        let next = (reminders.filter { $0.status == .scheduled }.map(\.fireAt) + rolls + [pausedUntil].compactMap { $0 }).filter { $0 > now }.min()
         if let next {
             let timer = Timer(fire: next.addingTimeInterval(0.5), interval: 0, repeats: false) { _ in MainActor.assumeIsolated { self.sync() } }
             timer.tolerance = 1
@@ -328,9 +330,10 @@ struct LaunchFailure: Equatable {
     /// Catch-up and late rules: each due fire is handled once, the first time the app sees it (on time, at launch, on wake,
     /// on the tick): marked, then expired by a rule, run automatically, or left to its panel. Alerts paused: it still runs.
     private func handleDue() {
-        guard mode == .app, fileProblem == nil, reminders.contains(where: { $0.needsHandling(now: now) }) else { return }
+        guard mode == .app, fileProblem == nil, reminders.contains(where: { $0.needsHandling(now: now) || $0.needsRoll(now: now) }) else { return }
         let at = now, allowed = allowsAutomaticRuns
-        let pending = reminders.filter { $0.needsHandling(now: at) }.map(\.id)
+        let pending = reminders.filter { $0.needsHandling(now: at) || $0.needsRoll(now: at) }.map(\.id)
+        if failures.keys.contains(where: pending.contains) { failures = failures.filter { !pending.contains($0.key) } }  // a new fire: not its failure
         var runs: [String] = [], skipped: [String] = []
         change(nil, resync: false) { (runs, skipped) = Reminder.handleDue(&$0, now: at, allowed: allowed) }
         runs.removeAll { reminder($0).map(waitsForClick) ?? false }  // their panel instead (below)
@@ -405,6 +408,7 @@ struct LaunchFailure: Equatable {
         file.mutate { file in
             let before = file.reminders
             body(&file.reminders)
+            Reminder.followSeries(&file.reminders, now: Date())  // a repeat closed: its next occurrence, in the same Undo
             records = Reminder.changes(from: before, to: file.reminders)
             reminders = file.reminders
         }

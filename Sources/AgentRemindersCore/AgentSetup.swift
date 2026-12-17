@@ -92,6 +92,21 @@ agent-reminders add --title "Check the nightly report" --at 07:00 --resume-self 
 - `agent-reminders show <id> --plan --json` shows exactly what would run now, with the late rule that applies.
 - `agent-reminders edit <id> --no-auto`, `--clear-late-rules`, or `--if-late` again to add a rule or replace the one with that duration.
 
+## Repeat it
+
+- `--every 12h`, `--every 1d`, `--every 1w` (days and weeks keep the wall-clock time across DST), or `--cron "<minute hour
+  day month weekday>"` (`*`, `5`, `1-5`, `1,3`, `*/15`, `jan`, `mon`; `@hourly`, `@daily`, `@weekly`, `@monthly`), local time.
+- Start: `--from <when>` (the `--at` forms; `--at` and `--in` work too), default now. End: `--until <when>` and/or `--times <n>`.
+- Each occurrence is its own reminder with its own id. When one is done (its launch, or `done`) or expires, the next is set
+  for the first slot after its planned time that is still ahead: after a long sleep it runs once, not once per missed slot.
+  One still open (its run failed, nobody clicked) moves to its next slot when that comes. Never book the next one yourself.
+- `agent-reminders dismiss <id>` ends the series; `agent-reminders edit <id> --no-repeat` turns it into a one-off.
+
+```bash
+agent-reminders add --title "Morning digest" --cron "0 9 * * 1-5" --resume-self --auto --close-when-done --json \
+  --session-name morning-digest --subject "Weekday digest of new issues" --prompt "Run the digest." --until 2027-06-30
+```
+
 ## Send it to the phone
 
 When the user has set up Settings > Phone in the app (an ntfy topic), reminders can go to their phone too:

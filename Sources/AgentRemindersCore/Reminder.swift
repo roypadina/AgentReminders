@@ -77,6 +77,10 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
     public var agentDoneAt: Date?
     public var agentBy: String?
     public var agentNote: String?
+    /// Repeats (`--every`, `--cron`): done or expired, the next occurrence is a new reminder (`followSeries`); still open when its next
+    /// slot comes, it moves to that slot (`handleDue`). Dismiss ends the series. A closed occurrence has none (the
+    /// successor carries it), so Reopen never forks the series.
+    public var repeating: Repeat?
 
     public init(id: String, title: String, dueAt: Date, createdAt: Date, createdBy: String) {
         self.id = id
@@ -128,6 +132,7 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         agentDoneAt = try? c.decodeIfPresent(Date.self, forKey: .agentDoneAt)
         agentBy = (try? c.decodeIfPresent(String.self, forKey: .agentBy)).flatMap { Self.cleanOrigin($0, max: Self.byMax) }
         agentNote = (try? c.decodeIfPresent(String.self, forKey: .agentNote)).flatMap { Self.cleanOrigin($0, max: Self.agentNoteMax) }
+        repeating = try? c.decodeIfPresent(Repeat.self, forKey: .repeating)  // a bad value is dropped, never the whole file
     }
 
     /// Session name, subject and origin folder: cleaned like the title; empty = nil.
@@ -412,8 +417,9 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
     /// expired by its rule, or returned to run automatically; the rest keep their panel. Oldest fire first. `runs`: the ids
     /// to run (at most `maxRuns`); `skipped`: automatic ones past the cap, left to their panel.
     public static func handleDue(_ reminders: inout [Reminder], now: Date, allowed: Bool,
-                                 maxRuns: Int = automaticRunsPerPass) -> (runs: [String], skipped: [String]) {
+                                 maxRuns: Int = automaticRunsPerPass, calendar: Calendar = .current) -> (runs: [String], skipped: [String]) {
         var runs: [String] = [], skipped: [String] = []
+        for i in reminders.indices where reminders[i].needsRoll(now: now, calendar: calendar) { reminders[i].roll(now: now, calendar: calendar) }
         for i in reminders.indices.sorted(by: { reminders[$0].fireAt < reminders[$1].fireAt }) where reminders[i].needsHandling(now: now) {
             let handling = reminders[i].handling(lateness: now.timeIntervalSince(reminders[i].fireAt), allowed: allowed)
             reminders[i].handledAt = now
@@ -446,6 +452,41 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         if r.dueAt != dueAt { (r.snoozedUntil, r.handledAt) = (nil, nil) }  // a new fire, handled anew
         if let problem = r.problems(now: r.dueAt != dueAt ? now : nil, home: home).first { return .failure(.invalid(problem.message)) }
         return .success(r)
+    }
+
+    // MARK: Repeats
+
+    /// A repeating occurrence still open (its run failed, nobody clicked) when its next slot comes: it moves on.
+    public func needsRoll(now: Date, calendar: Calendar = .current) -> Bool {
+        guard let repeating, state(now: now) == .due else { return false }
+        return repeating.latest(after: dueAt, notAfter: now, calendar: calendar) != nil
+    }
+
+    /// The latest slot not after `now` becomes the new fire: one fire however long the Mac slept, handled anew. It is the
+    /// same occurrence moved, so `--times` is not used up.
+    mutating func roll(now: Date, calendar: Calendar) {
+        guard let latest = repeating?.latest(after: dueAt, notAfter: now, calendar: calendar) else { return }
+        (dueAt, snoozedUntil, handledAt) = (latest, nil, nil)
+        clearAgentMarks()
+    }
+
+    /// Each done or expired occurrence that still repeats gets its successor: a new reminder at the first slot after its
+    /// planned time and after `now` (no catch-up runs), unless `--until` or `--times` ended the series. The closed one stops
+    /// repeating. The app and the CLI call it in the same change that closed it (Undo takes both back).
+    public static func followSeries(_ reminders: inout [Reminder], now: Date, calendar: Calendar = .current) {
+        for i in reminders.indices where reminders[i].repeating != nil && (reminders[i].status == .done || reminders[i].status == .expired) {
+            let old = reminders[i]
+            reminders[i].repeating = nil
+            guard var series = old.repeating, series.left.map({ $0 > 0 }) ?? true,
+                  let next = series.next(after: old.dueAt, now: now, calendar: calendar) else { continue }
+            series.left = series.left.map { $0 - 1 }
+            var r = Reminder(id: newID(existing: Set(reminders.map(\.id))), title: old.title, dueAt: next, createdAt: now, createdBy: old.createdBy)
+            (r.notes, r.action, r.agent, r.sessionID, r.cwd, r.prompt, r.closeWhenDone) = (old.notes, old.action, old.agent, old.sessionID, old.cwd, old.prompt, old.closeWhenDone)
+            (r.configDir, r.command, r.auto, r.lateRules, r.push) = (old.configDir, old.command, old.auto, old.lateRules, old.push)
+            (r.sessionName, r.subject, r.originSessionID, r.originCwd, r.originAgent) = (old.sessionName, old.subject, old.originSessionID, old.originCwd, old.originAgent)
+            r.repeating = series
+            reminders.append(r)
+        }
     }
 
     // MARK: Lists
@@ -609,3 +650,4 @@ public struct LateRule: Codable, Equatable, Sendable {
         return text.isEmpty ? "0m" : text
     }
 }
+

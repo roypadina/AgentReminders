@@ -308,6 +308,10 @@ struct ReminderRow: View {
                     Text("·")
                     Label("Automatic", systemImage: "bolt.fill")
                 }
+                if let series = r.repeating {
+                    Text("·")
+                    Label(series.title.prefix(1).uppercased() + series.title.dropFirst(), systemImage: "repeat")
+                }
             }
             .font(.callout)
             .foregroundStyle(.secondary)
