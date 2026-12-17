@@ -312,7 +312,7 @@ struct LaunchFailure: Equatable {
         AlertPanels.shared.sync(isPaused ? [] : panelDue, store: self)
         fire?.invalidate()
         // A repeat still open moves on at its next slot (`handleDue`).
-        let rolls = reminders.filter { $0.status == .scheduled }.compactMap { r in r.repeating?.next(after: r.dueAt, now: r.dueAt) }
+        let rolls = reminders.filter { $0.status == .scheduled }.compactMap { r in r.repeating?.next(after: r.dueAt, now: r.fireAt) }
         let next = (reminders.filter { $0.status == .scheduled }.map(\.fireAt) + rolls + [pausedUntil].compactMap { $0 }).filter { $0 > now }.min()
         if let next {
             let timer = Timer(fire: next.addingTimeInterval(0.5), interval: 0, repeats: false) { _ in MainActor.assumeIsolated { self.sync() } }

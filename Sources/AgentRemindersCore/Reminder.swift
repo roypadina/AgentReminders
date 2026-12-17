@@ -458,14 +458,15 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
 
     /// A repeating occurrence still open (its run failed, nobody clicked) when its next slot comes: it moves on.
     public func needsRoll(now: Date, calendar: Calendar = .current) -> Bool {
-        guard let repeating, state(now: now) == .due else { return false }
-        return repeating.latest(after: dueAt, notAfter: now, calendar: calendar) != nil
+        // A slot after the current fire (a snooze past a slot keeps its time) that has come.
+        guard let repeating, state(now: now) == .due, let next = repeating.next(after: dueAt, now: fireAt, calendar: calendar) else { return false }
+        return next <= now
     }
 
     /// The latest slot not after `now` becomes the new fire: one fire however long the Mac slept, handled anew. It is the
     /// same occurrence moved, so `--times` is not used up.
     mutating func roll(now: Date, calendar: Calendar) {
-        guard let latest = repeating?.latest(after: dueAt, notAfter: now, calendar: calendar) else { return }
+        guard let latest = repeating?.latest(after: dueAt, notAfter: now, calendar: calendar), latest > fireAt else { return }
         (dueAt, snoozedUntil, handledAt) = (latest, nil, nil)
         clearAgentMarks()
     }

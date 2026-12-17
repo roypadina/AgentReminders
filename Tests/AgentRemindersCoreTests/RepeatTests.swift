@@ -278,4 +278,35 @@ final class RepeatTests: XCTestCase {
         XCTAssertEqual(cli(store, "add", "--title", "x", "--cron", "@hourly", "--until", ISO8601DateFormatter().string(from: t0.addingTimeInterval(600))).status, 2,
                        "first one after --until")
     }
+
+    // MARK: Review fixes
+
+    func testSnoozePastASlotKeepsItsTime() throws {
+        let due = local(2026, 3, 1, 21)
+        var r = repeating(due: due)
+        r.handledAt = due
+        r = try r.snoozed(until: local(2026, 3, 2, 22), now: due.addingTimeInterval(60)).get()
+        let at = local(2026, 3, 2, 22, 1)
+        XCTAssertFalse(r.needsRoll(now: at, calendar: ny), "the snooze fires as set, not rolled back to 3-2 21:00")
+        XCTAssertTrue(r.needsRoll(now: local(2026, 3, 3, 21), calendar: ny), "the next slot after the snooze still comes")
+    }
+
+    func testCronLatestSearchesBackward() throws {
+        let series = Repeat(.cron(try Cron("*/5 * * * *")))
+        // A month asleep on a 5-minute cron: one answer, no walk.
+        let base = local(2026, 3, 1, 0), woke = local(2026, 4, 1, 10, 7)
+        XCTAssertEqual(series.latest(after: base, notAfter: woke, calendar: ny), local(2026, 4, 1, 10, 5))
+        XCTAssertNil(series.latest(after: woke, notAfter: woke.addingTimeInterval(60), calendar: ny))
+    }
+
+    func testDateOnlyUntilAndFrom() throws {
+        let store = ReminderStore(url: nil)
+        XCTAssertEqual(cli(store, "add", "--title", "x", "--every", "1d", "--until", "2099-01-31").status, 0)
+        let until = try XCTUnwrap(store.load().reminders[0].repeating?.until)
+        let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: until)
+        XCTAssertEqual([parts.year, parts.month, parts.day, parts.hour, parts.minute], [2099, 1, 31, 23, 59], "a date alone ends at the end of that day")
+        XCTAssertEqual(cli(store, "add", "--title", "y", "--cron", "0 * * * *", "--from", "2099-01-31").status, 0)
+        let due = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: store.load().reminders[1].dueAt)
+        XCTAssertEqual([due.year, due.month, due.day, due.hour, due.minute], [2099, 1, 31, 0, 0], "a date alone starts at the start of that day")
+    }
 }

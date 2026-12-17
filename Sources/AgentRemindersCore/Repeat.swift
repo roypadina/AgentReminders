@@ -92,13 +92,7 @@ public struct Repeat: Codable, Equatable, Sendable {
                   last > base else { return nil }
             return last
         case let .cron(cron):
-            guard var last = cron.next(after: base, calendar: calendar), last <= end else { return nil }
-            // shortcut: walks the matches (a 1-minute cron after a long sleep stops at the cap and fires at the slot reached)
-            for _ in 0..<5_000 {
-                guard let n = cron.next(after: last, calendar: calendar), n <= end else { break }
-                last = n
-            }
-            return last
+            return cron.previous(notAfter: end, calendar: calendar).flatMap { $0 > base ? $0 : nil }
         }
     }
 
@@ -192,9 +186,19 @@ public struct Cron: Equatable, Sendable {
 
     /// The first match strictly after `date` (to the minute), within 8 years; nil = never (e.g. "0 0 30 2 *").
     public func next(after date: Date, calendar: Calendar = .current) -> Date? {
-        let hourList = hours.sorted(), minuteList = minutes.sorted()
+        search(from: date, forward: true, calendar: calendar) { $0 > date }
+    }
+
+    /// The last match not after `date`, within 8 years back.
+    public func previous(notAfter date: Date, calendar: Calendar = .current) -> Date? {
+        search(from: date, forward: false, calendar: calendar) { $0 <= date }
+    }
+
+    func search(from date: Date, forward: Bool, calendar: Calendar, accept: (Date) -> Bool) -> Date? {
+        let hourList = forward ? hours.sorted() : hours.sorted(by: >), minuteList = forward ? minutes.sorted() : minutes.sorted(by: >)
         let start = calendar.startOfDay(for: date)
-        for offset in 0...(8 * 366) {
+        for index in 0...(8 * 366) {
+            let offset = forward ? index : -index
             guard let day = calendar.date(byAdding: .day, value: offset, to: start) else { return nil }
             let c = calendar.dateComponents([.year, .month, .day, .weekday], from: day)
             guard let y = c.year, let m = c.month, let d = c.day, let wd = c.weekday, matches(day: d, month: m, weekday: wd - 1) else { continue }
@@ -202,7 +206,7 @@ public struct Cron: Equatable, Sendable {
                 for mi in minuteList {
                     let parts = DateComponents(year: y, month: m, day: d, hour: h, minute: mi)
                     // A time DST skips does not exist: the calendar would move it, so it is skipped.
-                    guard let at = calendar.date(from: parts), at > date,
+                    guard let at = calendar.date(from: parts), accept(at),
                           calendar.dateComponents([.day, .hour, .minute], from: at) == DateComponents(day: d, hour: h, minute: mi) else { continue }
                     return at
                 }

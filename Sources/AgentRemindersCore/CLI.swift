@@ -483,7 +483,9 @@ public enum CLI {
             guard given.count <= 1 else { throw Usage(message: "use only one of --\(given.joined(separator: ", --"))") }
             do {
                 if let duration = o.value("in") { return now.addingTimeInterval(try When.duration(duration)) }
-                if let at = o.value("at") ?? o.value("from") { return try When.date(at, now: now) }
+                if let at = o.value("at") { return try When.date(at, now: now) }
+                // A date alone starts at the start of that day.
+                if let from = o.value("from") { return try When.date(from.wholeMatch(of: #/\d{4}-\d{2}-\d{2}/#) == nil ? from : from + " 00:00", now: now) }
             } catch let invalid as When.Invalid {
                 throw Usage(message: invalid.message)
             }
@@ -591,7 +593,8 @@ public enum CLI {
             if o.has("until") || o.has("times") {
                 guard r.repeating != nil else { throw Usage(message: "--until and --times need --every or --cron") }
                 if let raw = o.value("until") {
-                    do { r.repeating?.until = try When.date(raw, now: now) } catch let invalid as When.Invalid { throw Usage(message: "--until: " + invalid.message) }
+                    // A date alone ends at the end of that day.
+                    do { r.repeating?.until = try When.date(raw.wholeMatch(of: #/\d{4}-\d{2}-\d{2}/#) == nil ? raw : raw + " 23:59", now: now) } catch let invalid as When.Invalid { throw Usage(message: "--until: " + invalid.message) }
                 }
                 if let raw = o.value("times") {
                     guard let n = Int(raw), (1...Repeat.maxTimes).contains(n) else { throw Usage(message: "--times takes 1 to \(Repeat.maxTimes), not '\(raw)'") }
