@@ -47,6 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             UsageData.blocked = true
             FeedbackWindow.app.compiledEndpoint = ""
         }
+        UsageData.start()
         _ = Updates.controller  // starts the daily update check
         store.start()  // the tick, wake and activation; shows what is due (missed ones too)
         // The demo promises no settings writes: no Welcome, guide or Ko-fi bookkeeping (opening them by hand still writes).

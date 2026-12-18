@@ -259,9 +259,10 @@ any reminder, your ntfy server or topic, or anything that identifies you. It hol
 - which of my other apps are installed on this Mac: only their names, checked against a fixed list of my apps (for example MeetAlert or PullPing);
 - which settings are on: booleans, choices and count ranges (0, 1–2, 3–5, 6–10, 11+), such as the launcher you picked, whether
   automatic runs, phone push and Open at Login are on, whether a custom command is set (never the command), the default
-  snooze, the pop-up style per case and how many reminders are scheduled ([the full list](Sources/AgentReminders/Store.swift),
+  snooze, the pop-up style per case, which pop-up kinds are on for all agents (due, ran, marks) and how many per-agent overrides, the main window's filter and grouping, and how many reminders are scheduled ([the full list](Sources/AgentReminders/Store.swift),
   `usageSettings()`);
-- counts since the last report: reminders created in the app, reminders run (a session or a command) by you or automatically, reminders
+- how Agent Reminders was installed (Homebrew, downloaded into Applications, or elsewhere; found from Homebrew's folder names and links, no file is read) and Sparkle's update settings (automatic install on/off, whether you skipped a version);
+- counts since the last report: launches, launches after a run that did not quit normally (a crash, force quit or power loss), Settings, the Guide and What's New opened by you, reminders created in the app, reminders run (a session or a command) by you or automatically, reminders
   marked done, dismissed or snoozed, phone pushes sent, and which button you chose on the feedback and Ko-fi cards.
 
 The complete list of fields is one function: `UsageData.report` in [UsageData.swift](Sources/AgentReminders/UsageData.swift).

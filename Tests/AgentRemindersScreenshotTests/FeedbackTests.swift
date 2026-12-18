@@ -145,7 +145,8 @@ final class UsageDataTests: XCTestCase {
         XCTAssertEqual(Set(settings.keys), ["launcher", "customCommand", "claudeCommand", "codexCommand", "closeInstruction",
                                             "reuseGhostex", "automaticRuns", "phonePush", "phoneSelfHosted", "defaultSnooze",
                                             "playSound", "showCount", "styleDue", "styleReturned", "styleRan", "groupRows",
-                                            "scheduled", "launchAtLogin", "autoUpdateChecks"])
+                                            "scheduled", "launchAtLogin", "autoUpdateChecks", "popupDue", "popupRan",
+                                            "popupMarks", "popupOverrides", "mainFilter", "mainGroup"])
         XCTAssertEqual(settings["phonePush"], "true")
         XCTAssertEqual(settings["phoneSelfHosted"], "true")
         XCTAssertEqual(settings["customCommand"], "true")

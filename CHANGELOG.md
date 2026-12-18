@@ -6,6 +6,9 @@ All notable changes to Agent Reminders are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Usage data (when on) also says how the app was installed (Homebrew or download), Sparkle's update settings, launches and whether the last run quit normally, how often Settings, the Guide and What's New are opened, which pop-up kinds are on (and how many per-agent overrides), and the main window's filter and grouping. README › Usage data lists every field.
+
 ### Added
 - **Automation ran:** a reminder that ran a session by itself says "Automation ran · waiting for the agent" until that session answers, in its pop-up and in the list.
 - Agents mark the reminder that started their session: `agent-reminders seen <id> --note "…"` as soon as they read the prompt and `agent-reminders done <id> --note "…"` when they finish. The prompt now carries the reminder's id and asks for both. `seen` on a reminder that is due closes its pop-up the same way; it stays scheduled, and a snooze or a new time brings the pop-up back.

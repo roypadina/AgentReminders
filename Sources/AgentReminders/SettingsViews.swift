@@ -54,7 +54,7 @@ struct GeneralTab: View {
                 } header: {
                     Text("Usage Data")
                 } footer: {
-                    Text("Once a day: app version, macOS version, which settings are on and counts such as reminders created, run or snoozed, with a random ID that isn't tied to you or your Mac. Never reminder text, session names, ids, folders, commands or your ntfy topic. Turning this off deletes the ID.").formFooter()
+                    Text("Once a day: app version, macOS version, how the app was installed, its update settings, which settings are on and counts such as reminders created, run or snoozed, launches and Settings opened, with a random ID that isn't tied to you or your Mac. Never reminder text, session names, ids, folders, commands or your ntfy topic. Turning this off deletes the ID.").formFooter()
                 }
             }
             Section("About") {

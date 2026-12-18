@@ -279,6 +279,12 @@ struct LaunchFailure: Equatable {
             "scheduled": UsageData.bucket(reminders.filter { $0.status == .scheduled }.count),
             "launchAtLogin": String(SMAppService.mainApp.status == .enabled),
             "autoUpdateChecks": String(d.object(forKey: "SUEnableAutomaticChecks") as? Bool ?? true),
+            "popupDue": String(popupPrefs.all(.due)),
+            "popupRan": String(popupPrefs.all(.ran)),
+            "popupMarks": String(popupPrefs.all(.marks)),
+            "popupOverrides": UsageData.bucket(popupPrefs.values.keys.filter { $0.contains(".") }.count),  // per-agent ones
+            "mainFilter": d.string(forKey: DefaultsKey.mainFilter).flatMap(MainFilter.init(rawValue:))?.rawValue ?? "default",
+            "mainGroup": d.string(forKey: DefaultsKey.mainGroup).flatMap(MainGroup.init(rawValue:))?.rawValue ?? "default",
         ]
     }
 

@@ -14,6 +14,7 @@ final class SettingsWindow {
     /// `tab`: a tab label ("Agents") to switch to; nil reopens on the last one.
     func show(tab: String? = nil) {
         guard let store else { return }
+        if window?.isVisible != true { UsageData.count("settingsOpened") }  // the window is kept: count shows, not re-focus
         if window == nil {
             let tabs = SettingsTabs()
             tabs.tabStyle = .toolbar
