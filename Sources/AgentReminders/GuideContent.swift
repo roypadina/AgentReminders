@@ -56,7 +56,7 @@ enum GuideApp {
                   title: "Teach your agents",
                   text: "Settings › Agents installs a small skill so Claude Code and Codex know the agent-reminders command. Nothing runs by itself unless you allow it.",
                   picture: "Settings, Agents: the command on the PATH, the Claude Code skill installed, the Codex note not yet.", art: .agents),
-        GuidePage(tour: "automatic-runs", introduced: "0.1.0", updated: "NEXT", changed: "A session it starts now shows Automation ran until the agent answers",
+        GuidePage(tour: "automatic-runs", introduced: "0.1.0", updated: "0.4.0", changed: "A session it starts now shows Automation ran until the agent answers",
                   title: "Let reminders run on their own",
                   text: "With Settings › Agents › Allow automatic runs on, a reminder set to run automatically resumes, starts or runs its command by itself. A session it starts shows Automation ran until the agent answers. Late rules handle missed ones.",
                   picture: "A Capsule saying a backup ran automatically, and a late reminder whose rule turned it into a plain reminder.", art: .automatic),
@@ -68,11 +68,15 @@ enum GuideApp {
 
     /// What's New pages, one per feature worth showing after an update.
     static let news: [GuidePage] = [
-        GuidePage(news: "agent-marks", introduced: "NEXT",
+        GuidePage(news: "repeats", introduced: "0.4.0",
+                  title: "Reminders that repeat",
+                  text: "Ask your agent for a reminder every 12 hours, every day or on weekday mornings, with an end date if you like. When one is done, the next is set. Dismiss ends the series.",
+                  picture: "A terminal where an agent sets a digest for weekday mornings, then checks its schedule.", art: .repeats),
+        GuidePage(news: "agent-marks", introduced: "0.4.0",
                   title: "Automation ran, then the agent answers",
                   text: "A reminder that runs a session by itself says Automation ran until that session answers. The agent marks it seen with a short note, then done, and a small pop-up shows each mark for a few seconds.",
                   picture: "The Automation ran notice, then two small pop-ups: Agent on it with the agent's note, and Done by agent.", art: .agentMarks),
-        GuidePage(news: "popup-show", introduced: "NEXT",
+        GuidePage(news: "popup-show", introduced: "0.4.0",
                   title: "Choose which pop-ups show",
                   text: "Settings › Pop-ups › Show turns the full pop-up when a reminder comes due, the one after an automatic run, and the small agent pop-up on or off. Set Claude or Codex apart from all agents.",
                   picture: "Settings, Pop-ups, Show: three switches for all agents and Same, On or Off for Claude and Codex.", art: .popupShow),
@@ -84,7 +88,7 @@ enum GuideApp {
 }
 
 /// One picture per page; a What's New page adds its case here and its view in `GuidePicture`.
-enum GuideArt: CaseIterable { case agentsSet, menuBar, resume, snooze, ladder, add, agents, automatic, phone, agentMarks, popupShow }
+enum GuideArt: CaseIterable { case agentsSet, menuBar, resume, snooze, ladder, add, agents, automatic, phone, agentMarks, popupShow, repeats }
 
 /// One page's picture: the app's own views with made-up, fixed data (stable renders), inert, fits 512 × 250.
 struct GuidePicture: View {
@@ -99,12 +103,7 @@ struct GuidePicture: View {
                 Text(verbatim: "Look at the staging error rate since the deploy.\nRoll back if it is above 1%.\nEOF").foregroundStyle(.white.opacity(0.7))
                 Text(verbatim: "Reminder 1a2b3c4d set for Sat 12 Dec, 9:00 (in 3d):\nresume this session.").foregroundStyle(Color(red: 1, green: 0.54, blue: 0.83))
             }
-            .font(.system(size: 12, design: .monospaced))
-            .foregroundStyle(.white)
-            .padding(14)
-            .frame(width: 470, alignment: .leading)
-            .background(Color(white: 0.12), in: RoundedRectangle(cornerRadius: 10))
-            .environment(\.colorScheme, .dark)
+            .modifier(GuideTerminal())
         case .menuBar:
             StatusPanelView(store: Self.store)
                 .background(.background)
@@ -185,7 +184,28 @@ struct GuidePicture: View {
                 .frame(width: 468, height: 171)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 .allowsHitTesting(false)
+        case .repeats:
+            VStack(alignment: .leading, spacing: 6) {
+                Text(verbatim: "$ agent-reminders add --title \"Morning digest\" \\\n    --cron \"0 9 * * 1-5\" --until 2027-06-30 --auto \\\n    --resume-self --prompt \"Run the digest.\" \\\n    --session-name digest --subject \"Daily digest\"")
+                Text(verbatim: "Reminder e277641e set for Tue, 22 Dec at 9:00 (in 1h):\nresume this session.").foregroundStyle(Color(red: 1, green: 0.54, blue: 0.83))
+                Text(verbatim: "$ agent-reminders show e277 | grep repeats").padding(.top, 4)
+                Text(verbatim: "repeats: cron 0 9 * * 1-5, until 30 Jun, 23:59").foregroundStyle(Color(red: 1, green: 0.54, blue: 0.83))
+            }
+            .modifier(GuideTerminal())
         }
+    }
+}
+
+/// The dark terminal card of the `agent-reminders` pictures.
+private struct GuideTerminal: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .font(.system(size: 12, design: .monospaced))
+            .foregroundStyle(.white)
+            .padding(14)
+            .frame(width: 470, alignment: .leading)
+            .background(Color(white: 0.12), in: RoundedRectangle(cornerRadius: 10))
+            .environment(\.colorScheme, .dark)
     }
 }
 
