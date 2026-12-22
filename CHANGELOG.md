@@ -19,6 +19,9 @@ All notable changes to Agent Reminders are documented here. The format follows
 - The app reads changes from `agent-reminders` at once instead of within 30 seconds.
 - Usage data (when on) also says how the app was installed (Homebrew or download), Sparkle's update settings, launches and whether the last run quit normally, how often Settings, the Guide and What's New are opened, which pop-up kinds are on (and how many per-agent overrides), and the main window's filter and grouping. README › Usage data lists every field.
 
+### Fixed
+- While the Ko-fi card shows, its answers are also in the right-click menu (Tip a Coffee, Ask Me in 2 Weeks, Nope, Don't Ask Again), where its VoiceOver announcement says they are.
+
 ## [0.3.1] - 2026-12-15
 
 ### Changed

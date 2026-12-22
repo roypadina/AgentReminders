@@ -225,6 +225,13 @@ final class StatusItem: NSObject, NSPopoverDelegate {
             menu.addItem(ClosureMenuItem(title: "Don't Ask Again") { FeedbackCardPanel.answer(.never) })
             menu.addItem(.separator())
         }
+        if SupportPrompt.shared.showing {  // the Ko-fi card is mouse-only too, and its announcement names this menu
+            menu.addItem(.sectionHeader(title: "Support Agent Reminders"))
+            menu.addItem(ClosureMenuItem(title: "Tip a Coffee ☕") { SupportPrompt.shared.answerFromMenu(.support) })
+            menu.addItem(ClosureMenuItem(title: "Ask Me in 2 Weeks") { SupportPrompt.shared.answerFromMenu(.snooze) })
+            menu.addItem(ClosureMenuItem(title: "Nope, Don't Ask Again") { SupportPrompt.shared.answerFromMenu(.never) })
+            menu.addItem(.separator())
+        }
         let guide = ClosureMenuItem(title: "Agent Reminders Guide") { GuideWindow.showTour() }
         guide.keyEquivalentModifierMask = []  // no modifier, so ⌥ swaps in the alternate below
         menu.addItem(guide)

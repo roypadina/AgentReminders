@@ -80,9 +80,9 @@ enum GuideApp {
                   title: "Choose which pop-ups show",
                   text: "Settings › Pop-ups › Show turns the full pop-up when a reminder comes due, the one after an automatic run, and the small agent pop-up on or off. Set Claude or Codex apart from all agents.",
                   picture: "Settings, Pop-ups, Show: three switches for all agents and Same, On or Off for Claude and Codex.", art: .popupShow),
-        GuidePage(news: "fixes", introduced: "0.3.1",
+        GuidePage(news: "fixes", introduced: "0.3.1", updated: "0.4.0", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
-                  text: "The Ko-fi card no longer comes up right after a reminder fails to launch. Check for Updates… now closes the status panel right away, like every other window opened from it.",
+                  text: "While the Ko-fi card shows, you can also answer it from the menu: right-click the menu-bar icon. VoiceOver already pointed there; now the answers are in place.",
                   picture: "The Agent Reminders panel with due reminders and the upcoming ones.", art: .menuBar)
     ]
 }
