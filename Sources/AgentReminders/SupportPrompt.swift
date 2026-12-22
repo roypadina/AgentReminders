@@ -95,6 +95,9 @@ final class SupportPrompt {
         pending?.cancel()
         let start = Date()
         guard let actedAt, start.timeIntervalSince(actedAt) < 4 * 3600, start.timeIntervalSince(popoverShownAt) >= 2 else { return }
+        // The launched agent's "seen" pop-up is on its way (within 2 minutes) or up: it would close the card. Keep the moment for a later look.
+        guard AlertPanels.shared.marks.isEmpty,
+              !(AppDelegate.store?.reminders.contains { $0.awaitsAgent(now: start) } ?? false) else { return }
         self.actedAt = nil  // this moment's one try
         guard isCalm(start) else { return }
         pending = Task { [weak self] in

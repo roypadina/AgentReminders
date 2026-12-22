@@ -305,6 +305,11 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         return automaticRunAt != nil ? .ran : .started
     }
 
+    /// A session launched in the last 2 minutes whose agent has marked nothing yet: its small pop-up is likely about to show.
+    public func awaitsAgent(now: Date) -> Bool {
+        (agentPhase == .started || agentPhase == .ran) && launchedAt.map { now.timeIntervalSince($0) < 120 } ?? false
+    }
+
     /// `agent-reminders seen`: an agent has it, after a launch or on a due reminder (its pop-up goes; it stays scheduled, and a
     /// snooze or a new time brings it back). After the agent's done: nothing changes.
     public func markedSeen(by: String, note: String?, now: Date) -> Result<Reminder, Refusal> {

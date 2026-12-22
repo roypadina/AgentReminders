@@ -245,10 +245,11 @@ private struct ResumedTerminal: View {
 
     // The terminals.
     let termOrigin = CGPoint(x: W * 0.06, y: H * 0.25)
+    let resumedSize = CGSize(width: 600, height: 400), resumedOrigin = CGPoint(x: W * 0.06, y: H * 0.13)  // the prompt with its seen/done lines
     let setTitle = "~/Code/app — claude"  // made up: the agent's terminal
     // the windows are sized by hand: their content must fit (the reply and the agent's line would clip silently)
     precondition(NSHostingView(rootView: SetTerminal(replied: true).fixedSize()).fittingSize.height <= 190, "scene 1 terminal content too tall")
-    precondition(NSHostingView(rootView: ResumedTerminal(promptText: LaunchPlanner.promptText(r, settings: LaunchSettings(), now: dueAt), answered: true).fixedSize()).fittingSize.height <= 310,
+    precondition(NSHostingView(rootView: ResumedTerminal(promptText: LaunchPlanner.promptText(r, settings: LaunchSettings(), now: dueAt), answered: true).fixedSize()).fittingSize.height <= resumedSize.height,
                  "scene 4 terminal content too tall")
     let typed = captureWindow(SetTerminal(replied: false), size: CGSize(width: 560, height: 190), title: setTitle)!
     let replied = captureWindow(SetTerminal(replied: true), size: CGSize(width: 560, height: 190), title: setTitle)!
@@ -256,8 +257,8 @@ private struct ResumedTerminal: View {
     (pinned.createdAt, pinned.dueAt) = (setAt, dueAt)
     let promptText = LaunchPlanner.promptText(pinned, settings: LaunchSettings(), now: dueAt)
     let resumedTitle = "Agent Reminders: \(r.title)"  // LaunchPlanner.swift:209, the window title of every launch
-    let resumedA = captureWindow(ResumedTerminal(promptText: promptText, answered: false), size: CGSize(width: 600, height: 310), title: resumedTitle)!
-    let resumedB = captureWindow(ResumedTerminal(promptText: promptText, answered: true), size: CGSize(width: 600, height: 310), title: resumedTitle)!
+    let resumedA = captureWindow(ResumedTerminal(promptText: promptText, answered: false), size: resumedSize, title: resumedTitle)!
+    let resumedB = captureWindow(ResumedTerminal(promptText: promptText, answered: true), size: resumedSize, title: resumedTitle)!
 
     // The status panel after the launch: nothing due, Upcoming only (StatusPanelView, the popover a left click opens: StatusItem.togglePopover).
     let panel = capture(StatusPanelView(store: doneStore), width: 360)
@@ -311,7 +312,7 @@ private struct ResumedTerminal: View {
         let done = t >= launched
         _ = drawBar(c, glyphs: glyphs, due: done ? doneStore.due.count : dueStore.due.count, clock: clockDue, terminal: done)
         let w = ramp(t, launched, launched + 0.25)
-        if w > 0 { c.window(t >= answer ? resumedB : resumedA, at: termOrigin, alpha: CGFloat(w)) }
+        if w > 0 { c.window(t >= answer ? resumedB : resumedA, at: resumedOrigin, alpha: CGFloat(w)) }
         let p = 1 - ramp(t, launched, launched + 0.15)
         if p > 0 { c.draw(launching, at: popOrigin, alpha: CGFloat(p)) }
         c.cursor(at: resumeAt, alpha: CGFloat(1 - ramp(t, 0.45, 0.75)))
@@ -325,7 +326,7 @@ private struct ResumedTerminal: View {
         let c = Canvas()
         let opened = t >= open5
         _ = drawBar(c, glyphs: glyphs, due: doneStore.due.count, clock: clockDue, terminal: true, active: opened)
-        c.window(resumedB, at: termOrigin)
+        c.window(resumedB, at: resumedOrigin)
         if opened { c.panel(panel, at: panelOrigin, radius: 16, alpha: CGFloat(ramp(t, open5, open5 + 0.12))) }
         let k = path5.click(t)
         c.cursor(at: path5.position(t), alpha: CGFloat(ramp(t, 0.1, 0.3)), press: k.press, pulse: k.pulse)
@@ -335,5 +336,9 @@ private struct ResumedTerminal: View {
 }
 
 @main struct AgentRemindersDemo {
-    @MainActor static func main() { Demo.run(scenes: agentRemindersScenes()) }
+    @MainActor static func main() {
+        // The pop-up's source tag: a renderer has no app icon.
+        PopupSourceTag.iconOverride = NSImage(contentsOf: URL(fileURLWithPath: ProcessInfo.processInfo.environment["AGENT_REMINDERS_ASSETS"]!).appendingPathComponent("AppIcon.icns"))
+        Demo.run(scenes: agentRemindersScenes())
+    }
 }

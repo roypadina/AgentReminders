@@ -29,6 +29,17 @@ final class AgentMarksTests: XCTestCase {
         XCTAssertEqual(try seen.markedDone(by: sessionA, note: nil, now: t0 + 60).get().agentNote, "on it", "no --note keeps the last one")
     }
 
+    /// The Ko-fi card waits for a launched agent's first mark, at most 2 minutes.
+    func testAwaitsAgent() throws {
+        for automatic in [true, false] {
+            let r = try launched(automatic: automatic)
+            XCTAssertTrue(r.awaitsAgent(now: t0 + 119))
+            XCTAssertFalse(r.awaitsAgent(now: t0 + 120), "an agent that never marks holds nothing back")
+            XCTAssertFalse(try r.markedSeen(by: sessionA, note: nil, now: t0 + 5).get().awaitsAgent(now: t0 + 6))
+        }
+        XCTAssertFalse(try reminder(due: due).closed(.done, by: "user", now: t0).get().awaitsAgent(now: t0 + 1), "no agent to wait for")
+    }
+
     func testSeenAfterALaunchOrOnADueOne() throws {
         let seenDue = try reminder(due: due).markedSeen(by: "x", note: "looking", now: t0).get()
         XCTAssertEqual(seenDue.status, .scheduled, "a due one stays scheduled")
