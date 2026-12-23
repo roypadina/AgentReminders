@@ -14,7 +14,7 @@ All notable changes to Agent Reminders are documented here. The format follows
 - Settings › Sessions: "Focus the session when it is already running" is now "Reuse the session when it is already running".
 
 ### Fixed
-- Ghostex: a session that was asleep gets the reminder. It could wake up without it while the reminder was marked done; a reminder that could not be sent now stays due and says why.
+- Ghostex: a reminder that could not be sent to its open session was marked done anyway. It now stays due and says why, and a session that is asleep wakes up to get it.
 - Ghostex: when it does not answer whether a session is already open, Agent Reminders says so instead of starting a second copy.
 - If Agent Reminders quits or your Mac shuts down while the Ko-fi card is open, the card waits two weeks before it can come back. It could return the next time you acted on a reminder.
 
