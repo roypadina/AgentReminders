@@ -143,7 +143,7 @@ final class UsageDataTests: XCTestCase {
         XCTAssertEqual(Set(report.keys), ["app", "install", "day", "version", "build", "os", "arch", "lang",
                                           "installAge", "settings", "counts", "otherApps"])
         XCTAssertEqual(Set(settings.keys), ["launcher", "customCommand", "claudeCommand", "codexCommand", "closeInstruction",
-                                            "reuseGhostex", "automaticRuns", "phonePush", "phoneSelfHosted", "defaultSnooze",
+                                            "reuseGhostex", "automaticRuns", "autoFocus", "clickFocus", "phonePush", "phoneSelfHosted", "defaultSnooze",
                                             "playSound", "showCount", "styleDue", "styleReturned", "styleRan", "groupRows",
                                             "scheduled", "launchAtLogin", "autoUpdateChecks", "popupDue", "popupRan",
                                             "popupMarks", "popupOverrides", "mainFilter", "mainGroup"])

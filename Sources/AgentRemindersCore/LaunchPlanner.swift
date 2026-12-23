@@ -35,10 +35,16 @@ public struct LaunchPlan: Sendable, Equatable {
     public var launchLine: String
     /// Ghostex: the line reads `$AGENT_REMINDERS_GHOSTEX_PROJECT`, which the launcher sets from `ghostex projects` (`GhostexProjects.pick`).
     public var needsGhostexProject = false
-    /// Ghostex resume: `ghostex` arguments that focus the session when it already runs there (instead of a second copy), and
-    /// that then send the draft line to it (`GhostexSessions`). nil = always a new session.
+    /// Ghostex resume: `ghostex` arguments that ask whether the session is already open there (instead of a second copy), and
+    /// that then send the draft line to it (`GhostexSessions`). Show: `focus … --if-running` focuses it as it answers; keep:
+    /// `sessions --json`, which only looks (`GhostexSessions.found`). nil = always a new session.
     public var focusRunning: [String]? = nil
     public var draftLine: [String]? = nil
+    /// The session a Ghostex reuse looks for (`focusRunning`).
+    public var reuseSessionID: String? = nil
+    /// Open & Show or Open Without Showing: the launch line (`open -g`, no `activate`) and, for Ghostex, whether the launcher
+    /// brings the new session forward (`ghostex focus`; Ghostex itself starts it off-screen).
+    public var focus = OpenFocus.show
     /// The new Claude session's id (`--session-id`): `launchedSessionID` after a successful launch.
     public var newSessionID: String? = nil
     public var launcher = Launcher.terminal
@@ -52,10 +58,14 @@ public struct LaunchPlan: Sendable, Equatable {
     }
 }
 
-/// Ghostex sessions Agent Reminders starts or focuses. Every value reaches `ghostex` as an argument, never as shell text.
+/// Ghostex sessions Agent Reminders starts, focuses or finds. Every value reaches `ghostex` as an argument, never as shell text.
 public enum GhostexSessions {
     /// The launch note when a click focused a running session instead of starting one.
     public static let focusedNote = " (focused running session)"
+    /// Open Without Showing: sent to the session open in Ghostex, which stays where it is.
+    public static let runningNote = " (sent to running session, not shown)"
+    /// Open Without Showing: a new Ghostex session, left off-screen.
+    public static let notShownNote = " (not shown)"
 
     /// `/bin/zsh` arguments running `ghostex <args>` in a login shell (Homebrew on PATH); `args` stay argv.
     public static func shell(_ args: [String]) -> [String] { ["-lc", "ghostex \"$@\"", "zsh"] + args }
@@ -64,7 +74,11 @@ public enum GhostexSessions {
     /// starts with `-` would be read as an option by `ghostex focus`).
     public static func globalRef(_ json: Data) -> String? {
         let raw = (try? JSONSerialization.jsonObject(with: json)) as? [String: Any]
-        guard let ref = (raw?["session"] as? [String: Any])?["globalRef"] as? String, ref.wholeMatch(of: #/[A-Za-z0-9][A-Za-z0-9:_-]{0,63}/#) != nil else { return nil }
+        return (raw?["session"] as? [String: Any]).flatMap(plainRef)
+    }
+
+    private static func plainRef(_ session: [String: Any]) -> String? {
+        guard let ref = session["globalRef"] as? String, ref.wholeMatch(of: #/[A-Za-z0-9][A-Za-z0-9:_-]{0,63}/#) != nil else { return nil }
         return ref
     }
 
@@ -76,14 +90,33 @@ public enum GhostexSessions {
         return raw?["focused"] as? Bool ?? (raw?["ok"] as? Bool == true)
     }
 
+    /// `ref`: the open session's Ghostex ref, when Ghostex gave one.
+    public enum Found: Equatable { case open(ref: String?), notOpen }
+
+    /// The reuse check's answer (`LaunchPlan.focusRunning`): show asked `focus … --if-running` (`focused`), keep only looked
+    /// (`sessions --json`; a sleeping session counts, as it does for `focus`: Ghostex wakes it). nil = no usable answer (no
+    /// output, an error, a failed focus): it may be open, so never start a second copy on it.
+    public static func found(_ json: Data, plan: LaunchPlan) -> Found? {
+        let raw = (try? JSONSerialization.jsonObject(with: json)) as? [String: Any]
+        guard plan.focus == .show else {
+            guard let id = plan.reuseSessionID, let rows = raw?["sessions"] as? [[String: Any]] else { return nil }
+            let open = rows.first { $0["agentSessionId"] as? String == id && ["running", "sleep"].contains($0["status"] as? String) }
+            return open.map { .open(ref: plainRef($0)) } ?? .notOpen
+        }
+        if focused(json) { return .open(ref: globalRef(json)) }
+        return raw?["reason"] as? String == "notRunning" ? .notOpen : nil
+    }
+
+    public static let sessions = ["sessions", "--json"]
     public static func focus(globalRef: String) -> [String] { ["focus", globalRef] }
     public static func focusRunning(sessionID: String, agent: AgentKind) -> [String] {
         ["focus", "--agent-session-id", sessionID, "--agent", agent.rawValue, "--if-running", "--json"]
     }
-    /// Sent to the running session (text and Enter; mid-turn, the agent queues it): a fixed sentence and Agent Reminders' own
-    /// prompt path, no agent-written text. The launcher swaps the agent session id for the focused session's ref (`globalRef`).
+    /// Sent to the open session: a fixed sentence and Agent Reminders' own prompt path, no agent-written text. Ghostex's prompt
+    /// queue wakes a sleeping session and waits until the agent is free; `send-message` fails on a sleeping one. The launcher
+    /// swaps the agent session id for the session's ref (`Found.open`).
     public static func draft(sessionID: String, promptPath: String) -> [String] {
-        ["send-message", sessionID, "Agent Reminders: a reminder you set is due. Read \(promptPath) and act on it."]
+        ["queue-session-chat-prompt", sessionID, "Agent Reminders: a reminder you set is due. Read \(promptPath) and act on it."]
     }
 }
 
@@ -230,22 +263,25 @@ public enum LaunchPlanner {
 
             """
         let q = shellQuote
+        let focus = settings.focus(automatic: automatic)
+        // open -g: the app opens the window without coming to the front; an app already in front still makes it key.
+        let open = focus == .keep ? "open -g" : "open"
         let line: String
         switch launcher {
-        case .terminal: line = "open -a Terminal \(q(scriptPath))"
+        case .terminal: line = "\(open) -a Terminal \(q(scriptPath))"
         // iTerm2 runs a script file it is asked to open, in a new window (or tab: its OpenFileInNewWindows setting).
-        case .iterm2: line = "open -b com.googlecode.iterm2 \(q(scriptPath))"
+        case .iterm2: line = "\(open) -b com.googlecode.iterm2 \(q(scriptPath))"
         // Ghostty's AppleScript dictionary (in 1.4): a new window in cwd running the script. argv keeps both values out of the
         // AppleScript text; Ghostty runs the command line through /bin/sh, and zsh runs the script as its shebang would.
         case .ghostty:
             line = "osascript -e 'on run argv' -e 'tell application id \"com.mitchellh.ghostty\"' -e 'set cfg to new surface configuration' "
                 + "-e 'set initial working directory of cfg to item 1 of argv' -e 'set command of cfg to item 2 of argv' "
-                + "-e 'new window with configuration cfg' -e 'activate' -e 'end tell' -e 'end run' \(q(cwd)) \(q("/bin/zsh -il " + q(scriptPath)))"
+                + "-e 'new window with configuration cfg' \(focus == .keep ? "" : "-e 'activate' ")-e 'end tell' -e 'end run' \(q(cwd)) \(q("/bin/zsh -il " + q(scriptPath)))"
         // Ghostex 11.5: `ghostex terminal` only records a session that never starts; create-session --start runs it and types
         // --input (the quoted script path, submitted). The project id comes from the launcher at run time.
         case .ghostex: line = "ghostex create-session \(q(title)) --start --project-id \"$AGENT_REMINDERS_GHOSTEX_PROJECT\" --cwd \(q(cwd)) --input \(q(q(scriptPath)))"
         // cmux opens a script file it is asked to open in a new tab, like Terminal (its CLI only answers processes inside cmux).
-        case .cmux: line = "open -b com.cmuxterm.app \(q(scriptPath))"
+        case .cmux: line = "\(open) -b com.cmuxterm.app \(q(scriptPath))"
         // The Claude Code extension's link (`/open?session=&prompt=`), after the folder's window is open. The prompt is
         // percent-encoded to unreserved characters only, so it is inert inside the script's single quotes.
         case .vscode:
@@ -265,9 +301,9 @@ public enum LaunchPlanner {
         let reuse = launcher == .ghostex && settings.reuseRunningGhostex ? session : nil
         return LaunchPlan(cwd: cwd, title: title, promptText: text, promptPath: promptPath, scriptPath: scriptPath, script: script,
                           command: command, launchLine: line, needsGhostexProject: launcher == .ghostex,
-                          focusRunning: reuse.map { GhostexSessions.focusRunning(sessionID: $0, agent: r.agent) },
-                          draftLine: reuse.map { GhostexSessions.draft(sessionID: $0, promptPath: promptPath) }, newSessionID: newSession,
-                          launcher: launcher)
+                          focusRunning: reuse.map { focus == .keep ? GhostexSessions.sessions : GhostexSessions.focusRunning(sessionID: $0, agent: r.agent) },
+                          draftLine: reuse.map { GhostexSessions.draft(sessionID: $0, promptPath: promptPath) },
+                          reuseSessionID: reuse, focus: focus, newSessionID: newSession, launcher: launcher)
     }
 
     /// VS Code: open the folder, give the window a moment, then the extension's link (verified 2026-12-11, extension 2.1.325:

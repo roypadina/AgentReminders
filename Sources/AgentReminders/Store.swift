@@ -267,6 +267,8 @@ struct LaunchFailure: Equatable {
             "closeInstruction": String(!s.closeInstruction.isEmpty),
             "reuseGhostex": String(s.reuseRunningGhostex),
             "automaticRuns": String(s.allowAutomaticRuns),
+            "autoFocus": s.autoFocus.rawValue,
+            "clickFocus": s.clickFocus.rawValue,
             "phonePush": String(s.phoneReady),
             "phoneSelfHosted": String(s.phoneReady && s.ntfyServer != LaunchSettings.defaultNtfyServer),
             "defaultSnooze": defaultSnooze.rawValue,

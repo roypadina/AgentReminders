@@ -43,6 +43,16 @@ extension Launcher {
     }
 }
 
+/// How a session opens: brought to the front, or started (or sent its reminder) without showing it.
+public enum OpenFocus: String, Codable, Sendable, CaseIterable {
+    case show, keep
+
+    public var title: String { self == .show ? "Open & Show" : "Open Without Showing" }
+
+    /// Can `launcher` open without showing? A custom command is the user's own line; VS Code waits for the user's Return.
+    public static func supported(_ launcher: Launcher) -> Bool { launcher != .custom && launcher != .vscode }
+}
+
 /// Settings › Sessions (`UserDefaults`, domain `com.padina.agentreminders`): one launcher for every reminder.
 public struct LaunchSettings: Sendable, Equatable {
     /// The `UserDefaults` keys, shared by the app's Settings and the CLI's `show --plan`.
@@ -50,13 +60,13 @@ public struct LaunchSettings: Sendable, Equatable {
         public static let launcher = "launcher", customCommand = "customCommand", reuseRunningGhostex = "reuseRunningGhostex",
                           claudeCommand = "claudeCommand", codexCommand = "codexCommand", closeInstruction = "closeInstruction",
                           allowAutomaticRuns = "allowAutomaticRuns", ntfyServer = "ntfyServer",
-                          ntfyTopic = "ntfyTopic"
+                          ntfyTopic = "ntfyTopic", autoFocus = "autoFocus", clickFocus = "clickFocus"
     }
 
     public var launcher = Launcher.terminal
     /// `.custom` only; must contain `{script}`. `{cwd}`, `{title}`, `{prompt_file}` are inserted already shell-quoted.
     public var customCommand = ""
-    /// Ghostex: a resume focuses the session when it already runs there.
+    /// Ghostex: a resume goes to the session when it is already open there, instead of starting a second copy.
     public var reuseRunningGhostex = true
     /// Replaces the leading word (a wrapper or shell function); empty = `\claude` / `\codex`.
     public var claudeCommand = ""
@@ -66,6 +76,9 @@ public struct LaunchSettings: Sendable, Equatable {
     /// Settings › Agents › Allow automatic runs: the user's switch, off by default. The CLI only reads it (to warn); nothing
     /// in `agent-reminders` writes it.
     public var allowAutomaticRuns = false
+    /// Settings › Sessions › Showing the session: runs that start by themselves, and the user's click.
+    public var autoFocus = OpenFocus.keep
+    public var clickFocus = OpenFocus.show
     /// Settings › Phone: the ntfy server and topic (the token and the fallback URL are in the keychain). The CLI only reads
     /// whether a topic is set, never prints it.
     public var ntfyServer = defaultNtfyServer
@@ -80,6 +93,10 @@ public struct LaunchSettings: Sendable, Equatable {
     /// This reminder goes to the phone: only when it is set to send (`Reminder.push` true), once the phone is set up. A
     /// stored `pushToPhone` (the removed Settings › Phone switch) is ignored.
     public func pushes(_ r: Reminder) -> Bool { phoneReady && r.push == true }
+
+    public func focus(automatic: Bool) -> OpenFocus {
+        OpenFocus.supported(launcher) ? (automatic ? autoFocus : clickFocus) : .show
+    }
 
     public init(launcher: Launcher = .terminal, customCommand: String = "", reuseRunningGhostex: Bool = true,
                 claudeCommand: String = "", codexCommand: String = "", closeInstruction: String = "") {
@@ -101,6 +118,8 @@ public struct LaunchSettings: Sendable, Equatable {
         codexCommand = read(Key.codexCommand) as? String ?? ""
         closeInstruction = read(Key.closeInstruction) as? String ?? ""
         allowAutomaticRuns = read(Key.allowAutomaticRuns) as? Bool ?? false
+        autoFocus = (read(Key.autoFocus) as? String).flatMap(OpenFocus.init(rawValue:)) ?? .keep
+        clickFocus = (read(Key.clickFocus) as? String).flatMap(OpenFocus.init(rawValue:)) ?? .show
         ntfyServer = (read(Key.ntfyServer) as? String).flatMap { $0.isEmpty ? nil : $0 } ?? Self.defaultNtfyServer
         ntfyTopic = read(Key.ntfyTopic) as? String ?? ""
     }

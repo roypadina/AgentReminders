@@ -185,7 +185,7 @@ final class LaunchPlannerTests: XCTestCase {
         let r = make(.resume)
         let p = try plan(r, LaunchSettings(launcher: .ghostex))
         XCTAssertEqual(p.focusRunning, ["focus", "--agent-session-id", sessionA, "--agent", "claude", "--if-running", "--json"])
-        XCTAssertEqual(p.draftLine, ["send-message", sessionA, "Agent Reminders: a reminder you set is due. Read /tmp/cb runs/RUN.prompt.md and act on it."])
+        XCTAssertEqual(p.draftLine, ["queue-session-chat-prompt", sessionA, "Agent Reminders: a reminder you set is due. Read /tmp/cb runs/RUN.prompt.md and act on it."])
         XCTAssertNil(try plan(r, LaunchSettings(launcher: .ghostex, reuseRunningGhostex: false)).focusRunning)
         XCTAssertNil(try plan(r).focusRunning, "only Ghostex can find a running session")
         XCTAssertNil(try plan(make(.new), LaunchSettings(launcher: .ghostex)).focusRunning, "a new session has nothing to focus")
@@ -201,6 +201,25 @@ final class LaunchPlannerTests: XCTestCase {
         XCTAssertEqual(GhostexProjects.pick(projects, cwd: home.app + "/sub"), "c")
         XCTAssertEqual(GhostexProjects.pick(projects, cwd: home.other), "b")
         XCTAssertEqual(GhostexProjects.pick(projects, cwd: "/elsewhere"), "a")
+    }
+
+    /// Open Without Showing: `open -g`, no `activate`, a look instead of a focus. A custom command and VS Code always show.
+    func testOpenWithoutShowing() throws {
+        func plan(_ launcher: Launcher, automatic: Bool = true) throws -> LaunchPlan {
+            try LaunchPlanner.plan(make(.resume), settings: LaunchSettings(launcher: launcher, customCommand: "open {script}"), runID: "RUN",
+                                   runsDir: runs, home: home.path, newSessionID: newID, now: t0, automatic: automatic)
+        }
+        XCTAssertEqual(try plan(.terminal).launchLine, "open -g -a Terminal '/tmp/cb runs/RUN.command'")
+        XCTAssertEqual(try plan(.iterm2).launchLine, "open -g -b com.googlecode.iterm2 '/tmp/cb runs/RUN.command'")
+        XCTAssertEqual(try plan(.cmux).launchLine, "open -g -b com.cmuxterm.app '/tmp/cb runs/RUN.command'")
+        XCTAssertFalse(try plan(.ghostty).launchLine.contains("activate"))
+        XCTAssertTrue(try plan(.ghostty, automatic: false).launchLine.contains("-e 'new window with configuration cfg' -e 'activate' -e 'end tell'"))
+        XCTAssertEqual(try plan(.ghostex).focusRunning, ["sessions", "--json"])
+        for launcher in [Launcher.custom, .vscode] { XCTAssertEqual(try plan(launcher).focus, .show, launcher.rawValue) }
+        for launcher in Launcher.allCases { XCTAssertEqual(try plan(launcher, automatic: false).focus, .show, launcher.rawValue) }
+        XCTAssertEqual(LaunchSettings { ["autoFocus": "show", "clickFocus": "keep"][$0] }.focus(automatic: true), .show)
+        XCTAssertEqual(LaunchSettings { ["autoFocus": "show", "clickFocus": "keep"][$0] }.focus(automatic: false), .keep)
+        XCTAssertEqual(LaunchSettings { _ in "odd" }.focus(automatic: true), .keep, "unknown values: defaults")
     }
 
     func testPromptText() throws {

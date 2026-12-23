@@ -239,11 +239,13 @@ struct PhoneTab: View {
 
 /// Where a reminder's session opens (§6.1). The keys are `LaunchSettings.Key`, which the CLI's `show --plan` reads too.
 struct SessionsTab: View {
-    static let height: CGFloat = 470
+    static let height: CGFloat = 640
     /// Which launchers can be picked; renders pass a fixed answer.
     var installed: (Launcher) -> Bool = { $0.isInstalled }
     @AppStorage(LaunchSettings.Key.launcher) private var launcher = Launcher.terminal
     @AppStorage(LaunchSettings.Key.reuseRunningGhostex) private var reuseGhostex = true
+    @AppStorage(LaunchSettings.Key.clickFocus) private var clickFocus = OpenFocus.show
+    @AppStorage(LaunchSettings.Key.autoFocus) private var autoFocus = OpenFocus.keep
     @AppStorage(LaunchSettings.Key.customCommand) private var customCommand = ""
     @AppStorage(LaunchSettings.Key.claudeCommand) private var claudeCommand = ""
     @AppStorage(LaunchSettings.Key.codexCommand) private var codexCommand = ""
@@ -256,7 +258,7 @@ struct SessionsTab: View {
                     ForEach(Launcher.allCases.filter { installed($0) || $0 == launcher }, id: \.self) { Text($0.title).tag($0) }
                 }
                 if launcher == .ghostex {
-                    Toggle("Focus the session when it is already running", isOn: $reuseGhostex)
+                    Toggle("Reuse the session when it is already running", isOn: $reuseGhostex)
                 }
                 if launcher == .custom {
                     TextField(text: $customCommand, prompt: Text("wezterm start -- {script}")) { Text("Custom command").font(.body) }
@@ -275,6 +277,20 @@ struct SessionsTab: View {
                 }
             }
             Section {
+                if OpenFocus.supported(launcher) {
+                    Picker("When you click", selection: $clickFocus) {
+                        ForEach(OpenFocus.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    Picker("Automatic runs", selection: $autoFocus) {
+                        ForEach(OpenFocus.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                }
+            } header: {
+                Text("Showing the session")
+            } footer: {
+                Text(showingFooter).formFooter()
+            }
+            Section {
                 TextField(text: $claudeCommand, prompt: Text("claude")) { Text("Claude command").font(.body) }.font(.body.monospaced())
                 TextField(text: $codexCommand, prompt: Text("codex")) { Text("Codex command").font(.body) }.font(.body.monospaced())
             } footer: {
@@ -288,6 +304,15 @@ struct SessionsTab: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    private var showingFooter: String {
+        switch launcher {
+        case .custom: "A custom command opens as its line says."
+        case .vscode: "VS Code always comes to the front: the session waits for you to press Return."
+        case .ghostex: "Open Without Showing starts the session, or sends the reminder to the one already running, and leaves you where you are."
+        default: "Open Without Showing opens the window without bringing \(launcher.title) to the front. If \(launcher.title) is already in front, the new window still takes the keyboard."
+        }
     }
 }
 

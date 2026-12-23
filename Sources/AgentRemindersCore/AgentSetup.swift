@@ -75,7 +75,7 @@ agent-reminders add --title "Back up the notes folder" --at 03:00 --run "rsync -
 
 - `--run-file <path|->` reads the command from a file or stdin instead of `--run`.
 - `--auto`: when it is due, Agent Reminders resumes the session, starts it or runs the command by itself, and shows the user
-  that it ran. Without the user's switch it shows a panel instead. Automatic runs go one at a time; when many were
+  that it ran. The session stays in the background unless the user chose otherwise in Settings > Sessions. Without the user's switch it shows a panel instead. Automatic runs go one at a time; when many were
   missed at once, at most 5 start and the rest show a panel.
 - A reminder missed while the Mac slept or Agent Reminders was closed fires as soon as the app can. `--if-late <duration> <then>`
   (repeatable) changes what happens then: when it is handled at least that late, the rule with the largest duration

@@ -6,7 +6,16 @@ All notable changes to Agent Reminders are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Open without showing:** Settings › Sessions › Showing the session sets whether a session comes to the front (Open & Show) or opens without bringing its app forward (Open Without Showing), one choice for your clicks and one for automatic runs. It applies to Terminal, iTerm2, Ghostty, Ghostex and cmux; a custom command opens as its line says, and VS Code always shows. `agent-reminders show <id> --plan` says which applies.
+
+### Changed
+- Automatic runs no longer bring their session or its app to the front. A session already open in Ghostex still gets the reminder, where it is. Settings › Sessions › Automatic runs brings back the old way; a click still shows the session.
+- Settings › Sessions: "Focus the session when it is already running" is now "Reuse the session when it is already running".
+
 ### Fixed
+- Ghostex: a session that was asleep gets the reminder. It could wake up without it while the reminder was marked done; a reminder that could not be sent now stays due and says why.
+- Ghostex: when it does not answer whether a session is already open, Agent Reminders says so instead of starting a second copy.
 - If Agent Reminders quits or your Mac shuts down while the Ko-fi card is open, the card waits two weeks before it can come back. It could return the next time you acted on a reminder.
 
 ## [0.4.0] - 2026-12-22

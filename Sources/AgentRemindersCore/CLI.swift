@@ -340,12 +340,14 @@ public enum CLI {
             if asJSON {
                 return try json(PlanOutput(launcher: settings.launcher.rawValue, cwd: p.cwd, command: p.command, launch_line: p.launchLine,
                                            script: p.script, prompt: p.promptText, prompt_path: p.promptPath,
-                                           new_session_id: p.newSessionID, focus_if_running: p.focusRunning != nil, automatic: automatic,
+                                           new_session_id: p.newSessionID, focus_if_running: p.focusRunning != nil && p.focus == .show,
+                                           reuse_if_running: p.focusRunning != nil, focus: p.focus.rawValue, automatic: automatic,
                                            automatic_runs_allowed: settings.allowAutomaticRuns, late_rule: rule.map(LateRuleOutput.init)))
             }
             return """
                 Launch plan for \(r.id) (nothing was started):
-                  opens in: \(settings.launcher.title)\(p.focusRunning != nil ? " (focuses the session when it already runs there)" : "")
+                  opens in: \(settings.launcher.title)\(p.focusRunning == nil ? "" : p.focus == .show ? " (focuses the session when it already runs there)" : " (sends it to the session when it already runs there)")
+                  shows:    \(p.focus.title)
                   folder:   \(p.cwd)
                   command:  \(p.command)
                   launch:   \(p.launchLine)
@@ -760,7 +762,8 @@ id: r.id, title: r.title, state: r.state(now: now).rawValue, due_at: r.dueAt, sn
     struct PlanOutput: Encodable {
         var launcher, cwd, command, launch_line, script, prompt, prompt_path: String
         var new_session_id: String?
-        var focus_if_running: Bool
+        var focus_if_running, reuse_if_running: Bool
+        var focus: String
         var automatic, automatic_runs_allowed: Bool
         var late_rule: LateRuleOutput?
     }

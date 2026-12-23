@@ -67,6 +67,8 @@ brew install --cask roypadina/tap/agent-reminders
   folder and a prompt.
 - **Opens sessions where you work:** Terminal, iTerm2, Ghostty, Ghostex, cmux, VS Code (Claude, through the Claude Code
   extension) or a command of your own (WezTerm, kitty, …). In Ghostex, Resume focuses a session that is still open and sends it the reminder.
+- **Automatic runs stay out of your way.** A session that starts by itself opens without coming to the front; one you click
+  does. Change either in Settings → Sessions (Open & Show or Open Without Showing).
 - **A short tour** (Agent Reminders Guide in the menu) and What's New after updates.
 
 ## Install
@@ -211,6 +213,8 @@ are its own) and no Full Disk Access. Open at Login is optional and only through
   their panel, with a line saying why.
 - **Only Ghostex can find a session that is still open.** With Terminal, iTerm2, Ghostty, cmux or a custom command,
   Resume opens the session in a new window even if it is open elsewhere; close the old one.
+- **Open Without Showing** can't move a custom command to the background (it opens as its line says), and VS Code always comes
+  forward. If Terminal, iTerm2, Ghostty or cmux is already the front app, its new window still takes the keyboard.
 - **VS Code opens Claude only, and waits for you.** It needs the Claude Code extension; the session opens with the
   prompt filled in, and you press Return to send it. So a session reminder set to run automatically shows its pop-up
   instead. Codex reminders need a terminal launcher. VS Code reads sessions from its own Claude Code config folder, not
@@ -258,7 +262,7 @@ any reminder, your ntfy server or topic, or anything that identifies you. It hol
 - how long ago Agent Reminders was installed, in ranges (0, 1, 2–7, 8–30, 31–90, 91+ days);
 - which of my other apps are installed on this Mac: only their names, checked against a fixed list of my apps (for example MeetAlert or PullPing);
 - which settings are on: booleans, choices and count ranges (0, 1–2, 3–5, 6–10, 11+), such as the launcher you picked, whether
-  automatic runs, phone push and Open at Login are on, whether a custom command is set (never the command), the default
+  automatic runs, phone push and Open at Login are on, whether sessions open shown or not, whether a custom command is set (never the command), the default
   snooze, the pop-up style per case, which pop-up kinds are on for all agents (due, ran, marks) and how many per-agent overrides, the main window's filter and grouping, and how many reminders are scheduled ([the full list](Sources/AgentReminders/Store.swift),
   `usageSettings()`);
 - how Agent Reminders was installed (Homebrew, downloaded into Applications, or elsewhere; found from Homebrew's folder names and links, no file is read) and Sparkle's update settings (automatic install on/off, whether you skipped a version);
