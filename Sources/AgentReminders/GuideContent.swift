@@ -56,9 +56,9 @@ enum GuideApp {
                   title: "Teach your agents",
                   text: "Settings › Agents installs a small skill so Claude Code and Codex know the agent-reminders command. Nothing runs by itself unless you allow it.",
                   picture: "Settings, Agents: the command on the PATH, the Claude Code skill installed, the Codex note not yet.", art: .agents),
-        GuidePage(tour: "automatic-runs", introduced: "0.1.0", updated: "0.4.0", changed: "A session it starts now shows Automation ran until the agent answers",
+        GuidePage(tour: "automatic-runs", introduced: "0.1.0", updated: "0.5.0", changed: "Sessions it starts no longer come to the front",
                   title: "Let reminders run on their own",
-                  text: "With Settings › Agents › Allow automatic runs on, a reminder set to run automatically resumes, starts or runs its command by itself. A session it starts shows Automation ran until the agent answers. Late rules handle missed ones.",
+                  text: "With Settings › Agents › Allow automatic runs on, a reminder set to run automatically starts without coming to the front (Settings › Sessions changes that). Automation ran shows until the agent answers. Late rules handle missed ones.",
                   picture: "A Capsule saying a backup ran automatically, and a late reminder whose rule turned it into a plain reminder.", art: .automatic),
         GuidePage(tour: "phone", introduced: "0.1.0",
                   title: "Get reminders on your phone",
@@ -80,9 +80,9 @@ enum GuideApp {
                   title: "Choose which pop-ups show",
                   text: "Settings › Pop-ups › Show turns the full pop-up when a reminder comes due, the one after an automatic run, and the small agent pop-up on or off. Set Claude or Codex apart from all agents.",
                   picture: "Settings, Pop-ups, Show: three switches for all agents and Same, On or Off for Claude and Codex.", art: .popupShow),
-        GuidePage(news: "fixes", introduced: "0.3.1", updated: "0.4.0", changed: "Lists the fixes in this update",
+        GuidePage(news: "fixes", introduced: "0.3.1", updated: "0.5.0", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
-                  text: "While the Ko-fi card shows, you can also answer it from the menu: right-click the menu-bar icon. VoiceOver already pointed there; now the answers are in place.",
+                  text: "A reminder Ghostex could not send to its open session stays due and says why, and a sleeping session wakes up to get it. If Ghostex does not answer, no second copy starts. A Ko-fi card cut off by a quit or shutdown waits two weeks.",
                   picture: "The Agent Reminders panel with due reminders and the upcoming ones.", art: .menuBar)
     ]
 }
