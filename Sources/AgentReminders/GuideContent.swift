@@ -82,7 +82,7 @@ enum GuideApp {
                   picture: "Settings, Pop-ups, Show: three switches for all agents and Same, On or Off for Claude and Codex.", art: .popupShow),
         GuidePage(news: "fixes", introduced: "0.3.1", updated: "0.5.0", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
-                  text: "A reminder Ghostex could not send to its open session stays due and says why, and a sleeping session wakes up to get it. If Ghostex does not answer, no second copy starts. A Ko-fi card cut off by a quit or shutdown waits two weeks.",
+                  text: "A reminder Ghostex could not send to its open session stays due and says why, and a sleeping session wakes up to get it. If Ghostex does not answer, no second copy starts.",
                   picture: "The Agent Reminders panel with due reminders and the upcoming ones.", art: .menuBar)
     ]
 }

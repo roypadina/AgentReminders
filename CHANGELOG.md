@@ -18,7 +18,6 @@ All notable changes to Agent Reminders are documented here. The format follows
 ### Fixed
 - Ghostex: a reminder that could not be sent to its open session was marked done anyway. It now stays due and says why, and a session that is asleep wakes up to get it.
 - Ghostex: when it does not answer whether a session is already open, Agent Reminders says so instead of starting a second copy.
-- If Agent Reminders quits or your Mac shuts down while the Ko-fi card is open, the card waits two weeks before it can come back. It could return the next time you acted on a reminder.
 
 ## [0.4.0] - 2026-12-22
 
