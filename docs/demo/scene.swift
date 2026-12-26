@@ -212,7 +212,7 @@ private struct ResumedTerminal: View {
     // run loop settle, render again until two settled passes agree, so every run of render.sh gives the same bytes.
     func popup(_ notice: PDNotice, open: Bool) -> CGImage {
         func once() -> CGImage {
-            renderView(PDNoticeView(notice, style: .capsule, forceExpanded: open, onDismiss: {}).fixedSize(horizontal: false, vertical: true).environment(\.pdTheme, Look.theme))!
+            renderView(PDNoticeView(notice, style: .capsule, compact: true, forceExpanded: open, onDismiss: {}).fixedSize(horizontal: false, vertical: true).environment(\.pdTheme, Look.theme))!
         }
         func bytes(_ i: CGImage) -> Data {
             let c = context(i.width, i.height)
@@ -233,7 +233,7 @@ private struct ResumedTerminal: View {
     var starting = content
     (starting.primary!.title, starting.primary!.short, starting.primary!.disabled) = ("Starting…", "Starting…", true)
     let closed = popup(content, open: false), opened = popup(content, open: true), launching = popup(starting, open: true)
-    let inset = PDNoticeStyle.capsule.inset, capsuleClosed = PDNoticeStyle.capsule.collapsedHeight!
+    let inset = PDNoticeStyle.capsule.inset, capsuleClosed = PDNoticeStyle.compactCapsuleHeight
     precondition(abs(CGFloat(closed.width) / Demo.scale - PDNoticeStyle.capsule.windowSize.width) < 1, "Capsule frame is its width plus the inset")
     // PopupLayout.frame: top right, 12 pt under the menu bar; the panel includes the transparent inset (its own shadow).
     let popOrigin = CGPoint(x: W - PopupLayout.margin - PDNoticeStyle.width - inset, y: Demo.barHeight + PopupLayout.margin)

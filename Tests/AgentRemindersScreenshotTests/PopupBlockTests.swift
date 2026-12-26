@@ -14,7 +14,7 @@ final class PopupBlockTests: XCTestCase {
     }
 
     private func block(_ store: Store, _ items: [AlertItem], close: @escaping (AlertItem) -> Void = { _ in }) -> PDNotice {
-        AlertBlock(store: store, items: items, note: ("Reminders File Problem", "Made up."), block: PDNoticeBlock(), state: PopupState(.hairline), close: close).notice
+        AlertBlock(store: store, items: items, note: ("Reminders File Problem", "Made up."), block: PDNoticeBlock(compact: true), state: PopupState(.hairline), close: close).notice
     }
 
     private func titles(_ n: PDNotice) -> [String] { ([n.primary].compactMap { $0 } + n.actions).map(\.title) }
@@ -28,9 +28,9 @@ final class PopupBlockTests: XCTestCase {
         XCTAssertEqual(resume.primary?.prominent, true)
         XCTAssertEqual(resume.actions[1].menu?.count, Remind.Option.snooze.count + 2, "every time, a divider and Custom…")
         XCTAssertEqual(resume.headline, "Check the deploy soak on staging", "alone, the title is the biggest line")
-        XCTAssertEqual([resume.place, resume.subtitle, resume.who], ["Resume Claude session 0f3c… · ~/Code/app", "deploy-soak", "now"])
+        XCTAssertEqual([resume.place, resume.subtitle, resume.who], ["Resume Claude 0f3c… · deploy-soak · app", nil, "now"])
         let capsule = AlertContent(store: store, item: .reminder("1a2b3c4d"), note: nil, state: PopupState(.capsule), onClose: {}).notice()
-        XCTAssertEqual([capsule.title, capsule.subtitle], ["Resume Claude session 0f3c… · ~/Code/app", "now · deploy-soak"], "closed, a Capsule says what a click runs")
+        XCTAssertEqual([capsule.title, capsule.subtitle], ["Resume Claude session 0f3c… · ~/Code/app", "now · deploy-soak"], "an open Capsule says what a click runs, when and for which session")
         XCTAssertEqual(resume.close?.title, "Dismiss Reminder", "✕ says that it will not happen")
         let remind = notice(store, .reminder("3c4d5e6f"))
         XCTAssertEqual(titles(remind), ["Done", "Snooze", "Snooze Options", "Details"])

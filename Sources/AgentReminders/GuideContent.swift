@@ -139,7 +139,7 @@ struct GuidePicture: View {
                 GridRow {
                     Self.ladderLabel("Several due", "One card")
                     AlertBlock(store: Fixtures.groupStore(count: 2), items: [.reminder("9a000001"), .reminder("9a000002")], note: nil,
-                               block: PDNoticeBlock(), state: PopupState(.hairline)) { _ in }
+                               block: PDNoticeBlock(compact: true), state: PopupState(.hairline)) { _ in }
                         .padding([.horizontal, .bottom], -PDNoticeStyle.group.inset)
                         .environment(\.pdTheme, Look.theme)
                         .allowsHitTesting(false)

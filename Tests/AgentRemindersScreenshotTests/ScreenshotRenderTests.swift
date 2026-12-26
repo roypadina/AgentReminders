@@ -31,7 +31,7 @@ final class ScreenshotRenderTests: XCTestCase {
             let open = popup(store, .reminder("1a2b3c4d"), open: true)
             try save("alert-resume-open", open.view, NSSize(width: open.size.width, height: 200))
             let group = AlertBlock(store: Fixtures.groupStore(count: 3), items: (1...3).map { .reminder("9a00000\($0)") }, note: nil,
-                                   block: PDNoticeBlock(), state: PopupState(.hairline)) { _ in }
+                                   block: PDNoticeBlock(compact: true), state: PopupState(.hairline)) { _ in }
             try save("alert-group", group.padding(.top, 20), NSSize(width: Self.popupWidth, height: 360))
             try save("status-panel", StatusPanelView(store: store), NSSize(width: StatusPanelView.width, height: 684))
             try save("status-panel-open", StatusPanelView(store: store, startExpanded: "4d5e6f70"), NSSize(width: StatusPanelView.width, height: 684))
@@ -232,7 +232,7 @@ final class ScreenshotRenderTests: XCTestCase {
             var cells: [(String, String, AnyView, NSSize)] = []
             for (mode, caption) in [("collapsed", "Click to expand, all closed"), ("one-open", "Click to expand, row 2 clicked open"),
                                     ("always", "Always expanded")] {
-                let block = PDNoticeBlock()
+                let block = PDNoticeBlock(compact: true)
                 block.room = frame.height - PDNoticeStyle.group.inset
                 block.always = mode == "always"
                 if mode == "one-open" { block.expanded = items[1].key }
@@ -244,7 +244,7 @@ final class ScreenshotRenderTests: XCTestCase {
         // Mixed: a failed automatic run, a launch failure, a ran-automatically notice and a file note (all but the notice urgent).
         let automation = Fixtures.automationStore()
         let mixedItems: [AlertItem] = [.reminder("c0de0002"), .reminder("1a2b3c4d"), .ran("c0de0005"), .note]
-        let mixedBlock = PDNoticeBlock()
+        let mixedBlock = PDNoticeBlock(compact: true)
         mixedBlock.room = frame.height - PDNoticeStyle.group.inset
         let mixed = AlertBlock(store: automation, items: mixedItems, note: ("Reminders File Problem", "Agent Reminders could not read reminders.json: the file is from a newer version. It was left alone; nothing was saved."),
                                block: mixedBlock, state: PopupState(.hairline)) { _ in }
@@ -252,7 +252,7 @@ final class ScreenshotRenderTests: XCTestCase {
             AnyView(desk(mixed, frame)), screen)])
         let longGroup = Fixtures.groupStore(count: 3)
         longGroup.change(nil) { $0[0].title = "Quarterly planning sync with the whole customer integrations team" }
-        let longBlock = PDNoticeBlock()
+        let longBlock = PDNoticeBlock(compact: true)
         longBlock.room = frame.height - PDNoticeStyle.group.inset
         let longView = AlertBlock(store: longGroup, items: longGroup.due.map { .reminder($0.id) }, note: nil, block: longBlock, state: PopupState(.hairline)) { _ in }
         try row("Long title in a row", [("block-long", "A long title truncates in its row",
@@ -295,7 +295,7 @@ final class ScreenshotRenderTests: XCTestCase {
         let dir = base.hasSuffix("dismiss-controls") ? URL(fileURLWithPath: base) : URL(fileURLWithPath: base).appendingPathComponent("dismiss-controls")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let store = Fixtures.groupStore(count: 2)
-        let block = PDNoticeBlock()
+        let block = PDNoticeBlock(compact: true)
         let view = AlertBlock(store: store, items: store.due.map { .ran($0.id) }, note: nil, block: block, state: PopupState(.hairline)) { _ in }
         let size = NSSize(width: Self.popupWidth, height: 270)
         var figures: [String] = []
@@ -342,7 +342,7 @@ final class ScreenshotRenderTests: XCTestCase {
         let capsule = popup(store, .reminder("1a2b3c4d"), open: true)
         try save("popup-capsule-open", "One due: the Capsule's meta line", capsule.view, capsule.size)
         let group = Fixtures.groupStore(count: 3)
-        let block = PDNoticeBlock(always: true)
+        let block = PDNoticeBlock(always: true, compact: true)
         try save("popup-block-rows", "Group block, Always expanded: each row's meta line",
                  AlertBlock(store: group, items: group.due.map { .reminder($0.id) }, note: nil, block: block, state: PopupState(.hairline)) { _ in }.padding(.top, 20),
                  NSSize(width: Self.popupWidth, height: 620))

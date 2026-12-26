@@ -102,7 +102,7 @@ final class AlertPanels {
     private(set) var marks: [(id: String, mark: Reminder.AgentMark, at: Date)] = []
     private var preview: PopupCase?
     private weak var store: Store?
-    let block = PDNoticeBlock()
+    let block = PDNoticeBlock(compact: true)
     /// The tooltips and the Snooze menu of the pop-up on screen.
     private let floats = PDFloatPanels(theme: Look.theme)
     /// Reminder id → the `fireAt` its sound played for: once per reminder per fire.
@@ -540,15 +540,15 @@ struct AlertContent: View {
                 .padding(.horizontal, PDNoticeStyle.hairline.inset)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
         } else {
-            PDNoticeView(notice, style: state.style.notice, pinned: state.pinned, onDismiss: { notice.close?.run?() },
+            PDNoticeView(notice, style: state.style.notice, compact: true, pinned: state.pinned, onDismiss: { notice.close?.run?() },
                          onPin: { state.pinned.toggle() }, onHover: { state.onCard = $0 })
         }
     }
 
-    /// `row`: in the group block, where the title is a row's. Alone, the title is the pop-up's biggest line; a Capsule shows what a click runs under it
-    /// while it is closed too, and the time and session once it is open.
+    /// `row`: in the group block, where the title is a row's. Alone, the title is the pop-up's biggest line. An open Capsule has a line for what a
+    /// click runs and one for the time and session; the others say it in one.
     func notice(row: Bool = false) -> PDNotice {
-        var n = content(row: row)
+        var n = content(oneLine: row || state.style == .hairline)
         if case .mark = item { return n }
         if !row {
             (n.headline, n.title) = (n.title, nil)
@@ -566,10 +566,10 @@ struct AlertContent: View {
         return words.isEmpty ? nil : words.joined(separator: " · ")
     }
 
-    private func content(row: Bool) -> PDNotice {
+    private func content(oneLine: Bool) -> PDNotice {
         switch item {
         case .reminder(let id):
-            return store.reminder(id).map { reminderNotice($0, row: row) } ?? PDNotice("", role: .turn, symbol: "bell")
+            return store.reminder(id).map { reminderNotice($0, oneLine: oneLine) } ?? PDNotice("", role: .turn, symbol: "bell")
         case .note:
             var n = PDNotice("File problem", role: .fix, symbol: "exclamationmark.triangle")
             (n.title, n.place, n.quote, n.quoteLines) = (note?.title ?? "", "reminders.json", note?.text, 5)
@@ -580,8 +580,8 @@ struct AlertContent: View {
             let look = Self.state(.ranAutomatically, snoozed: false)
             var n = PDNotice(r.agentPhase == nil ? look.word : "Automation ran", role: look.role, symbol: look.symbol)
             n.kind = PDKind("", icon: PDIcon(r.actionSymbol))
-            (n.title, n.place, n.who) = (r.title, row ? r.effective.summary : r.effective.runs, r.launchedAt.map { Remind.label($0, now: store.now) })
-            n.subtitle = Self.line(r.agentPhase == .ran ? "Waiting for the agent" : nil, row ? nil : r.sessionName)
+            (n.title, n.place, n.who) = (r.title, oneLine ? r.effective.summary : r.effective.runs, r.launchedAt.map { Remind.label($0, now: store.now) })
+            n.subtitle = Self.line(r.agentPhase == .ran ? "Waiting for the agent" : nil, oneLine ? nil : r.sessionName)
             if let log = store.outputLog(r) {
                 n.primary = PDNoticeAction("Show Output", symbol: "doc.text", prominent: true, tip: "Open the command's output", short: "Output") { NSWorkspace.shared.open(log) }
             }
@@ -628,7 +628,7 @@ struct AlertContent: View {
         }
     }
 
-    private func reminderNotice(_ r: Reminder, row: Bool) -> PDNotice {
+    private func reminderNotice(_ r: Reminder, oneLine: Bool) -> PDNotice {
         let failure = store.failures[r.id]
         let busy = store.launching.contains(r.id)
         let blocked = store.fileProblem != nil
@@ -642,8 +642,8 @@ struct AlertContent: View {
         }
         var n = PDNotice(look.word, role: look.role, symbol: look.symbol)
         n.kind = PDKind("", icon: PDIcon(run.actionSymbol))
-        (n.title, n.place, n.who) = (r.title, row ? run.summary : run.runs, r.dueLine(now: store.now))
-        if !row { n.subtitle = Self.line(r.sessionName, run.action == .remind && r.sessionName != nil ? (r.originFolder as NSString).lastPathComponent : nil) }
+        (n.title, n.place, n.who) = (r.title, oneLine ? run.summary : run.runs, r.dueLine(now: store.now))
+        if !oneLine { n.subtitle = Self.line(r.sessionName, run.action == .remind && r.sessionName != nil ? (r.originFolder as NSString).lastPathComponent : nil) }
         let quote = [failure?.message ?? late, run.action == .remind && !run.notes.isEmpty ? run.notes : nil].compactMap { $0 }
         n.quote = quote.isEmpty ? nil : quote.joined(separator: "\n")
 
