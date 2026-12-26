@@ -10,6 +10,8 @@ import SwiftUI
 @MainActor
 enum GuideApp {
     static let name = "Agent Reminders"
+    /// The shared look with the app's accent: the guide window's colours.
+    static let theme = Look.theme
     /// The app's site page, else its GitHub releases.
     static let releaseNotes = URL(string: "https://apps.roypadina.synology.me/apps/agent-reminders/")!
     /// Marketing version (CFBundleShortVersionString).

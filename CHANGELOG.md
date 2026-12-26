@@ -10,6 +10,9 @@ All notable changes to Agent Reminders are documented here. The format follows
 - Settings is a window with a sidebar of pages in the same look as the rest of the app, and the reminder sheet and the first-run window use the same parts. Every setting is where it was. The app is now built with the current macOS SDK, so switches, buttons, menus and the main window's toolbar look like today's macOS ones.
 - A new look for the whole app: the menu-bar panel, the pop-ups, the window, the reminder sheet, About and the first-run window. The panel starts with one sentence, such as "4 of 7 need you", each due reminder is a card with its action and Done on it, and a click on a card opens its other actions. A reminder closed in the panel can be brought back with Undo. A Capsule stays open with its pin. Every setting, menu and shortcut is where it was.
 
+### Fixed
+- The Guide and What's New windows use the app's own colours again, and the example text in the feedback form's title field is light again.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added
