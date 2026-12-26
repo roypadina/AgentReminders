@@ -29,9 +29,9 @@ and when it is due one click reopens the same Claude Code or Codex session with 
 brew install --cask roypadina/tap/agent-reminders
 ```
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/alert-resume-dark.png"><img src="docs/screenshots/alert-resume.png" alt="An Agent Reminders pop-up, the Capsule open: Reminder due, Check the deploy soak on staging, Resume Claude session in ~/Code/app from the session deploy-soak, with Resume Session, Snooze, Done and Details buttons" width="520"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/alert-resume-dark.png"><img src="docs/screenshots/alert-resume.png" alt="An Agent Reminders pop-up, the Capsule open: Reminder due, Check the deploy soak on staging, Resume Claude session in ~/Code/app from the session deploy-soak, with Resume, Snooze, Done and Details buttons" width="420"></picture>
 &nbsp;
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/status-panel-dark.png"><img src="docs/screenshots/status-panel.png" alt="The Agent Reminders status panel: due reminders with Done, Start, Try Again and Resume buttons, then upcoming reminders" width="300"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/status-panel-dark.png"><img src="docs/screenshots/status-panel.png" alt="The Agent Reminders status panel: 4 of 7 need you, 1 failed and 3 due; a card for each with Done, Start, Try Again or Resume, then upcoming reminders" width="300"></picture>
 
 <img src="docs/screenshots/main-window.png" alt="The Agent Reminders main window: a sidebar with Due, Upcoming, Snoozed, Done, Dismissed, Expired and All, and every reminder grouped by session" width="720">
 
@@ -59,7 +59,7 @@ brew install --cask roypadina/tap/agent-reminders
 - **Snooze, done, dismiss, for you and the agent.** The panel, the menu, the main window and the CLI do the same
   things.
 - **Quiet first, louder when it comes back.** A reminder that comes due is a one-line Capsule that opens when you point
-  at it or click it; one back from a snooze, or still due after 10 minutes, is a full card. Several at once share one card, a row
+  at it; one back from a snooze, or still due after 10 minutes, is a full card. Several at once share one card, a row
   each. Pick the style for each in Settings.
 - **On your phone too, if you want.** Reminders set to Send to phone go to the ntfy app (Settings → Phone): your own
   server with a token, or a topic on the public ntfy.sh. The phone gets the title and the kind of action, never the prompt.
@@ -118,13 +118,13 @@ Swift Package, no Xcode project. `swift test` runs the tests. Without Homebrew, 
 ### When it is due
 
 The menu-bar icon shows a dot and a count, and a pop-up appears in the corner of the screen: a one-line Capsule
-with **Resume Session** that opens when you point at it or click its title or chevron, or a full card when the reminder is back
+with **Resume** that opens when you point at it (its pin keeps it open), or a full card when the reminder is back
 from a snooze or still due after 10 minutes (**Settings → Pop-ups** picks the style for each). Two or more due: one
 card, "N reminders due", a row each (the 5 oldest, then "+N more"); a click opens a row in place, or set **Reminders in
-a group** to **Always expanded**. The header has **Dismiss All** (it dismisses every reminder, also those under "+N more", and closes any note) and each row has its own ✕ that dismisses that reminder without opening it. Pointing at the shared card never opens or moves anything. **Resume Session** or
+a group** to **Always expanded**. The header has **Dismiss All** (it dismisses every reminder, also those under "+N more", and closes any note) and each row has its own ✕ that dismisses that reminder without opening it. A row that came back or failed starts open. Pointing at the shared card never opens or moves anything. **Resume Session** or
 **Start Session** opens the terminal you picked in **Settings → Sessions**. **Snooze** takes your default time with a
-click; its menu has the others. **Done** means it happened, **Dismiss** means it will not. Click the icon for the
-panel of what is due and what comes next; right-click it for the menu. **Open Agent Reminders** lists every reminder,
+click; the menu beside it has the others. **Done** means it happened, **Dismiss** means it will not. Click the icon for the
+panel of what is due and what comes next: a click on a due reminder shows its other actions, and **Undo** brings back one you just closed there; right-click it for the menu. **Open Agent Reminders** lists every reminder,
 grouped by session, agent or folder, with search (`session:` and `folder:` narrow it).
 
 A reminder set to run automatically (with the switch on) runs without a pop-up, then a quiet Capsule (or a row,

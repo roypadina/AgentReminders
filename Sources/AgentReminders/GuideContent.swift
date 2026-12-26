@@ -1,5 +1,6 @@
 import AppKit
 import AgentRemindersCore
+import PadinaDesignSystem
 import SwiftUI
 
 /// The app's side of the guide kit (GuideState.swift + GuideWindow.swift are vendored and identical everywhere): the
@@ -46,7 +47,7 @@ enum GuideApp {
                   picture: "A reminder-only panel with Done, Snooze and Details, and the Snooze choices.", art: .snooze),
         GuidePage(tour: "popup-styles", introduced: "0.1.0",
                   title: "Choose how reminders look",
-                  text: "A reminder that comes due is a one-line Capsule; point at it or click it to open it. One back from a snooze, or still due after 10 minutes, is a full Hairline card. Two or more share one card, a row each. Settings › Pop-ups changes each.",
+                  text: "A reminder that comes due is a one-line Capsule; point at it to open it. One back from a snooze, or still due after 10 minutes, is a full Hairline card. Two or more share one card, a row each. Settings › Pop-ups changes each.",
                   picture: "Three cases: a Capsule when a reminder comes due, a Hairline card when it comes back, one card with a row each when several are due.", art: .ladder),
         GuidePage(tour: "add-your-own", introduced: "0.1.0",
                   title: "Add your own",
@@ -106,15 +107,15 @@ struct GuidePicture: View {
             .modifier(GuideTerminal())
         case .menuBar:
             StatusPanelView(store: Self.store)
-                .background(.background)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-                .scaleEffect(0.5)
-                .frame(width: 180, height: 250)
+                .clipShape(RoundedRectangle(cornerRadius: PDRadius.card))
+                .scaleEffect(0.42, anchor: .top)
+                .frame(width: StatusPanelView.width * 0.42, height: 250, alignment: .top)
+                .clipped()
         case .resume:
-            Self.popup("1a2b3c4d", .capsule, open: true).scaleEffect(0.9).frame(width: 486, height: 135)
+            Self.popup("1a2b3c4d", .capsule, open: true).frame(width: PDNoticeStyle.width, height: 160, alignment: .top)
         case .snooze:
             HStack(alignment: .top, spacing: 10) {
-                Self.popup("3c4d5e6f", .hairline).scaleEffect(0.75, anchor: .topLeading).frame(width: 330, height: 120, alignment: .topLeading)
+                Self.popup("3c4d5e6f", .hairline).scaleEffect(0.75, anchor: .topLeading).frame(width: 330, height: 130, alignment: .topLeading)
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(Remind.Option.snooze, id: \.self) { Text($0.title) }
                     Divider()
@@ -131,17 +132,19 @@ struct GuidePicture: View {
                     GridRow {
                         Self.ladderLabel(popupCase == .due ? "Comes due" : "Comes back", popupCase.defaultStyle.title)
                         Self.popup(popupCase == .due ? "1a2b3c4d" : "5e1a7c90", popupCase.defaultStyle)
-                            .scaleEffect(0.6, anchor: .topLeading)
-                            .frame(width: 330, height: popupCase == .due ? 34 : 92, alignment: .topLeading)
+                            .scaleEffect(0.48, anchor: .topLeading)
+                            .frame(width: 210, height: popupCase == .due ? 42 : 72, alignment: .topLeading)
                     }
                 }
                 GridRow {
                     Self.ladderLabel("Several due", "One card")
                     AlertBlock(store: Fixtures.groupStore(count: 2), items: [.reminder("9a000001"), .reminder("9a000002")], note: nil,
-                               block: PopupBlockState(), state: PopupState(.hairline)) { _ in }
+                               block: PDNoticeBlock(), state: PopupState(.hairline)) { _ in }
+                        .padding([.horizontal, .bottom], -PDNoticeStyle.group.inset)
+                        .environment(\.pdTheme, Look.theme)
                         .allowsHitTesting(false)
-                        .scaleEffect(0.6, anchor: .topLeading)
-                        .frame(width: 330, height: 94, alignment: .topLeading)
+                        .scaleEffect(0.48, anchor: .topLeading)
+                        .frame(width: 210, height: 112, alignment: .topLeading)
                 }
             }
         case .add:
@@ -154,8 +157,8 @@ struct GuidePicture: View {
                 .clipShape(RoundedRectangle(cornerRadius: 10))
         case .automatic:
             VStack(alignment: .leading, spacing: 10) {
-                Self.popup(.ran("c0de0005"), .capsule).scaleEffect(0.82, anchor: .topLeading).frame(width: 486, height: 46, alignment: .topLeading)
-                Self.popup(.reminder("c0de0004"), .hairline).scaleEffect(0.75, anchor: .topLeading).frame(width: 330, height: 150, alignment: .topLeading)
+                Self.popup(.ran("c0de0005"), .capsule).scaleEffect(0.8, anchor: .topLeading).frame(width: 336, height: 66, alignment: .topLeading)
+                Self.popup(.reminder("c0de0004"), .hairline).scaleEffect(0.8, anchor: .topLeading).frame(width: 336, height: 128, alignment: .topLeading)
             }
         case .phone:
             VStack(spacing: 8) {
@@ -169,7 +172,7 @@ struct GuidePicture: View {
             .environment(\.colorScheme, .dark)
         case .agentMarks:
             VStack(alignment: .leading, spacing: 8) {
-                Self.popup(.ran("a9e00001"), .capsule, from: Self.marks).scaleEffect(0.64, anchor: .topLeading).frame(width: 486, height: 36, alignment: .topLeading)
+                Self.popup(.ran("a9e00001"), .capsule, from: Self.marks).scaleEffect(0.8, anchor: .topLeading).frame(width: 486, height: 70, alignment: .topLeading)
                 HStack(alignment: .top, spacing: 10) {
                     Self.mark("a9e00002", .seen)
                     Self.mark("a9e00003", .done)
@@ -210,8 +213,8 @@ private struct GuideTerminal: ViewModifier {
 }
 
 extension GuidePicture {
-    /// A real reminder pop-up from the fixtures in `style`, inert, its layout cut to the visible shape (a Capsule's
-    /// transparent inset and unused open area dropped). `5e1a7c90` (snoozed, not due) is drawn as it looks when it comes back.
+    /// A real reminder pop-up from the fixtures in `style`, inert, without the transparent edge at its sides: frame it to
+    /// the card's height, top-aligned (under the card its window is empty). `5e1a7c90` (snoozed, not due) is drawn as it looks when it comes back.
     static func popup(_ id: String, _ style: PopupStyle, open: Bool = false) -> some View {
         popup(.reminder(id), style, open: open)
     }
@@ -222,8 +225,9 @@ extension GuidePicture {
         let fixture: Store = if case .reminder(let id) = item { Self.store(for: id) } else { automation }
         let from = store ?? fixture
         return AlertContent(store: from, item: item, note: nil, state: state, onClose: {})
-            .padding([.horizontal, .bottom], -style.inset)
-            .frame(height: style == .capsule ? (open ? PopupStyle.capsuleOpen : PopupStyle.capsuleClosed) : nil, alignment: .top)
+            .padding(.horizontal, -style.notice.inset)
+            .fixedSize(horizontal: false, vertical: true)
+            .environment(\.pdTheme, Look.theme)
             .allowsHitTesting(false)
     }
 
@@ -237,7 +241,7 @@ extension GuidePicture {
 
     /// An agent's small pop-up (`MarkToast`) for a `marksStore` reminder, inert.
     private static func mark(_ id: String, _ mark: Reminder.AgentMark) -> some View {
-        MarkToast(content: AlertContent.markContent(marks.reminder(id)!, mark, close: {}), state: PopupState(.hairline)).allowsHitTesting(false)
+        MarkToast(notice: AlertContent.markNotice(marks.reminder(id)!, mark, close: {}), state: PopupState(.hairline)).environment(\.pdTheme, Look.theme).allowsHitTesting(false)
     }
 
     private static func ladderLabel(_ title: String, _ style: String) -> some View {

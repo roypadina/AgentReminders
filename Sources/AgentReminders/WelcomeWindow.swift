@@ -1,3 +1,4 @@
+import PadinaDesignSystem
 import ServiceManagement
 import SwiftUI
 
@@ -41,9 +42,9 @@ struct WelcomeView: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(nsImage: icon).resizable().frame(width: 56, height: 56).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Welcome to Agent Reminders").font(.title2.bold())
+                    Text("Welcome to Agent Reminders").font(PDType.sentence)
                     Text("Your coding agent says it will check again in three days. Agent Reminders makes that true: the agent leaves a reminder, and when it is due one click brings the same session back.")
-                        .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(Look.theme.secondaryInk).fixedSize(horizontal: false, vertical: true)
                 }
             }
             row("clock.arrow.circlepath", "Agent Reminders lives in the menu bar.",
@@ -54,25 +55,27 @@ struct WelcomeView: View {
                 "Open Agent Reminders again from Applications to get its window, or check System Settings › Menu Bar.")
             VStack(alignment: .leading, spacing: 4) {
                 LaunchAtLoginToggle(preview: loginStatus)
-                Text("Recommended: Agent Reminders can only alert you while it is open.").font(.callout).foregroundStyle(.secondary)
+                Text("Recommended: Agent Reminders can only alert you while it is open.").font(.callout).foregroundStyle(Look.theme.secondaryInk)
             }
             SupportBox()
             HStack {
-                Button("Set Up Agents…", action: onSetUpAgents)
+                Button("Set Up Agents…", action: onSetUpAgents).pdButton(tip: "Teach Claude Code and Codex the agent-reminders command")
                 Spacer()
-                Button("Done", action: onDone).keyboardShortcut(.defaultAction)
+                Button("Done", action: onDone).keyboardShortcut(.defaultAction).pdButton(.filled, tip: "Close this (↩)")
             }
         }
         .padding(24)
         .frame(width: 440)
+        .background(Look.theme.window)
+        .windowLook()
     }
 
     private func row(_ symbol: String, _ title: LocalizedStringKey, _ detail: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: symbol).font(.title2).foregroundStyle(Theme.accent).frame(width: 28).accessibilityHidden(true)
+            PDCircle(.news, icon: PDIcon(symbol))
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(title).font(PDType.title)
+                Text(detail).foregroundStyle(Look.theme.secondaryInk).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -81,18 +84,19 @@ struct WelcomeView: View {
 /// Free-and-open-source note with the Ko-fi link; the welcome window's own next step stays the primary action.
 struct SupportBox: View {
     var body: some View {
-        GroupBox {
+        Group {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Free and open source").font(.headline)
+                    Text("Free and open source").font(PDType.title)
                     Text("If Agent Reminders saves you time, a coffee on Ko-fi keeps the next one coming.")
-                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .font(.callout).foregroundStyle(Look.theme.secondaryInk).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
-                Button("Support on Ko-fi ☕") { SupportPrompt.shared.openKofi() }.buttonStyle(.bordered)
+                Button("Support on Ko-fi ☕") { SupportPrompt.shared.openKofi() }.pdButton(tip: "Open ko-fi.com in the browser")
             }
-            .padding(4)
+            .padding(PDSpace.inner)
         }
+        .pdCard()
     }
 }
 
@@ -114,7 +118,7 @@ struct LaunchAtLoginToggle: View {
             if status == .requiresApproval {
                 Button("Allow in Login Items…") { SMAppService.openSystemSettingsLoginItems() }
             } else if status == .notFound {
-                Text("Move Agent Reminders to Applications to open it at login.").font(.callout).foregroundStyle(.secondary)
+                Text("Move Agent Reminders to Applications to open it at login.").font(.callout).foregroundStyle(Look.theme.secondaryInk)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

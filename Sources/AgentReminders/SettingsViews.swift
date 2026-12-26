@@ -1,17 +1,8 @@
 import AppKit
 import AgentRemindersCore
+import PadinaDesignSystem
 import ServiceManagement
 import SwiftUI
-
-extension View {
-    /// System Settings footer look.
-    func formFooter() -> some View {
-        font(.subheadline).foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-}
 
 // MARK: General
 
@@ -64,7 +55,7 @@ struct GeneralTab: View {
                 }
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.grouped).windowLook(ink: false)
         .onAppear { usageData = UsageData.enabled }
     }
 }
@@ -85,8 +76,8 @@ struct PopupsTab: View {
                 Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
                     GridRow {
                         Text("")
-                        Text("All agents").font(.caption).foregroundStyle(.secondary)
-                        ForEach(AgentKind.allCases, id: \.self) { Text($0.title).font(.caption).foregroundStyle(.secondary) }
+                        Text("All agents").font(PDType.meta).foregroundStyle(Look.theme.secondaryInk)
+                        ForEach(AgentKind.allCases, id: \.self) { Text($0.title).font(PDType.meta).foregroundStyle(Look.theme.secondaryInk) }
                     }
                     ForEach(PopupPrefs.Kind.allCases, id: \.self) { kind in
                         GridRow {
@@ -132,17 +123,17 @@ struct PopupsTab: View {
             } header: {
                 Text("Pop-ups")
             } footer: {
-                Text("Capsule is one line that opens when you point at it or click its title or chevron. Hairline is a full card. A reminder back from a snooze, or still due after 10 minutes, comes back; a Capsule then opens fully. After an automatic run, a pop-up says it ran; a failed one is a Hairline card.").formFooter()
+                Text("Capsule is one line that opens when you point at it; its pin keeps it open. Hairline is a full card. A reminder back from a snooze, or still due after 10 minutes, comes back; a Capsule then opens fully. After an automatic run, a pop-up says it ran; a failed one is a Hairline card.").formFooter()
             }
             Section {
                 Picker("Reminders in a group", selection: Binding(get: { groupRows }, set: setGroupRows)) {
                     ForEach(GroupRows.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
             } footer: {
-                Text("Two or more at once share one card, a row each. Click to expand opens one row at a time on a click, never on hover; one that came back or failed is always open.").formFooter()
+                Text("Two or more at once share one card, a row each. Click to expand opens one row at a time on a click, never on hover; one that came back or failed starts open.").formFooter()
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.grouped).windowLook(ink: false)
     }
 
     private var prefs: PopupPrefs { show ?? store.popupPrefs }
@@ -211,7 +202,7 @@ struct PhoneTab: View {
                         Label {
                             Text(ok ? "Sent. Check your phone." : "Couldn't send. Check the server, topic and token, then try again.")
                         } icon: {
-                            Image(systemName: ok ? "checkmark.circle" : "exclamationmark.triangle.fill").foregroundStyle(ok ? Color.green : Theme.bad)
+                            Image(systemName: ok ? "checkmark.circle" : "exclamationmark.triangle.fill").foregroundStyle(Look.theme.tone(ok ? .ready : .fix).ink)
                         }
                         .font(.callout)
                     }
@@ -222,7 +213,7 @@ struct PhoneTab: View {
                 Text("Only reminders set to Send to phone (by an agent or in the editor) go to the phone. They go when they come due or run late, with an automatic run's result, and when a late rule expires; nothing while alerts are paused. Your own server with an access token, or a topic on the public ntfy.sh; subscribe to the same topic in the ntfy phone app. Anyone who knows a public topic can read it, so pick a long random name. The phone gets the title, the kind of action, the folder's name and how late — never the prompt, the command, paths or session ids. The token and the fallback topic URL (used without the token when the server can't be reached) are kept in your login keychain.").formFooter()
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.grouped).windowLook(ink: false)
     }
 
     private func test() {
@@ -261,8 +252,8 @@ struct SessionsTab: View {
                     Toggle("Reuse the session when it is already running", isOn: $reuseGhostex)
                 }
                 if launcher == .custom {
-                    TextField(text: $customCommand, prompt: Text("wezterm start -- {script}")) { Text("Custom command").font(.body) }
-                        .font(.body.monospaced())
+                    TextField(text: $customCommand, prompt: Text("wezterm start -- {script}")) { Text("Custom command").font(.body).fontDesign(.rounded) }
+                        .font(.body.monospaced()).fontDesign(.monospaced)
                 }
             } footer: {
                 if launcher == .custom {
@@ -291,8 +282,8 @@ struct SessionsTab: View {
                 Text(showingFooter).formFooter()
             }
             Section {
-                TextField(text: $claudeCommand, prompt: Text("claude")) { Text("Claude command").font(.body) }.font(.body.monospaced())
-                TextField(text: $codexCommand, prompt: Text("codex")) { Text("Codex command").font(.body) }.font(.body.monospaced())
+                TextField(text: $claudeCommand, prompt: Text("claude")) { Text("Claude command").font(.body).fontDesign(.rounded) }.font(.body.monospaced()).fontDesign(.monospaced)
+                TextField(text: $codexCommand, prompt: Text("codex")) { Text("Codex command").font(.body).fontDesign(.rounded) }.font(.body.monospaced()).fontDesign(.monospaced)
             } footer: {
                 Text("A wrapper or shell function you start the agent with. Empty runs the agent itself.").formFooter()
             }
@@ -303,7 +294,7 @@ struct SessionsTab: View {
                 Text("Added to the prompt of a reminder set to close the session when done. Outside Ghostex it is an instruction: the agent stops, and you close the window. Empty uses: “\(LaunchPlanner.builtInClose(launcher))”").formFooter()
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.grouped).windowLook(ink: false)
     }
 
     private var showingFooter: String {
@@ -342,10 +333,10 @@ struct AgentsTab: View {
             Section {
                 LabeledContent("agent-reminders command") {
                     if status.onPath {
-                        Label("On PATH", systemImage: "checkmark.circle.fill").foregroundStyle(.secondary)
+                        Label("On PATH", systemImage: "checkmark.circle.fill").foregroundStyle(Look.theme.secondaryInk)
                     } else {
                         HStack {
-                            Text("Not on PATH: use the full path").foregroundStyle(.secondary)
+                            Text("Not on PATH: use the full path").foregroundStyle(Look.theme.secondaryInk)
                             Button("Copy") { copy(Self.cliPath) }
                         }
                     }
@@ -358,7 +349,7 @@ struct AgentsTab: View {
                     remove: { try AgentSetup.uninstallCodex(home: AgentSetup.codexHome(env: Self.env)) })
             } footer: {
                 if let error {
-                    Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.bad).formFooter()
+                    Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(Look.theme.tone(.fix).ink).formFooter()
                 } else {
                     Text("The skill is a file in your Claude Code skills folder; the note is a marked block in Codex's AGENTS.md. Remove takes out exactly what Install added.").formFooter()
                 }
@@ -379,7 +370,7 @@ struct AgentsTab: View {
                 Text("A reminder set to run automatically resumes its session, starts one or runs its shell command by itself when it is due, and shows that it ran. Off: it waits for your click, like every other reminder. Agents can set reminders to run automatically, but no agent-reminders command turns this on.").formFooter()
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.grouped).windowLook(ink: false)
         .onAppear(perform: refresh)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in refresh() }
     }
@@ -389,7 +380,7 @@ struct AgentsTab: View {
     private func row(_ title: String, installed: Bool, install: @escaping () throws -> Void, remove: @escaping () throws -> Void) -> some View {
         LabeledContent(title) {
             HStack {
-                Text(installed ? "Installed" : "Not installed").foregroundStyle(.secondary)
+                Text(installed ? "Installed" : "Not installed").foregroundStyle(Look.theme.secondaryInk)
                 Button(installed ? "Remove" : "Install") { run(installed ? remove : install) }
             }
         }
@@ -429,7 +420,7 @@ enum AgentGuideWindow {
     static func show() {
         if window == nil {
             let text = ScrollView {
-                Text(AgentSetup.guide).font(.body.monospaced()).textSelection(.enabled)
+                Text(AgentSetup.guide).font(.body.monospaced()).fontDesign(.monospaced).textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(16)
             }
             .frame(minWidth: 560, idealWidth: 680, minHeight: 360, idealHeight: 560)

@@ -139,7 +139,7 @@ final class SupportPrompt {
     func presentFeedback(record: Bool = true) {
         guard !feedbackShowing, !showing else { return }
         feedbackShowing = true
-        FeedbackCardPanel.show(appName: "Agent Reminders", accent: Theme.accentFill, onAccent: .white,
+        FeedbackCardPanel.show(appName: "Agent Reminders", accent: Look.theme.accent, onAccent: Look.theme.onAccent,
                                hasRelay: !FeedbackWindow.app.endpoint.isEmpty,
                                giveUp: { Self.idleSeconds() > 120 || Self.micInUse() },
                                onAnswer: { [weak self] answer in self?.answerFeedback(answer, record: record) },

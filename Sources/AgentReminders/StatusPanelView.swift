@@ -1,23 +1,33 @@
 import AppKit
 import AgentRemindersCore
+import PadinaDesignSystem
 import SwiftUI
 
-/// Status item popover (§7.2): what is due, with its one-click action, and what comes next. Height follows the content up
-/// to 480 pt; the rows scroll beyond that.
+/// Status item popover (§7.2): how many need you, what is due with its one-click action, and what comes next. Height follows the content; the
+/// rows scroll beyond `maxRows`. A due row opens in place; the popover forgets it when it closes.
 struct StatusPanelView: View {
+    static let width: CGFloat = 400
     let store: Store
+    /// Renders: the row that is open.
+    var startExpanded: String?
     @State private var rowsHeight: CGFloat = 0
-    private static let maxRows: CGFloat = 380  // 480 minus header and footer
+    @State private var expanded: String?
+    /// The last reminder closed here, and the Undo item's name: Undo takes the footer's place for ten seconds.
+    @State private var closed: (text: String, undo: String)?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Less on a low screen: the header, the footer and the menu bar need their room.
+    private static var maxRows: CGFloat { min(520, (NSScreen.main?.visibleFrame.height ?? 900) - 200) }
 
     var body: some View {
         let due = store.due, upcoming = store.upcoming
         VStack(spacing: 0) {
             header
-            Divider()
-            FileProblemBanner(store: store)
+            if store.fileProblem != nil { FileProblemBanner(store: store).padding(.horizontal, PDSpace.edge).padding(.top, 10) }
             Group {
                 if due.isEmpty && upcoming.isEmpty {
-                    empty
+                    PDEmpty("No reminders", text: "Your agents add them with agent-reminders add, or add one yourself.", icon: "clock.arrow.circlepath", role: .news) {
+                        Button("New Reminder", systemImage: "plus") { ReminderEditor.show(store: store, id: nil) }.pdButton(.filled, tip: "Add a reminder yourself")
+                    }
                 } else {
                     ScrollView {
                         rows(due: due, upcoming: upcoming)
@@ -28,67 +38,93 @@ struct StatusPanelView: View {
                 }
             }
             .disabled(store.fileProblem != nil)
-            Divider()
-            HStack {
-                Button("Open Agent Reminders") { MainWindow.shared.show() }
-                Spacer()
-                if upcoming.count > 5 { Text("\(upcoming.count - 5) more upcoming").font(.caption).foregroundStyle(.secondary) }
-            }
-            .padding(10)
+            footer(more: upcoming.count - 5)
         }
-        .frame(width: 360)
+        .frame(width: Self.width)
+        .background(Look.theme.window)
+        .windowLook()
+        .onAppear { expanded = startExpanded }
         .onExitCommand { StatusItem.shared.closePopover() }
     }
 
     private var header: some View {
-        HStack(spacing: 8) {
-            Text("Agent Reminders").font(.headline)
-            if store.isPaused { Chip(text: "Paused", symbol: "pause.circle") }
-            Spacer()
-            Button("New Reminder", systemImage: "plus") { ReminderEditor.show(store: store, id: nil) }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .help("New Reminder")
-                .disabled(store.fileProblem != nil)
-            PopUpMenuButton(chevron: false) {
-                StatusItem.shared.makeMenu() ?? NSMenu()
-            } label: {
-                Label("More", systemImage: "ellipsis.circle").labelStyle(.iconOnly)  // a menu, not Settings: no gear (SYM-2)
+        let all = Standing(store)
+        return PDHeader(all.sentence, counts: all.counts, tip: all.tip,
+                        status: store.isPaused ? PDStatus("Alerts paused" + (store.pausedUntil.map { " until \(Remind.label($0, now: store.now))" } ?? "")) : nil) {
+            Text("Agent Reminders").font(PDType.heading).foregroundStyle(Look.theme.accent)
+        } more: {
+            HStack(spacing: 10) {
+                Button { ReminderEditor.show(store: store, id: nil) } label: { icon("plus.circle", "New Reminder") }
+                    .buttonStyle(.plain).pdTip("New Reminder").disabled(store.fileProblem != nil)
+                PDMenuButton(menu: { StatusItem.shared.makeMenu() ?? NSMenu() }) { icon("ellipsis.circle", "More") }  // a menu, not Settings: no gear (SYM-2)
+                    .pdTip("More: Pause Alerts, Settings, Quit")
             }
-            .help("More: Pause Alerts, Settings, Quit")
         }
-        .padding(12)
+    }
+
+    private func icon(_ symbol: String, _ label: String) -> some View {
+        Image(systemName: symbol).font(.system(size: 16, weight: .semibold)).foregroundStyle(Look.theme.accent).contentShape(Rectangle()).accessibilityLabel(label)
     }
 
     private func rows(due: [Reminder], upcoming: [Reminder]) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if !due.isEmpty {
-                sectionTitle("Due")
-                ForEach(due) { DueRow(store: store, reminder: $0) }
+        VStack(alignment: .leading, spacing: PDSpace.gap) {
+            ForEach(due) { r in
+                DueRow(store: store, reminder: r, first: r.id == due.first?.id, stepFilled: !due.contains { $0.id == expanded }, open: expanded == r.id, close: { close(r, $0) }) {
+                    withAnimation(PDMotion.open(reduceMotion)) { expanded = expanded == r.id ? nil : r.id }
+                }
             }
             if !upcoming.isEmpty {
-                sectionTitle("Upcoming")
-                ForEach(upcoming.prefix(5)) { UpcomingRow(store: store, reminder: $0) }
+                PDHeading("Upcoming", count: upcoming.count)
+                VStack(spacing: 0) {
+                    ForEach(upcoming.prefix(5)) { r in
+                        if r.id != upcoming.first?.id { PDHairline() }
+                        PDRow(upcomingRow(r), size: .slim, expands: false) { MainWindow.shared.show(select: r.id) }
+                    }
+                }
+                .pdCard()
             }
         }
-        .padding(.vertical, 6)
+        .padding(.horizontal, PDSpace.card).padding(.vertical, 12)
     }
 
-    private func sectionTitle(_ title: String) -> some View {
-        Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-            .padding(.horizontal, 12).padding(.top, 6).padding(.bottom, 2)
-            .accessibilityAddTraits(.isHeader)
+    private func upcomingRow(_ r: Reminder) -> PDRowContent {
+        let snoozed = r.snoozedUntil != nil
+        var row = PDRowContent(r.title, role: .waiting, kind: PDKind(snoozed ? "Snoozed" : r.actionLabel, icon: PDIcon(snoozed ? "moon.zzz" : r.actionSymbol)))
+        (row.age, row.place, row.owner) = (Remind.label(r.fireAt, now: store.now), r.effective.summary, r.extras)
+        return row
     }
 
-    private var empty: some View {
-        ContentUnavailableView {
-            Label("No reminders", systemImage: "clock.arrow.circlepath")
-        } description: {
-            Text("Your agents add them with `agent-reminders add`, or add one yourself.")
-        } actions: {
-            Button("New Reminder") { ReminderEditor.show(store: store, id: nil) }
+    /// Done or Dismiss on a row, with Undo.
+    private func close(_ r: Reminder, _ status: ReminderStatus) {
+        store.close([r.id], status)
+        guard store.fileProblem == nil else { return }
+        let text = "\(status == .done ? "Done" : "Dismissed"): \(r.title)"
+        closed = (text, store.undoManager.undoActionName)
+        Task {
+            try? await Task.sleep(for: .seconds(10))
+            if closed?.text == text { closed = nil }
         }
-        .frame(height: 220)
+    }
+
+    @ViewBuilder private func footer(more: Int) -> some View {
+        Group {
+            if let closed {
+                let undo = {
+                    if store.undoManager.canUndo, store.undoManager.undoActionName == closed.undo { store.undoManager.undo() }
+                    self.closed = nil
+                }
+                PDUndo(closed.text, tip: "It stays in the window, under Done or Dismissed", undo: undo)
+                    .background { Button("Undo", action: undo).keyboardShortcut("z").opacity(0).accessibilityHidden(true) }
+            } else {
+                HStack(spacing: PDSpace.gap) {
+                    Button("Open Agent Reminders") { MainWindow.shared.show() }.pdButton(tip: "Open the window with every reminder")
+                    Spacer()
+                    if more > 0 { Text("\(more) more upcoming").font(PDType.meta).foregroundStyle(Look.theme.secondaryInk) }
+                }
+            }
+        }
+        .padding(.horizontal, PDSpace.edge).padding(.vertical, 9)
+        .overlay(alignment: .top) { Rectangle().fill(Look.theme.stroke).frame(height: 1) }
     }
 }
 
@@ -98,134 +134,77 @@ struct FileProblemBanner: View {
 
     var body: some View {
         if let problem = store.fileProblem {
-            Label {
-                Text(verbatim: "Changes are off: \(problem). Fix the reminders file, then quit and reopen Agent Reminders.")
-            } icon: {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.bad)
-            }
-            .font(.callout)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(10)
-            .background(Theme.bad.opacity(0.12))
-            .accessibilityElement(children: .combine)
+            PDBanner("Changes are off: \(problem). Fix the reminders file, then quit and reopen Agent Reminders.", lines: nil) { EmptyView() }
+                .accessibilityElement(children: .combine)
         }
     }
 }
 
-/// A due reminder: title, how long ago, what a click runs (or the launch error); its action and a ⋯ menu.
+/// A due reminder: title, how long ago, what a click runs (or the launch error); its action and Done, and opened every other action. The first
+/// one says what to do and has the panel's filled button.
 private struct DueRow: View {
     let store: Store
     let reminder: Reminder
+    let first: Bool, stepFilled: Bool, open: Bool
+    let close: (ReminderStatus) -> Void
+    let click: () -> Void
 
     var body: some View {
-        let r = reminder, failure = store.failures[r.id], busy = store.launching.contains(r.id)
-        HStack(alignment: .top, spacing: 8) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: r.title).font(.body.weight(.semibold)).lineLimit(1)
-                HStack(spacing: 6) {
-                    Text(r.dueLine(now: store.now))
-                    if r.auto { Label("Automatic", systemImage: "bolt.fill") }
-                    if let series = r.repeating { Label(series.title.prefix(1).uppercased() + series.title.dropFirst(), systemImage: "repeat") }
-                }
-                .font(.caption).foregroundStyle(.secondary)
-                if let note = store.lateNote(r) { Text(verbatim: note).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
-                if let failure {
-                    Text(verbatim: failure.message).font(.caption).foregroundStyle(Theme.bad).lineLimit(2)
-                } else {
-                    Text(verbatim: r.effective.context).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(r.action == .remind ? .tail : .middle)
-                }
-            }
-            Spacer(minLength: 4)
-            Button {
-                if r.effective.action == .remind { store.close([r.id], .done) } else { store.run(r.id) }
-            } label: {
-                Text(busy ? (r.effective.action == .command ? "Running…" : "Starting…") : failure != nil && r.effective.action != .remind
-                     ? (r.effective.action == .command ? "Run Again" : "Try Again") : r.effective.shortTitle)
-            }
-            .buttonStyle(SignalButtonStyle(padding: 8))
-            .disabled(busy)
-            .help("\(r.effective.primaryTitle): \(r.effective.context)")
-            PopUpMenuButton(chevron: false) {
-                StatusItem.reminderMenu(store, r, primary: false)
-            } label: {
-                Label("Actions for \(r.title)", systemImage: "ellipsis.circle").labelStyle(.iconOnly)
-            }
-            .help("Snooze, Mark as Done, Dismiss, Show Details")
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .accessibilityElement(children: .contain)
-    }
-}
-
-/// An upcoming or snoozed reminder: title, when, the action glyph; a click shows its details.
-private struct UpcomingRow: View {
-    let store: Store
-    let reminder: Reminder
-    @State private var hover = false
-
-    var body: some View {
-        let r = reminder, snoozed = r.snoozedUntil != nil
-        Button { MainWindow.shared.show(select: r.id) } label: {
-            HStack(spacing: 8) {
-                Image(systemName: snoozed ? "moon.zzz" : r.actionSymbol).foregroundStyle(.secondary).frame(width: 16)
-                    .accessibilityLabel(snoozed ? "Snoozed" : r.actionLabel)
-                Text(verbatim: r.title).lineLimit(1)
-                Spacer(minLength: 4)
-                if r.auto { Label("Automatic", systemImage: "bolt.fill").font(.caption).foregroundStyle(.secondary).lineLimit(1).fixedSize() }
-                if let series = r.repeating { Image(systemName: "repeat").font(.caption).foregroundStyle(.secondary).accessibilityLabel(series.title) }
-                Text(Remind.label(r.fireAt, now: store.now)).font(.caption).foregroundStyle(.secondary).lineLimit(1).fixedSize()
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 5)
-            .contentShape(Rectangle())
-            .background(hover ? Color.primary.opacity(0.06) : .clear)
-        }
-        .buttonStyle(.plain)
-        .onHover { hover = $0 }
-        .help("Show Details")
-    }
-}
-
-/// A borderless button that opens an AppKit menu below itself on click (SwiftUI's `Menu` closed on the panel's first click).
-struct PopUpMenuButton<Label: View>: View {
-    let chevron: Bool
-    let menu: () -> NSMenu
-    @ViewBuilder let label: () -> Label
-    @State private var anchor = Anchor()
-
-    var body: some View {
-        Button {
-            guard let view = anchor.view else { return }
-            let menu = menu(), at = NSPoint(x: 0, y: view.isFlipped ? view.bounds.maxY + 4 : -4)
-            let front = { NSWorkspace.shared.frontmostApplication == .current }
-            let wasFront = front(), opened = Date()
-            if menu.popUp(positioning: nil, at: at, in: view) { return }
-            // shortcut: if Agent Reminders still wasn't active, opening the menu activates it and that closes the menu at once (traced):
-            // reopen it once. Drop when the panel's activation is reliable on every macOS Agent Reminders supports.
-            if !wasFront, front(), Date().timeIntervalSince(opened) < 0.5 {
-                DispatchQueue.main.async { menu.popUp(positioning: nil, at: at, in: view) }
-            }
-        } label: {
-            HStack(spacing: 3) {
-                label()
-                if chevron { Image(systemName: "chevron.down").font(.caption2.weight(.semibold)).accessibilityHidden(true) }
-            }
-        }
-        .buttonStyle(.borderless)
-        .fixedSize()
-        .background(AnchorView(anchor: anchor))
+        let done = PDDismiss("Done", tip: "Mark as Done: it happened") { close(.done) }
+        PDRow(content, step: first ? step : nil, stepFilled: stepFilled, action: action, open: PDOpen("Show Details", symbol: "macwindow", tip: "Show it in the window") { MainWindow.shared.show(select: reminder.id) },
+              dismiss: reminder.effective.action == .remind ? nil : done, details: open ? details : nil, click: click)
+            .pdCard()
     }
 
-    final class Anchor { weak var view: NSView? }
+    private var failure: LaunchFailure? { store.failures[reminder.id] }
 
-    struct AnchorView: NSViewRepresentable {
-        let anchor: Anchor
-        func makeNSView(context: Context) -> NSView {
-            let view = NSView()
-            anchor.view = view
-            return view
+    private var content: PDRowContent {
+        let r = reminder, run = r.effective
+        var row = PDRowContent(r.title, role: failure == nil ? .turn : .fix, kind: PDKind(run.actionLabel, icon: PDIcon(run.actionSymbol)))
+        row.strong = true
+        // Words that end in "…" rather than lose their middle: the error, the notes.
+        if let failure { row.owner = failure.message }
+        else if run.action == .remind, !r.notes.isEmpty { row.owner = [r.extras, run.context].compactMap { $0 }.joined(separator: " · ") }
+        else { (row.place, row.owner) = (run.summary, r.extras) }
+        let when = r.dueLine(now: store.now), ago = when == "now" ? when : String(when.dropFirst(8))
+        if failure != nil {
+            (row.pills, row.age) = ([Look.failed(run)], ago)
+        } else if let late = store.lateNote(r) {
+            (row.pills, row.age) = ([PDPill(late, symbol: "clock.badge.exclamationmark", role: .turn, shorter: r.appliedRule == nil ? ["Not run automatically", "Not run"] : [late.components(separatedBy: " · ")[0], "Late"])], ago)
+        } else {
+            row.pills = [when == "now" ? PDPill("Due now", symbol: "bell.badge", role: .turn) : PDPill("Was" + String(when.dropFirst(3)), symbol: "bell.badge", role: .turn, shorter: [ago])]
         }
-        func updateNSView(_ view: NSView, context: Context) { anchor.view = view }
+        return row
+    }
+
+    private var step: String {
+        let run = reminder.effective
+        if failure != nil { return run.action == .command ? "See what went wrong, then run it again" : "Try again, or look at it in the window" }
+        return switch run.action {
+        case .resume: "Let \(run.agent.title) pick it up again"
+        case .new: "Let \(run.agent.title) start on it"
+        case .command: "Run the command"
+        case .remind: "Do it, then mark it done"
+        }
+    }
+
+    private var action: PDAction {
+        let r = reminder, run = r.effective, menu = PDAction.Menu("More actions for \(r.title)", tip: "Snooze, Mark as Done, Dismiss, Show Details") { StatusItem.reminderMenu(store, r, primary: false) }
+        if run.action == .remind { return PDAction("Done", symbol: "checkmark", tip: "Mark as Done: it happened", menu: menu) { close(.done) } }
+        let busy = store.launching.contains(r.id), command = run.action == .command, again = command ? "Run Again" : "Try Again"
+        var action = PDAction(failure == nil ? run.primaryTitle : again, short: failure == nil ? run.shortTitle : again, symbol: failure == nil ? run.primarySymbol : "arrow.clockwise",
+                        tip: "\(run.primaryTitle): \(run.context)", state: busy ? .init(command ? "Running…" : "Starting…", symbol: "hourglass") : nil, menu: menu) { store.run(r.id) }
+        if busy { action.run = nil }
+        return action
+    }
+
+    private var details: some View {
+        let r = reminder, snooze = store.defaultSnooze
+        let facts = [failure.map { PDFact("Failed", [$0.message]) }, store.lateNote(r).map { PDFact("Late", [$0]) }, PDFact("Due", [r.dueLine(now: store.now) == "now" ? "Now" : Remind.label(r.fireAt, now: store.now)]),
+                     PDFact(r.effective.action == .remind ? "Notes" : "Runs", [r.effective.action == .remind && !r.notes.isEmpty ? r.notes : r.effective.context])].compactMap { $0 }
+        return PDDetails(action: action, open: PDOpen("Show Details", symbol: "macwindow", tip: "Show it in the window") { MainWindow.shared.show(select: r.id) }, facts: facts) {
+            Button("Snooze", systemImage: "moon.zzz") { store.snooze([r.id], snooze) }.pdButton(tip: "Snooze for \(snooze.title.lowercased())")
+            Button("Dismiss") { close(.dismissed) }.pdButton(tip: "Dismiss: it will not happen")
+        }
     }
 }

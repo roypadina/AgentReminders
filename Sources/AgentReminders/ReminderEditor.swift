@@ -1,5 +1,6 @@
 import AppKit
 import AgentRemindersCore
+import PadinaDesignSystem
 import SwiftUI
 
 /// The editor sheet (§7.4) on the main window: `id` nil = New Reminder; else Edit (Snooze › Custom… too), read-only for a
@@ -60,7 +61,7 @@ struct ReminderEditorView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        PDSheet(heading, icon: PDIcon(original.map { Look.symbol($0, $0.state(now: store.now)) } ?? "plus"), role: original.map { Look.role($0.state(now: store.now)) } ?? .news) {
             Form {
                 Group { editable }.disabled(readOnly)
                 if let original, [original.sessionName, original.subject, original.originSessionID, original.originCwd].contains(where: { $0 != nil }) {
@@ -68,14 +69,20 @@ struct ReminderEditorView: View {
                 }
                 if let original { info(original) }
             }
-            .formStyle(.grouped)
-            Divider()
-            buttons.padding(16)
+            .formStyle(.grouped).scrollContentBackground(.hidden)
+            .contentMargins(.top, 0, for: .scrollContent)
+            .overlay(alignment: .bottom) { Rectangle().fill(Look.theme.stroke).frame(height: 1) }
+            .padding(.horizontal, -20)  // the form has the sheet's margin already
+        } buttons: {
+            buttons.layoutPriority(1)
         }
         .frame(width: 480)
         .frame(minHeight: 420, idealHeight: 680)
+        .windowLook()
         .onAppear { if !readOnly { recents = recent() } }
     }
+
+    private var heading: String { original == nil ? "New Reminder" : readOnly ? "Reminder" : "Edit Reminder" }
 
     @ViewBuilder private var editable: some View {
         Section {
@@ -122,9 +129,9 @@ struct ReminderEditorView: View {
 
     private var commandSection: some View {
         Section {
-            TextEditor(text: $draft.command)
-                .font(.body.monospaced())
-                .frame(height: 5 * 16)
+            TextEditor(text: $draft.command).scrollContentBackground(.hidden)
+                .font(.body.monospaced()).fontDesign(.monospaced)
+                .frame(height: 5 * 16).padding(4).background(Look.theme.window, in: RoundedRectangle(cornerRadius: PDRadius.quote))
                 .accessibilityLabel("Command")
             folderRow
         } header: {
@@ -220,7 +227,7 @@ struct ReminderEditorView: View {
             if rule.wrappedValue.then == .prompt || rule.wrappedValue.then == .command {
                 TextField(rule.wrappedValue.then == .prompt ? "Prompt instead" : "Command instead", text: rule.text, axis: .vertical)
                     .lineLimit(1...4)
-                    .font(.body.monospaced())
+                    .font(.body.monospaced()).fontDesign(.monospaced)
             }
         }
     }
@@ -233,8 +240,8 @@ struct ReminderEditorView: View {
             }
             if draft.action == .resume {
                 TextField(text: Binding(get: { draft.sessionID ?? "" }, set: { draft.sessionID = $0.isEmpty ? nil : $0 }),
-                          prompt: Text("0f3c2a1e-…")) { Text("Session ID").font(.body) }
-                    .font(.callout.monospaced())
+                          prompt: Text("0f3c2a1e-…")) { Text("Session ID").font(.body).fontDesign(.rounded) }
+                    .font(.callout.monospaced()).fontDesign(.monospaced)
                 if draft.agent == .claude {
                     LabeledContent("Recent sessions") {
                         Menu("Recent…") {
@@ -256,9 +263,9 @@ struct ReminderEditorView: View {
 
     private var promptSection: some View {
         Section {
-            TextEditor(text: $draft.prompt)
-                .font(.body.monospaced())
-                .frame(height: 8 * 16)
+            TextEditor(text: $draft.prompt).scrollContentBackground(.hidden)
+                .font(.body.monospaced()).fontDesign(.monospaced)
+                .frame(height: 8 * 16).padding(4).background(Look.theme.window, in: RoundedRectangle(cornerRadius: PDRadius.quote))
                 .accessibilityLabel("Prompt")
             Toggle("Close the session when done", isOn: $draft.closeWhenDone)
         } header: {
@@ -280,7 +287,7 @@ struct ReminderEditorView: View {
             if let id = r.originSessionID {
                 LabeledContent("Session ID") {
                     HStack {
-                        Text(verbatim: id).font(.body.monospaced()).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
+                        Text(verbatim: id).font(.body.monospaced()).fontDesign(.monospaced).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
                         Button("Copy Session ID", systemImage: "doc.on.doc") {
                             NSPasteboard.general.clearContents()
                             NSPasteboard.general.setString(id, forType: .string)
@@ -305,13 +312,13 @@ struct ReminderEditorView: View {
 
     private func info(_ r: Reminder) -> some View {
         Section("Info") {
-            LabeledContent("ID") { Text(verbatim: r.id).font(.body.monospaced()).textSelection(.enabled) }
+            LabeledContent("ID") { Text(verbatim: r.id).font(.body.monospaced()).fontDesign(.monospaced).textSelection(.enabled) }
             LabeledContent("Created") { Text(verbatim: "\(who(r.createdBy)), \(Remind.label(r.createdAt, now: store.now))") }
             LabeledContent("State") { Text(MainFilter(rawValue: r.state(now: store.now).rawValue)?.title ?? "") }
             if let snoozed = r.snoozedUntil { LabeledContent("Snoozed until") { Text(Remind.label(snoozed, now: store.now)) } }
             if let closed = r.closedAt { LabeledContent("Closed") { Text(verbatim: "\(who(r.closedBy)), \(Remind.label(closed, now: store.now))") } }
             if let line = r.agentLine { LabeledContent("After launch") { Text(verbatim: line).textSelection(.enabled) } }
-            if let launched = r.launchedSessionID { LabeledContent("Launched session") { Text(verbatim: launched).font(.body.monospaced()).textSelection(.enabled) } }
+            if let launched = r.launchedSessionID { LabeledContent("Launched session") { Text(verbatim: launched).font(.body.monospaced()).fontDesign(.monospaced).textSelection(.enabled) } }
             if let ran = r.lastRunAt {
                 LabeledContent("Last run") {
                     HStack {
@@ -336,17 +343,17 @@ struct ReminderEditorView: View {
                     }
                 }
                 .disabled(draft != opened || store.launching.contains(original.id) || store.fileProblem != nil)
-                .help(draft != opened ? "Save or undo your changes first" : original.context)
+                .pdButton(tip: draft != opened ? "Save or undo your changes first" : original.context)
             }
-            if let refusal = refusal ?? store.fileProblem { Text(verbatim: refusal).font(.callout).foregroundStyle(Theme.bad).lineLimit(5) }
+            if let refusal = refusal ?? store.fileProblem { Text(verbatim: refusal).font(PDType.meta).foregroundStyle(Look.theme.tone(.fix).ink).lineLimit(5) }
             Spacer()
             if readOnly, let original {
-                Button("Duplicate…") { store.editing = EditorRequest(template: original) }.disabled(store.fileProblem != nil)
-                Button("Reopen") { store.reopen([original.id]) }.disabled(store.fileProblem != nil)
-                Button("Close") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button("Duplicate…") { store.editing = EditorRequest(template: original) }.pdButton(tip: "Make a new reminder like this one").disabled(store.fileProblem != nil)
+                Button("Reopen") { store.reopen([original.id]) }.pdButton(tip: "Bring it back to the list").disabled(store.fileProblem != nil)
+                Button("Close") { dismiss() }.keyboardShortcut(.defaultAction).pdButton(.filled, tip: "Close this (↩)")
             } else {
-                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Save", action: save).keyboardShortcut(.defaultAction).disabled(!problems.isEmpty || store.fileProblem != nil)
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction).pdButton(tip: "Close without saving (Esc)")
+                Button("Save", action: save).keyboardShortcut(.defaultAction).pdButton(.filled, tip: "Save (↩)").disabled(!problems.isEmpty || store.fileProblem != nil)
             }
         }
     }
@@ -354,7 +361,7 @@ struct ReminderEditorView: View {
     @ViewBuilder private func problemFooter(_ fields: [Reminder.Field]) -> some View {
         let messages = problems.filter { fields.contains($0.field) }.map(\.message)
         if !messages.isEmpty, !readOnly {
-            Label(messages.joined(separator: ". "), systemImage: "exclamationmark.circle").foregroundStyle(Theme.bad).formFooter()
+            Label(messages.joined(separator: ". "), systemImage: "exclamationmark.circle").foregroundStyle(Look.theme.tone(.fix).ink).formFooter()
         }
     }
 

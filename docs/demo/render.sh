@@ -9,19 +9,21 @@ APP="${APP_SRC:-$HERE/../..}"                                                   
 GIF="${GIF:-$HERE/../demo.gif}"                                                 # repo: docs/demo.gif
 BUILD="${BUILD:-${TMPDIR:-/tmp}/agent-reminders-demo}"                          # never inside the repo (hundreds of MB of frames)
 mkdir -p "$BUILD"
+PDS="${PDS:-$APP/.build/checkouts/PadinaDesignSystem}"                       # the design system SwiftPM fetched (`swift build` once first)
 limit() { perl -e 'alarm shift; exec @ARGV' 600 "$@"; }                         # macOS has no `timeout`
 # The app's logic lives in AgentRemindersCore; the UI sources `import AgentRemindersCore`. Both become static modules (UI with -enable-testing, so
 # the scene can `@testable import` its internal views, Store and Fixtures). main.swift (the app's entry point) is left out.
 limit swiftc -swift-version 5 -O -emit-library -static -module-name AgentRemindersCore -emit-module -emit-module-path "$BUILD/AgentRemindersCore.swiftmodule" \
   -suppress-warnings -o "$BUILD/libAgentRemindersCore.a" "$APP"/Sources/AgentRemindersCore/*.swift
+limit "$PDS/Scripts/build-module.sh" "$BUILD/pds" arm64-apple-macos14
 UI=()
 for f in "$APP"/Sources/AgentReminders/*.swift; do [ "$(basename "$f")" = main.swift ] || UI+=("$f"); done
 # Sparkle (Updates.swift): the binary framework SwiftPM fetched (`swift build` once first); never started by the demo.
 SPARKLE="${SPARKLE:-$APP/.build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64}"
 limit swiftc -swift-version 5 -O -parse-as-library -enable-testing -emit-library -static -module-name AgentReminders -emit-module \
-  -emit-module-path "$BUILD/AgentReminders.swiftmodule" -I "$BUILD" -F "$SPARKLE" -suppress-warnings -o "$BUILD/libAgentReminders.a" "${UI[@]}"
-limit swiftc -swift-version 5 -parse-as-library -O -suppress-warnings -I "$BUILD" -L "$BUILD" -F "$SPARKLE" -framework Sparkle -Xlinker -rpath -Xlinker "$SPARKLE" \
-  -lAgentReminders -lAgentRemindersCore -o "$BUILD/demo" "$KIT/DemoKit.swift" "$HERE/scene.swift"
+  -emit-module-path "$BUILD/AgentReminders.swiftmodule" -I "$BUILD" -I "$BUILD/pds" -F "$SPARKLE" -suppress-warnings -o "$BUILD/libAgentReminders.a" "${UI[@]}"
+limit swiftc -swift-version 5 -parse-as-library -O -suppress-warnings -I "$BUILD" -I "$BUILD/pds" -L "$BUILD" -L "$BUILD/pds" -F "$SPARKLE" -framework Sparkle -Xlinker -rpath -Xlinker "$SPARKLE" \
+  -lAgentReminders -lAgentRemindersCore -lPadinaDesignSystem -o "$BUILD/demo" "$KIT/DemoKit.swift" "$HERE/scene.swift"
 rm -rf "$BUILD/frames"
 # The scene only uses memory stores (Fixtures, `ReminderStore(url: nil)`); AGENT_REMINDERS_STORE points anything else at a scratch file anyway.
 AGENT_REMINDERS_ASSETS="$APP/Assets/icons" AGENT_REMINDERS_STORE="$BUILD/scratch-reminders.json" \

@@ -3,7 +3,7 @@ import AgentRemindersCore
 import XCTest
 @testable import AgentReminders
 
-/// The pop-up styles: per-case defaults, the lenient `alertStyles` map, the restyle hold and the theme's contrast.
+/// The pop-up styles: per-case defaults, the lenient `alertStyles` map, the restyle hold and the accent's contrast.
 @MainActor
 final class PopupStyleTests: XCTestCase {
     func test_caseOfAReminder() {
@@ -35,11 +35,13 @@ final class PopupStyleTests: XCTestCase {
         var changes = 0
         state.onStyleChange = { changes += 1 }
         state.pinned = true
-        state.pointerInside = true
+        state.onCard = true
         state.target = .hairline
         XCTAssertEqual(state.style, .capsule)
         XCTAssertEqual(changes, 0)
-        state.pointerInside = false
+        (state.onMenu, state.onCard) = (true, false)
+        XCTAssertEqual(state.style, .capsule, "nor while the pointer is on its menu")
+        state.onMenu = false
         XCTAssertEqual(state.style, .hairline)
         XCTAssertEqual(changes, 1)
         XCTAssertFalse(state.pinned)
@@ -60,32 +62,6 @@ final class PopupStyleTests: XCTestCase {
         XCTAssertTrue(AlertPanels.resolve(.preview(.returned), store: store, styles: [:]) == (.hairline, true))
     }
 
-    /// Text on the opaque surface (Increase Contrast, Reduce Transparency, and the base the glass tints) and text on every
-    /// signal fill: at least 4.5:1 in light and dark, for every theme.
-    func test_themeContrast() {
-        for theme in PopupTheme.all {
-            for (mode, p) in [("light", theme.light), ("dark", theme.dark)] {
-                let tag = "\(theme.name) \(mode)"
-                XCTAssertGreaterThanOrEqual(Self.ratio(p.ink, p.surface), 4.5, "\(tag) ink")
-                XCTAssertGreaterThanOrEqual(Self.ratio(p.secondaryInk, p.surface), 4.5, "\(tag) secondaryInk")
-                for level in PopupLevel.allCases {
-                    let signal = try! XCTUnwrap(p.signal[level], "\(tag) \(level)")
-                    XCTAssertGreaterThanOrEqual(Self.ratio(signal, p.surface), 4.5, "\(tag) signal.\(level) on surface")
-                    XCTAssertGreaterThanOrEqual(Self.ratio(p.onSignal, signal), 4.5, "\(tag) onSignal on signal.\(level)")
-                }
-            }
-        }
-        XCTAssertLessThan(Self.ratio(PopupTheme.hex(0x777777), PopupTheme.hex(0x888888)), 4.5, "and the check can fail")
-    }
-
-    /// WCAG 2 contrast ratio of two opaque sRGB colours.
-    static func ratio(_ a: NSColor, _ b: NSColor) -> Double {
-        func luminance(_ c: NSColor) -> Double {
-            let c = c.usingColorSpace(.sRGB)!
-            func lin(_ v: CGFloat) -> Double { v <= 0.03928 ? Double(v) / 12.92 : pow((Double(v) + 0.055) / 1.055, 2.4) }
-            return 0.2126 * lin(c.redComponent) + 0.7152 * lin(c.greenComponent) + 0.0722 * lin(c.blueComponent)
-        }
-        let (x, y) = (luminance(a), luminance(b))
-        return (max(x, y) + 0.05) / (min(x, y) + 0.05)
-    }
+    /// The app's accent is readable everywhere the design system uses it.
+    func test_accentContrast() { XCTAssertEqual(Look.theme.contrastProblems(), []) }
 }

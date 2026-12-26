@@ -1,4 +1,4 @@
-// Agent Reminders demo: the app's REAL views over its own fake data. PopupView + AlertContent (the due reminder's Capsule pop-up), StatusPanelView
+// Agent Reminders demo: the app's REAL views over its own fake data. AlertContent's notice in the design system's Capsule (the due reminder's pop-up), StatusPanelView
 // (the status item popover) and StatusItem.glyph (the menu-bar icon with its due dot) are compiled from Sources/AgentReminders unchanged, as are
 // Store, Fixtures, Reminder, Remind, When and LaunchPlanner.promptText; this file only draws them into bitmaps and composes the scenes. Nothing is
 // ever shown on screen, no keychain item or reminders file is read, no session is launched, the installed app is never started: every Store here
@@ -6,6 +6,7 @@
 import AppKit
 import SwiftUI
 import AgentRemindersCore
+import PadinaDesignSystem
 @testable import AgentReminders
 
 private let W = Demo.size.width, H = Demo.size.height
@@ -45,8 +46,8 @@ private final class ActiveWindow: NSWindow {  // controls draw their grey "inact
     return rep.cgImage!
 }
 
-/// Rect (points, relative to the image) of the pixels in the dark accent (PopupTheme.swift nativeGlass dark .accent = #B48CFA) in `rows` (points)
-/// of the right half: the Capsule's one filled button, Resume Session (the state word "Reminder due" shares the hue but sits on the left).
+/// Rect (points, relative to the image) of the pixels in the dark accent (Look.accent, #FF8AD4) in `rows` (points)
+/// of the right half: the Capsule's one filled button, Resume.
 private func accentRect(_ img: CGImage, rows: ClosedRange<CGFloat>) -> CGRect {
     let c = context(img.width, img.height)
     c.draw(img, in: CGRect(x: 0, y: 0, width: img.width, height: img.height))
@@ -55,12 +56,12 @@ private func accentRect(_ img: CGImage, rows: ClosedRange<CGFloat>) -> CGRect {
     for y in Int(rows.lowerBound * Demo.scale)..<min(img.height, Int(rows.upperBound * Demo.scale)) {
         for x in img.width / 2..<img.width {
             let o = y * bpr + x * 4  // CGContext rows run top-down in memory
-            if p[o + 3] > 245, abs(Int(p[o]) - 0xB4) < 14, abs(Int(p[o + 1]) - 0x8C) < 14, abs(Int(p[o + 2]) - 0xFA) < 14 {
+            if p[o + 3] > 245, abs(Int(p[o]) - 0xFF) < 14, abs(Int(p[o + 1]) - 0x8A) < 14, abs(Int(p[o + 2]) - 0xD4) < 14 {
                 minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
             }
         }
     }
-    precondition(maxX >= 0, "no filled Resume Session button found in the rendered Capsule")
+    precondition(maxX >= 0, "no filled Resume button found in the rendered Capsule")
     return CGRect(x: CGFloat(minX) / Demo.scale, y: CGFloat(minY) / Demo.scale, width: CGFloat(maxX - minX + 1) / Demo.scale, height: CGFloat(maxY - minY + 1) / Demo.scale)
 }
 
@@ -205,16 +206,13 @@ private struct ResumedTerminal: View {
     precondition(doneStore.reminder("1a2b3c4d")?.status == .done, "Resume Session marked it done")
     let glyphs = (plain: glyph(dot: false), dot: glyph(dot: true))
 
-    // The Capsule (PopupView via AlertContent, the panel's own root view): closed; open because the pointer is over it (PopupState.isOpen:
-    // a Capsule under the pointer; not `forced`, which would hide the chevron); and right after the click, while the launch is in flight:
-    // AlertPanel.swift:533/535, `busy` = "Starting…" and disabled.
+    // The Capsule (the notice AlertContent makes, in the view it uses): closed; open as it is under the pointer; and right after the click, while
+    // the launch is in flight: "Starting…" and disabled (AlertContent.reminderNotice, `busy`).
     // ImageRenderer's first passes come out "cold" (measured: they differ from the settled form, and vary when the Mac is busy): render, let the
     // run loop settle, render again until two settled passes agree, so every run of render.sh gives the same bytes.
-    func popup(_ content: PopupContent, open: Bool) -> CGImage {
+    func popup(_ notice: PDNotice, open: Bool) -> CGImage {
         func once() -> CGImage {
-            let state = PopupState(.capsule)
-            state.pointerInside = open
-            return renderView(PopupView(content: content, state: state))!
+            renderView(PDNoticeView(notice, style: .capsule, forceExpanded: open, onDismiss: {}).fixedSize(horizontal: false, vertical: true).environment(\.pdTheme, Look.theme))!
         }
         func bytes(_ i: CGImage) -> Data {
             let c = context(i.width, i.height)
@@ -230,18 +228,18 @@ private struct ResumedTerminal: View {
         }
         preconditionFailure("the Capsule renders differently on every pass")
     }
-    let content = AlertContent(store: dueStore, item: .reminder(r.id), note: nil, state: PopupState(.capsule), onClose: {}).content
-    precondition(content.actions.first?.title == "Resume Session" && content.actions.first?.prominent == true)
+    let content = AlertContent(store: dueStore, item: .reminder(r.id), note: nil, state: PopupState(.capsule), onClose: {}).notice()
+    precondition(content.primary?.title == "Resume Session" && content.primary?.prominent == true)
     var starting = content
-    (starting.actions[0].title, starting.actions[0].disabled) = ("Starting…", true)
+    (starting.primary!.title, starting.primary!.short, starting.primary!.disabled) = ("Starting…", "Starting…", true)
     let closed = popup(content, open: false), opened = popup(content, open: true), launching = popup(starting, open: true)
-    let inset = PopupStyle.capsule.inset
-    precondition(abs(CGFloat(closed.width) / Demo.scale - (PopupStyle.capsule.width + 2 * inset)) < 1, "Capsule frame is its width plus the inset")
-    // PopupBlockLayout.frame: top right, 12 pt under the menu bar; the panel includes the transparent inset (its own shadow).
-    let popOrigin = CGPoint(x: W - PopupBlockLayout.margin - PopupStyle.capsule.width - inset, y: Demo.barHeight + PopupBlockLayout.margin)
-    let resume = accentRect(opened, rows: 0...PopupStyle.capsuleClosed).offsetBy(dx: popOrigin.x, dy: popOrigin.y)
+    let inset = PDNoticeStyle.capsule.inset, capsuleClosed = PDNoticeStyle.capsule.collapsedHeight!
+    precondition(abs(CGFloat(closed.width) / Demo.scale - PDNoticeStyle.capsule.windowSize.width) < 1, "Capsule frame is its width plus the inset")
+    // PopupLayout.frame: top right, 12 pt under the menu bar; the panel includes the transparent inset (its own shadow).
+    let popOrigin = CGPoint(x: W - PopupLayout.margin - PDNoticeStyle.width - inset, y: Demo.barHeight + PopupLayout.margin)
+    let resume = accentRect(opened, rows: 0...capsuleClosed).offsetBy(dx: popOrigin.x, dy: popOrigin.y)
     let resumeAt = CGPoint(x: resume.midX, y: resume.midY)
-    let hoverAt = CGPoint(x: popOrigin.x + inset + 250, y: popOrigin.y + PopupStyle.capsuleClosed / 2)  // over the title
+    let hoverAt = CGPoint(x: popOrigin.x + inset + 150, y: popOrigin.y + capsuleClosed / 2)  // over the title
 
     // The terminals.
     let termOrigin = CGPoint(x: W * 0.06, y: H * 0.25)
@@ -261,7 +259,7 @@ private struct ResumedTerminal: View {
     let resumedB = captureWindow(ResumedTerminal(promptText: promptText, answered: true), size: resumedSize, title: resumedTitle)!
 
     // The status panel after the launch: nothing due, Upcoming only (StatusPanelView, the popover a left click opens: StatusItem.togglePopover).
-    let panel = capture(StatusPanelView(store: doneStore), width: 360)
+    let panel = capture(StatusPanelView(store: doneStore).clipShape(RoundedRectangle(cornerRadius: 16)), width: StatusPanelView.width)
     let panelSize = CGSize(width: CGFloat(panel.width) / Demo.scale, height: CGFloat(panel.height) / Demo.scale)
     let item = Canvas(background: nil).menuBar(app: StatusItem(text: glyphSlot(glyphSize)), clock: clockDue, appName: "Terminal",
                                                menus: ["Shell", "Edit", "View", "Window", "Help"])
@@ -292,7 +290,7 @@ private struct ResumedTerminal: View {
         return c.image
     }
 
-    // 3. click Resume Session: the button says "Starting…" and is disabled while the launch is in flight.
+    // 3. click Resume: the button says "Starting…" and is disabled while the launch is in flight.
     let click3 = 0.9
     let path3 = CursorPath(start: hoverAt, moves: [.init(t0: 0.1, t1: 0.7, to: resumeAt)], clicks: [click3])
     let s3 = Scene(name: "resume", duration: 2.2, caption: "One click resumes the same agent session") { t in
@@ -337,8 +335,9 @@ private struct ResumedTerminal: View {
 
 @main struct AgentRemindersDemo {
     @MainActor static func main() {
-        // The pop-up's source tag: a renderer has no app icon.
-        PopupSourceTag.iconOverride = NSImage(contentsOf: URL(fileURLWithPath: ProcessInfo.processInfo.environment["AGENT_REMINDERS_ASSETS"]!).appendingPathComponent("AppIcon.icns"))
+        // The pop-up's source tag and the panel's ring: a renderer has no app icon.
+        PDApp.name = "Agent Reminders"
+        PDApp.icon = NSImage(contentsOf: URL(fileURLWithPath: ProcessInfo.processInfo.environment["AGENT_REMINDERS_ASSETS"]!).appendingPathComponent("AppIcon.icns"))
         Demo.run(scenes: agentRemindersScenes())
     }
 }

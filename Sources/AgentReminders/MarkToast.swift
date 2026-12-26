@@ -1,45 +1,42 @@
+import PadinaDesignSystem
 import SwiftUI
 
-/// The small pop-up for an agent's mark (`AlertItem.mark`): one card, a third of a Capsule's width — the source tag, the
-/// state word, the title and the agent's note, ✕. No actions: it goes by itself after a few seconds (`PopupPrefs.markSeconds`).
+/// The small pop-up for an agent's mark (`AlertItem.mark`): one card, narrower than the others: the app's icon, the state word, the title
+/// and the agent's note, ✕. No actions: it goes by itself after a few seconds (`PopupPrefs.markSeconds`).
 struct MarkToast: View {
     static let width: CGFloat = 320
-    let content: PopupContent
+    /// Its `state`, `title`, `quote` (the note) and `close`.
+    let notice: PDNotice
     let state: PopupState
-
-    @Environment(\.popupTheme) private var theme
+    @Environment(\.pdTheme) private var theme
     @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
-        VStack(alignment: .leading, spacing: 2) {
+        let shape = RoundedRectangle(cornerRadius: PDRadius.notice, style: .continuous)
+        VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 6) {
-                PopupSourceTag(iconOnly: true)
-                Label(content.stateWord, systemImage: content.stateSymbol)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(theme.signal(content.level))
-                    .lineLimit(1)
+                Image(nsImage: PDApp.icon ?? NSApp.applicationIconImage).resizable().interpolation(.high).frame(width: 15, height: 15)
+                    .accessibilityLabel(PDApp.name)
+                PDPill(notice.state, symbol: notice.symbol, role: notice.role, filled: true)
                 Spacer(minLength: 4)
-                if let close = content.close {
-                    Button(action: close.run) { Label(close.title, systemImage: close.symbol) }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(PopupButtonStyle(level: content.level, flat: true, padding: 4))
-                        .help(close.help)
+                if let close = notice.close {
+                    Button { close.run?() } label: {
+                        Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(theme.secondaryInk).frame(width: 22, height: 22).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).pdTip(close.tip).accessibilityLabel(close.title)
                 }
             }
-            Text(verbatim: content.title).font(.system(size: 12, weight: .medium)).foregroundStyle(theme.ink).lineLimit(1)
-            if !content.meta.isEmpty {
-                Text(verbatim: content.meta).font(.system(size: 11)).foregroundStyle(theme.secondaryInk).lineLimit(2)
-            }
+            Text(verbatim: notice.title ?? "").font(PDType.rowTitle).foregroundStyle(theme.ink).lineLimit(1)
+            if let note = notice.quote { Text(verbatim: note).font(PDType.meta).foregroundStyle(theme.secondaryInk).lineLimit(2) }
         }
-        .padding(.horizontal, 12).padding(.vertical, 8)
+        .padding(.leading, 12).padding(.trailing, 8).padding(.top, 7).padding(.bottom, 10)
         .frame(width: Self.width, alignment: .topLeading)
         .fixedSize(horizontal: false, vertical: true)
-        .background(PopupView.surface(shape, theme: theme, opaque: contrast == .increased || reduceTransparency))
-        .clipShape(shape)
+        .background(shape.fill(theme.surface))
+        .overlay(shape.strokeBorder(contrast == .increased ? theme.ink : theme.stroke, lineWidth: contrast == .increased ? 2 : 1))
+        .shadow(color: theme.shadow, radius: 12, y: 6)
         .contentShape(shape)
-        .onHover { state.pointerInside = $0 }
+        .onHover { state.onCard = $0 }
         .accessibilityElement(children: .combine)
     }
 }

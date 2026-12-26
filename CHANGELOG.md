@@ -6,6 +6,9 @@ All notable changes to Agent Reminders are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- A new look for the whole app: the menu-bar panel, the pop-ups, the window, the reminder sheet, About and the first-run window. The panel starts with one sentence, such as "4 of 7 need you", each due reminder is a card with its action and Done on it, and a click on a card opens its other actions. A reminder closed in the panel can be brought back with Undo. A Capsule stays open with its pin. Every setting, menu and shortcut is where it was.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added

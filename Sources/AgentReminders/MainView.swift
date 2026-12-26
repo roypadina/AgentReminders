@@ -1,5 +1,6 @@
 import AppKit
 import AgentRemindersCore
+import PadinaDesignSystem
 import SwiftUI
 
 /// The main window's sidebar: one row per state, with counts (§7.3).
@@ -115,7 +116,8 @@ struct MainView: View {
         } detail: {
             content
                 .disabled(store.fileProblem != nil)
-                .safeAreaInset(edge: .top, spacing: 0) { FileProblemBanner(store: store) }
+                .safeAreaInset(edge: .top, spacing: 0) { if store.fileProblem != nil { FileProblemBanner(store: store).padding(10) } }
+                .background(Look.theme.window)
         }
         .navigationTitle(current.title)
         .searchable(text: $search, placement: .toolbar, prompt: "Search")
@@ -144,6 +146,7 @@ struct MainView: View {
         .onChange(of: search) { prune() }
         .onChange(of: store.reveals, initial: true) { showRevealed() }
         .frame(minWidth: 640, minHeight: 400)
+        .windowLook()
     }
 
     private func sidebarRow(_ f: MainFilter) -> some View {
@@ -166,7 +169,7 @@ struct MainView: View {
                             Section {
                                 ForEach(section.items) { row($0) }
                             } header: {
-                                Text(verbatim: section.title).contextMenu {
+                                Text(verbatim: section.title).font(PDType.heading).foregroundStyle(Look.theme.ink).contextMenu {
                                     if let token = section.items.first.flatMap({ ReminderSearch.token(for: $0, group: group) }) {
                                         Button(token.title) { search = token.query }
                                     }
@@ -175,6 +178,7 @@ struct MainView: View {
                         }
                     }
                 }
+                .listStyle(.plain).scrollContentBackground(.hidden).contentMargins(.vertical, 6, for: .scrollContent)
                 .contextMenu(forSelectionType: String.self) { ids in
                     ReminderMenuItems(store: store, ids: ids)
                 } primaryAction: { ids in
@@ -188,7 +192,8 @@ struct MainView: View {
     }
 
     private func row(_ r: Reminder) -> some View {
-        ReminderRow(reminder: r, now: store.now, showState: current == .all).tag(r.id).id(r.id)
+        ReminderRow(reminder: r, now: store.now, showState: current == .all, failed: store.failures[r.id] != nil)
+            .pdListSelection(store.selection.contains(r.id)).tag(r.id).id(r.id)
     }
 
     /// Sections in list order; one untitled section when not grouped.
@@ -224,29 +229,22 @@ struct MainView: View {
         if !search.isEmpty {
             ContentUnavailableView.search(text: search)
         } else {
-            switch current {
-            case .due:
-                ContentUnavailableView("Nothing is due", systemImage: "bell",
-                                       description: Text("A reminder shows here when its time comes."))
-            case .snoozed:
-                ContentUnavailableView("Nothing is snoozed", systemImage: "moon.zzz",
-                                       description: Text("Snoozed reminders wait here until their new time."))
-            case .expired:
-                ContentUnavailableView("Nothing has expired", systemImage: current.symbol,
-                                       description: Text("A reminder that was too late for its own rules expires here, without a pop-up."))
-            case .done, .dismissed:
-                ContentUnavailableView("No \(current.title.lowercased()) reminders", systemImage: current.symbol,
-                                       description: Text("\(current.title) reminders are kept here for 30 days."))
-            case .upcoming, .all:
-                ContentUnavailableView {
-                    Label("No reminders yet", systemImage: "clock.arrow.circlepath")
-                } description: {
-                    Text("Your agents add them with `agent-reminders add`, or add one yourself.")
-                } actions: {
-                    Button("New Reminder") { ReminderEditor.show(store: store, id: nil) }
-                    Button("Set Up Agents…") { SettingsWindow.shared.show(tab: "Agents") }
+            Group {
+                switch current {
+                case .due: PDEmpty("Nothing is due", text: "A reminder shows here when its time comes.")
+                case .snoozed: PDEmpty("Nothing is snoozed", text: "Snoozed reminders wait here until their new time.", icon: "moon.zzz", role: .quiet)
+                case .expired: PDEmpty("Nothing has expired", text: "A reminder that was too late for its own rules expires here, without a pop-up.", icon: PDIcon(current.symbol), role: .quiet)
+                case .done, .dismissed: PDEmpty("No \(current.title.lowercased()) reminders", text: "\(current.title) reminders are kept here for 30 days.", icon: PDIcon(current.symbol), role: .quiet)
+                case .upcoming, .all:
+                    PDEmpty("No reminders yet", text: "Your agents add them with agent-reminders add, or add one yourself.", icon: "clock.arrow.circlepath", role: .news) {
+                        HStack(spacing: PDSpace.gap) {
+                            Button("New Reminder", systemImage: "plus") { ReminderEditor.show(store: store, id: nil) }.pdButton(.filled, tip: "Add a reminder yourself (⌘N)")
+                            Button("Set Up Agents…") { SettingsWindow.shared.show(tab: "Agents") }.pdButton(tip: "Teach Claude Code and Codex the agent-reminders command")
+                        }
+                    }
                 }
             }
+            .frame(maxHeight: .infinity)
         }
     }
 
@@ -265,69 +263,27 @@ struct MainView: View {
     }
 }
 
-/// One list row (§7.3): title, the state when the sidebar is All, the date; then what it runs, the setting session's name
-/// (or who set it) and its folder's name (the full folder in the tooltip and to VoiceOver).
+/// One list row (§7.3): title, the date; what it runs, the setting session's name (or who set it), its folder's name (the full folder in the
+/// tooltip) and its extras; then, when they say something, the state (the sidebar is All) and what the agent marked.
 struct ReminderRow: View {
     let reminder: Reminder
     let now: Date
     let showState: Bool
+    var failed = false
 
-    var body: some View {
-        let r = reminder, state = r.state(now: now)
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 6) {
-                Text(verbatim: r.title).font(.body.weight(state == .due ? .semibold : .regular)).lineLimit(1)
-                if showState {
-                    Chip(text: MainFilter(rawValue: state.rawValue)?.title ?? "", symbol: MainFilter(rawValue: state.rawValue)?.symbol ?? "",
-                         tint: state == .due ? Theme.accent : Theme.neutral)
-                }
-                if let phase = r.agentPhase, phase != .started {
-                    // "Automation ran" until the agent marks it; then what it marked.
-                    Chip(text: phase == .ran ? "Automation ran" : phase == .seen ? "Agent on it" : "Agent done",
-                         symbol: phase == .ran ? "bolt.circle" : phase == .seen ? "eye" : "checkmark.circle", tint: phase == .ran ? Theme.accent : Theme.neutral)
-                        .help(r.agentLine ?? "")
-                }
-                Spacer(minLength: 8)
-                Text(Remind.label(r.status == .scheduled ? r.fireAt : r.closedAt ?? r.fireAt, now: now))
-                    .foregroundStyle(.secondary).monospacedDigit().lineLimit(1).fixedSize()
-            }
-            HStack(spacing: 4) {
-                Image(systemName: r.actionSymbol).accessibilityHidden(true)
-                Text(verbatim: actionText)
-                Text(verbatim: "· " + (r.sessionName ?? (r.createdBy == "user" ? "by you" : "by agent")))
-                if !r.originFolder.isEmpty {
-                    Text(verbatim: "· \((r.originFolder as NSString).lastPathComponent)")
-                        .help(r.originFolder)
-                        .accessibilityLabel("· in \(r.originFolder)")
-                }
-                if r.closeWhenDone {
-                    Text("·")
-                    Label("closes when done", systemImage: "checkmark.circle")
-                }
-                if r.auto {
-                    Text("·")
-                    Label("Automatic", systemImage: "bolt.fill")
-                }
-                if let series = r.repeating {
-                    Text("·")
-                    Label(series.title.prefix(1).uppercased() + series.title.dropFirst(), systemImage: "repeat")
-                }
-            }
-            .font(.callout)
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-        }
-        .padding(.vertical, 2)
-        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }  // a trailing Label would pull the separator under itself
-        .accessibilityElement(children: .combine)
-    }
+    var body: some View { PDListRow(content).help(reminder.originFolder) }
 
-    private var actionText: String {
-        switch reminder.action {
-        case .resume: "Resume \(reminder.agent.title) \((reminder.sessionID ?? "").prefix(4))…"
-        case .new: "New \(reminder.agent.title) session"
-        case .remind: "Reminder only"
-        case .command: "Run a command"
-        }
+    private var content: PDRowContent {
+        let r = reminder, state = r.state(now: now), phase = r.agentPhase.flatMap(Look.pill)
+        var row = PDRowContent(r.title, role: Look.role(state, failed: failed), kind: PDKind(r.actionLabel, icon: PDIcon(Look.symbol(r, state))))
+        (row.strong, row.dimmed) = (state == .due, state == .dismissed || state == .expired)
+        row.stateSentence = r.agentLine ?? MainFilter(rawValue: state.rawValue)?.title
+        row.age = Remind.label(r.status == .scheduled ? r.fireAt : r.closedAt ?? r.fireAt, now: now)
+        // The state in words where the sidebar shows them all; only what needs the user has a pill for it.
+        let word = showState && state != .due ? MainFilter(rawValue: state.rawValue)?.title : nil
+        row.place = [word, r.listLine].compactMap { $0 }.joined(separator: " · ")
+        row.owner = r.extras
+        row.pills = [failed && state == .due ? Look.failed(r) : showState && state == .due ? Look.pill(state) : nil, phase].compactMap { $0 }
+        return row
     }
 }

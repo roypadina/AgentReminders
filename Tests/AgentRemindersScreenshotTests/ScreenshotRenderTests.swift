@@ -1,5 +1,6 @@
 import AppKit
 import AgentRemindersCore
+import PadinaDesignSystem
 import SwiftUI
 import XCTest
 @testable import AgentReminders
@@ -10,7 +11,8 @@ import XCTest
 @MainActor
 final class ScreenshotRenderTests: XCTestCase {
     override func setUp() {
-        PopupSourceTag.iconOverride = NSImage(contentsOf: Self.repo.appendingPathComponent("Assets/icons/AppIcon-1024.png"))  // a renderer has no app icon
+        PDApp.icon = NSImage(contentsOf: Self.repo.appendingPathComponent("Assets/icons/AppIcon-1024.png"))  // a renderer has no app icon
+        PDApp.name = "Agent Reminders"
     }
 
     func test_renderPanels() throws {
@@ -27,12 +29,13 @@ final class ScreenshotRenderTests: XCTestCase {
                 try save(name, p.view, p.size)
             }
             let open = popup(store, .reminder("1a2b3c4d"), open: true)
-            try save("alert-resume-open", open.view, open.size)
+            try save("alert-resume-open", open.view, NSSize(width: open.size.width, height: 200))
             let group = AlertBlock(store: Fixtures.groupStore(count: 3), items: (1...3).map { .reminder("9a00000\($0)") }, note: nil,
-                                   block: PopupBlockState(), state: PopupState(.hairline)) { _ in }
-            try save("alert-group", group.padding(20), NSSize(width: PopupBlockLayout.width + 40, height: 260))
-            try save("status-panel", StatusPanelView(store: store), NSSize(width: 360, height: 480))
-            try save("status-panel-empty", StatusPanelView(store: Fixtures.emptyStore()), NSSize(width: 360, height: 340))
+                                   block: PDNoticeBlock(), state: PopupState(.hairline)) { _ in }
+            try save("alert-group", group.padding(.top, 20), NSSize(width: Self.popupWidth, height: 360))
+            try save("status-panel", StatusPanelView(store: store), NSSize(width: StatusPanelView.width, height: 684))
+            try save("status-panel-open", StatusPanelView(store: store, startExpanded: "4d5e6f70"), NSSize(width: StatusPanelView.width, height: 684))
+            try save("status-panel-empty", StatusPanelView(store: Fixtures.emptyStore()), NSSize(width: StatusPanelView.width, height: 390))
         }
     }
 
@@ -59,26 +62,21 @@ final class ScreenshotRenderTests: XCTestCase {
         }
         let long = Fixtures.sampleStore()
         long.change(nil) { list in list[list.firstIndex { $0.id == "1a2b3c4d" }!].title = "Quarterly planning sync with the whole customer integrations team" }
-        var theme = PopupTheme.nativeGlass
         func cell(_ name: String, _ s: Store, _ item: AlertItem, style: PopupStyle? = nil, open: Bool = false) -> (name: String, view: AnyView, size: NSSize) {
             let p = popup(s, item, style: style, open: open)
-            return (name, AnyView(p.view.environment(\.popupTheme, theme)), p.size)
+            return (name, AnyView(p.view), p.size)
         }
         try row("Default ladder", [cell("ladder-due", store, .reminder("1a2b3c4d")), cell("ladder-returned", back, .reminder("5e1a7c90"))])
-        // shortcut: file names carry no theme while there is one; add its name when a second theme lands.
-        for each in PopupTheme.all {
-        theme = each
         for style in PopupStyle.allCases {
             for (popupCase, s, id) in [(PopupCase.due, store, "1a2b3c4d"), (.returned, back, "5e1a7c90")] {
                 let forms = style == .capsule ? [false, true] : [false]
-                try row("\(theme.name) · \(style.title) · \(popupCase.rawValue)", forms.map {
+                try row("\(style.title) · \(popupCase.rawValue)", forms.map {
                     cell("\(style.rawValue)-\(popupCase.rawValue)-\($0 ? "open" : style == .capsule ? "closed" : "card")", s, .reminder(id), style: style, open: $0)
                 })
             }
             try row("\(style.title) · launch error (opens fully)", [cell("\(style.rawValue)-error", store, .reminder("4d5e6f70"), style: style)])
             try row("\(style.title) · remind-only", [cell("\(style.rawValue)-remind", store, .reminder("3c4d5e6f"), style: style, open: true)])
             try row("\(style.title) · long title", [false, true].map { cell("\(style.rawValue)-long-\($0 ? "open" : style == .capsule ? "closed" : "card")", long, .reminder("1a2b3c4d"), style: style, open: $0) })
-        }
         }
         try row("Settings › Pop-ups", [("settings-popups", AnyView(PopupsTab(store: store)), NSSize(width: SettingsTabs.width, height: PopupsTab.height))])
         let index = try XCTUnwrap(GuideApp.tour.firstIndex { $0.id == "popup-styles" })
@@ -90,9 +88,9 @@ final class ScreenshotRenderTests: XCTestCase {
             <style>body{font:13px -apple-system,sans-serif;margin:24px;background:#f4f4f6}h3{margin:28px 0 8px}
             .row{display:flex;flex-wrap:wrap;gap:16px}figure{margin:0;padding:16px;border-radius:10px}
             .light{background:#dfe4ec}.dark{background:#1c1f26;color:#ccc}figcaption{margin-top:6px;font:11px ui-monospace,monospace}</style>
-            <h1>Agent Reminders pop-up styles (Native Glass)</h1><p>Default ladder: a Capsule when a reminder comes due, a Hairline card when it
-            comes back (from a snooze, or still due after 10 minutes). A single Capsule opens on hover or a click on its title or chevron, and on its own
-            when the reminder came back or its launch failed. Made-up data. Material renders flat offscreen.</p>
+            <h1>Agent Reminders pop-up styles</h1><p>Default ladder: a Capsule when a reminder comes due, a Hairline card when it
+            comes back (from a snooze, or still due after 10 minutes). A single Capsule opens on hover or by its pin, and on its own
+            when the reminder came back or its launch failed. Made-up data.</p>
             \(sections.joined(separator: "\n"))
             """
         try html.write(to: dir.appendingPathComponent("index.html"), atomically: true, encoding: .utf8)
@@ -127,7 +125,7 @@ final class ScreenshotRenderTests: XCTestCase {
                  ReminderEditorView(store: store, request: EditorRequest(reminderID: "c0de0004"), home: home, recent: { [] }), NSSize(width: 480, height: 1400))
         try save("main-window", "Main window: Automatic badges, Expired in the sidebar",
                  MainView(store: store, filter: .all, group: .none, sidebarHighlight: false), NSSize(width: 820, height: 640))
-        try save("status-panel", "Status panel", StatusPanelView(store: store), NSSize(width: 360, height: 620))
+        try save("status-panel", "Status panel", StatusPanelView(store: store), NSSize(width: StatusPanelView.width, height: 684))
         try pop("ran-capsule", "Ran automatically (Capsule, closed)", store, .ran("c0de0005"))
         try pop("ran-capsule-open", "Ran automatically (Capsule, open)", store, .ran("c0de0005"), open: true)
         try pop("failed-run", "Automatic run failed (Hairline)", store, .reminder("c0de0002"))
@@ -179,9 +177,9 @@ final class ScreenshotRenderTests: XCTestCase {
         let ran = popup(store, .ran("a9e00001"), open: true)
         try save("ran-session", "Automation ran, waiting for the agent (Capsule, open)", ran.view, ran.size)
         for (id, mark) in [("a9e00002", Reminder.AgentMark.seen), ("a9e00003", .done), ("a9e00003", .dismissed)] {
-            let content = AlertContent.markContent(try XCTUnwrap(store.reminder(id)), mark, close: {})
+            let notice = AlertContent.markNotice(try XCTUnwrap(store.reminder(id)), mark, close: {})
             try save("mark-\(mark.rawValue)", "Small pop-up: \(AlertContent.markWord(mark))",
-                     MarkToast(content: content, state: PopupState(.hairline)).padding(20), NSSize(width: MarkToast.width + 40, height: 120))
+                     MarkToast(notice: notice, state: PopupState(.hairline)).padding(20), NSSize(width: MarkToast.width + 40, height: 120))
         }
         try save("settings-popups", "Settings › Pop-ups: Show grid", PopupsTab(store: store), NSSize(width: SettingsTabs.width, height: PopupsTab.height))
         let html = """
@@ -204,6 +202,7 @@ final class ScreenshotRenderTests: XCTestCase {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let screen = NSSize(width: 840, height: 900), menuBar: CGFloat = 24
         let visible = NSRect(x: 0, y: 0, width: screen.width, height: screen.height - menuBar)
+        let frame = PopupLayout.frame(.group, in: visible)
         /// `view` placed at `frame` (AppKit coordinates) on a wallpaper under a menu bar.
         func desk(_ view: some View, _ frame: NSRect) -> some View {
             ZStack(alignment: .topLeading) {
@@ -233,14 +232,11 @@ final class ScreenshotRenderTests: XCTestCase {
             var cells: [(String, String, AnyView, NSSize)] = []
             for (mode, caption) in [("collapsed", "Click to expand, all closed"), ("one-open", "Click to expand, row 2 clicked open"),
                                     ("always", "Always expanded")] {
-                let block = PopupBlockState()
-                block.room = visible.height - 2 * PopupBlockLayout.margin
+                let block = PDNoticeBlock()
+                block.room = frame.height - PDNoticeStyle.group.inset
                 block.always = mode == "always"
-                if mode == "one-open" { block.toggle(items[1].key) }
+                if mode == "one-open" { block.expanded = items[1].key }
                 let view = AlertBlock(store: store, items: items, note: nil, block: block, state: PopupState(.hairline)) { _ in }
-                let host = NSHostingView(rootView: view)
-                host.layoutSubtreeIfNeeded()
-                let frame = PopupBlockLayout.frame(width: PopupBlockLayout.width, height: ceil(host.fittingSize.height), in: visible)
                 cells.append(("block-\(count)-\(mode)", caption, AnyView(desk(view, frame)), screen))
             }
             try row("\(count) reminders due", cells)
@@ -248,32 +244,27 @@ final class ScreenshotRenderTests: XCTestCase {
         // Mixed: a failed automatic run, a launch failure, a ran-automatically notice and a file note (all but the notice urgent).
         let automation = Fixtures.automationStore()
         let mixedItems: [AlertItem] = [.reminder("c0de0002"), .reminder("1a2b3c4d"), .ran("c0de0005"), .note]
-        let mixedBlock = PopupBlockState()
-        mixedBlock.room = visible.height - 2 * PopupBlockLayout.margin
+        let mixedBlock = PDNoticeBlock()
+        mixedBlock.room = frame.height - PDNoticeStyle.group.inset
         let mixed = AlertBlock(store: automation, items: mixedItems, note: ("Reminders File Problem", "Agent Reminders could not read reminders.json: the file is from a newer version. It was left alone; nothing was saved."),
                                block: mixedBlock, state: PopupState(.hairline)) { _ in }
-        let mixedHost = NSHostingView(rootView: mixed)
-        mixedHost.layoutSubtreeIfNeeded()
         try row("Mixed: failed run, due, ran automatically, file note", [("block-mixed", "Urgent rows open; the notice collapsed",
-            AnyView(desk(mixed, PopupBlockLayout.frame(width: PopupBlockLayout.width, height: ceil(mixedHost.fittingSize.height), in: visible))), screen)])
+            AnyView(desk(mixed, frame)), screen)])
         let longGroup = Fixtures.groupStore(count: 3)
         longGroup.change(nil) { $0[0].title = "Quarterly planning sync with the whole customer integrations team" }
-        let longBlock = PopupBlockState()
-        longBlock.room = visible.height - 2 * PopupBlockLayout.margin
+        let longBlock = PDNoticeBlock()
+        longBlock.room = frame.height - PDNoticeStyle.group.inset
         let longView = AlertBlock(store: longGroup, items: longGroup.due.map { .reminder($0.id) }, note: nil, block: longBlock, state: PopupState(.hairline)) { _ in }
-        let longHost = NSHostingView(rootView: longView)
-        longHost.layoutSubtreeIfNeeded()
         try row("Long title in a row", [("block-long", "A long title truncates in its row",
-            AnyView(desk(longView, PopupBlockLayout.frame(width: PopupBlockLayout.width, height: ceil(longHost.fittingSize.height), in: visible))), screen)])
+            AnyView(desk(longView, frame)), screen)])
         let single = Fixtures.groupStore(count: 1)
         var capsules: [(String, String, AnyView, NSSize)] = []
         for open in [false, true] {
             let state = PopupState(.capsule)
             state.pinned = open
-            let frame = PopupBlockLayout.frame(width: PopupStyle.capsule.width, inset: PopupStyle.capsule.inset,
-                                               height: PopupStyle.capsuleOpen + PopupStyle.capsule.inset, in: visible)
+            let frame = PopupLayout.frame(.capsule, in: visible)
             let view = AlertContent(store: single, item: .reminder("9a000001"), note: nil, state: state, onClose: {})
-            capsules.append(("single-capsule-\(open ? "open" : "closed")", open ? "Clicked open (title or chevron)" : "Closed (hover or a click opens it)",
+            capsules.append(("single-capsule-\(open ? "open" : "closed")", open ? "Pinned open" : "Closed (hover or its pin opens it)",
                              AnyView(desk(view, frame)), NSSize(width: screen.width, height: 260)))
         }
         try row("One reminder due: the Capsule", capsules)
@@ -290,9 +281,8 @@ final class ScreenshotRenderTests: XCTestCase {
             .row{display:flex;flex-wrap:wrap;gap:16px}figure{margin:0;padding:16px;border-radius:10px}
             .light{background:#dfe4ec}.dark{background:#1c1f26;color:#ccc}figcaption{margin-top:6px;font:11px ui-monospace,monospace}</style>
             <h1>Agent Reminders: due reminders in one block</h1><p>Two or more due: one card, top-right, its top edge fixed. A row
-            opens by a click on its title or chevron (the open one closes) and the card grows downward; nothing moves on hover.
-            At most 5 rows, then "+N more". A row back from a snooze is always open. Made-up data; material and shadows render
-            flat offscreen.</p>
+            opens by a click (the open one closes) and the card grows downward; nothing moves on hover.
+            At most 5 rows, then "+N more". A row back from a snooze starts open. Made-up data.</p>
             \(sections.joined(separator: "\n"))
             """
         try html.write(to: dir.appendingPathComponent("index.html"), atomically: true, encoding: .utf8)
@@ -305,15 +295,13 @@ final class ScreenshotRenderTests: XCTestCase {
         let dir = base.hasSuffix("dismiss-controls") ? URL(fileURLWithPath: base) : URL(fileURLWithPath: base).appendingPathComponent("dismiss-controls")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let store = Fixtures.groupStore(count: 2)
-        let block = PopupBlockState()
+        let block = PDNoticeBlock()
         let view = AlertBlock(store: store, items: store.due.map { .ran($0.id) }, note: nil, block: block, state: PopupState(.hairline)) { _ in }
-        let host = NSHostingView(rootView: view)
-        host.layoutSubtreeIfNeeded()
-        let size = NSSize(width: PopupBlockLayout.width + 40, height: ceil(host.fittingSize.height) + 40)
+        let size = NSSize(width: Self.popupWidth, height: 270)
         var figures: [String] = []
         for dark in [false, true] {
             let file = "stack-\(dark ? "dark" : "light").png"
-            try render(view.padding(20), size: size, dark: dark, to: dir.appendingPathComponent(file))
+            try render(view.padding(.top, 20), size: size, dark: dark, to: dir.appendingPathComponent(file))
             figures.append("<figure class=\"\(dark ? "dark" : "light")\"><img src=\"\(file)\" width=\"\(Int(size.width))\"><figcaption>\(dark ? "Dark" : "Light")</figcaption></figure>")
         }
         let html = """
@@ -354,11 +342,10 @@ final class ScreenshotRenderTests: XCTestCase {
         let capsule = popup(store, .reminder("1a2b3c4d"), open: true)
         try save("popup-capsule-open", "One due: the Capsule's meta line", capsule.view, capsule.size)
         let group = Fixtures.groupStore(count: 3)
-        let block = PopupBlockState()
-        block.always = true
+        let block = PDNoticeBlock(always: true)
         try save("popup-block-rows", "Group block, Always expanded: each row's meta line",
-                 AlertBlock(store: group, items: group.due.map { .reminder($0.id) }, note: nil, block: block, state: PopupState(.hairline)) { _ in }.padding(20),
-                 NSSize(width: PopupBlockLayout.width + 40, height: 520))
+                 AlertBlock(store: group, items: group.due.map { .reminder($0.id) }, note: nil, block: block, state: PopupState(.hairline)) { _ in }.padding(.top, 20),
+                 NSSize(width: Self.popupWidth, height: 620))
         let html = """
             <!doctype html><meta charset="utf-8"><title>Agent Reminders session details</title>
             <style>body{font:13px -apple-system,sans-serif;margin:24px;background:#f4f4f6}.row{display:flex;flex-wrap:wrap;gap:16px}
@@ -415,14 +402,13 @@ final class ScreenshotRenderTests: XCTestCase {
 
     /// A closed Capsule paints nothing where only the open shape goes: clicks there pass through to the window below.
     func test_closedCapsuleIsTransparentBelowItsPill() throws {
-        let state = PopupState(.capsule)
-        let size = NSSize(width: PopupStyle.capsule.width + 2 * PopupStyle.capsule.inset, height: PopupStyle.capsuleOpen + PopupStyle.capsule.inset)
+        let state = PopupState(.capsule), size = PDNoticeStyle.capsule.windowSize
         let view = AlertContent(store: Fixtures.sampleStore(), item: .reminder("1a2b3c4d"), note: nil, state: state, onClose: {})
         let rep = try bitmap(view, size: size, dark: false, background: false)
         func alpha(_ x: CGFloat, _ y: CGFloat) -> CGFloat { rep.colorAt(x: Int(x * 2), y: Int(y * 2))?.alphaComponent ?? 1 }
         XCTAssertGreaterThan(alpha(size.width / 2, 28), 0.5, "the pill itself is drawn")
-        XCTAssertEqual(alpha(size.width / 2, 120), 0, "below the pill and its shadow")
-        XCTAssertEqual(alpha(PopupStyle.capsule.inset + 40, 130), 0)
+        XCTAssertEqual(alpha(size.width / 2, 200), 0, "below the pill and its shadow")
+        XCTAssertEqual(alpha(PDNoticeStyle.capsule.inset + 40, 250), 0)
     }
 
     /// The windows: main window grouped by session, the editor (resume and remind-only), the three Settings tabs, About and
@@ -514,7 +500,7 @@ final class ScreenshotRenderTests: XCTestCase {
     func test_statusPanelFirstHeight() throws {
         guard ProcessInfo.processInfo.environment["RENDER_DIR"] != nil else { throw XCTSkip("set RENDER_DIR=<dir> to render") }
         let host = NSHostingView(rootView: StatusPanelView(store: Fixtures.sampleStore()))
-        let win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 100), styleMask: [.borderless], backing: .buffered, defer: false)
+        let win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: StatusPanelView.width, height: 100), styleMask: [.borderless], backing: .buffered, defer: false)
         win.contentView = host  // never ordered on screen
         host.layoutSubtreeIfNeeded()
         let first = host.fittingSize
@@ -522,14 +508,15 @@ final class ScreenshotRenderTests: XCTestCase {
         print("status panel height: first \(first.height), settled \(host.fittingSize.height)")
     }
 
-    /// A panel's view as it shows alone, in its case's style unless `style` is given, on a 20 pt margin.
+    private static let popupWidth = PDNoticeStyle.group.windowSize.width
+
+    /// A pop-up as it shows alone, in its case's style unless `style` is given.
     private func popup(_ store: Store, _ item: AlertItem, style: PopupStyle? = nil, open: Bool = false) -> (view: some View, size: NSSize) {
         let resolved = AlertPanels.resolve(item, store: store, styles: [:])
         let state = PopupState(style ?? resolved.style)
-        state.forced = resolved.forced || open
-        let height = state.style == .capsule ? PopupStyle.capsuleOpen + PopupStyle.capsule.inset : 190
-        let size = NSSize(width: state.style.width + 2 * state.style.inset + 40, height: height + 40)
-        return (AlertContent(store: store, item: item, note: nil, state: state, onClose: {}).padding(20), size)
+        (state.forced, state.pinned) = (resolved.forced, open)
+        let height: CGFloat = state.style == .capsule && !open && !resolved.forced ? 130 : 270
+        return (AlertContent(store: store, item: item, note: nil, state: state, onClose: {}).padding(.top, 20), NSSize(width: Self.popupWidth, height: height))
     }
 
     /// Review renders of the feedback card and form (light + dark): RENDER_FEEDBACK_DIR=<dir>.
@@ -545,7 +532,7 @@ final class ScreenshotRenderTests: XCTestCase {
             func save(_ name: String, _ view: some View, _ size: NSSize) throws {
                 try render(view, size: size, dark: dark, to: URL(fileURLWithPath: dir).appendingPathComponent("\(name)-\(mode).png"))
             }
-            try save("card", FeedbackCardView(appName: "Agent Reminders", accent: Theme.accentFill, onAccent: .white), NSSize(width: 396, height: 250))
+            try save("card", FeedbackCardView(appName: "Agent Reminders", accent: Look.theme.accent, onAccent: Look.theme.onAccent), NSSize(width: 396, height: 250))
             for kind in FeedbackKind.allCases {
                 let model = FeedbackFormModel(app: app, kind: kind)
                 if kind == .bug { model.title = "Resume does nothing in VS Code"; model.details = "The pop-up closes but no session opens." }
@@ -570,6 +557,7 @@ final class ScreenshotRenderTests: XCTestCase {
     private func bitmap(_ view: some View, size: NSSize, dark: Bool, background: Bool = true) throws -> NSBitmapImageRep {
         let host = NSHostingView(rootView: view.frame(width: size.width, height: size.height, alignment: .top)
             .background(background ? Color(nsColor: .windowBackgroundColor) : .clear)
+            .environment(\.pdTheme, Look.theme)
             .environment(\.controlActiveState, .key))
         host.frame = NSRect(origin: .zero, size: size)
         let win = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)

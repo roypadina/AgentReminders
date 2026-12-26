@@ -1,5 +1,6 @@
 import AppKit
 import AgentRemindersCore
+import PadinaDesignSystem
 import SwiftUI
 
 /// What a pop-up shows: a due reminder, a note (the reminders file was unreadable), a reminder that ran automatically,
@@ -74,14 +75,9 @@ enum PopupCase: String, CaseIterable {
 /// every action also lives in the status menu (MBX-22). No keyboard shortcuts on the panel.
 private final class AlertNSPanel: NSPanel {}
 
-/// Clicks reach the buttons even though the panel never becomes key.
-final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-}
-
 /// One pop-up window top-right: one item alone takes its case's style (`PopupCase`); two or more (due reminders, then
 /// automatic-run notices, then a file note) are one group block (`AlertBlock`) whose rows open on a click, or are always
-/// open (Settings › Pop-ups › Reminders in a group). Nothing in the block moves on hover; a single Capsule opens. `sync` follows the Store: a row goes as soon as
+/// open (Settings › Pop-ups › Reminders in a group). `sync` follows the Store: a row goes as soon as
 /// its reminder is no longer due. Settings' Preview takes the window alone until it is closed.
 @MainActor
 final class AlertPanels {
@@ -106,16 +102,17 @@ final class AlertPanels {
     private(set) var marks: [(id: String, mark: Reminder.AgentMark, at: Date)] = []
     private var preview: PopupCase?
     private weak var store: Store?
-    let block = PopupBlockState()
+    let block = PDNoticeBlock()
+    /// The tooltips and the Snooze menu of the pop-up on screen.
+    private let floats = PDFloatPanels(theme: Look.theme)
     /// Reminder id → the `fireAt` its sound played for: once per reminder per fire.
     private var sounded: [String: Date] = [:]
     private var lastSound = Date.distantPast
     private var nextAnnouncement = Date.distantPast
-    private var reflowQueued = false
 
     var isEmpty: Bool { entry == nil }
 
-    private init() { block.onChange = { [weak self] in self?.queueReflow() } }
+    private init() {}
 
     /// `due`: oldest first, empty while alerts are paused.
     func sync(_ due: [Reminder], store: Store) {
@@ -131,10 +128,10 @@ final class AlertPanels {
         apply()
     }
 
-    /// Re-reads each item's case (a reminder left unhandled turns `returned`, a launch failed) and re-measures.
+    /// Re-reads each item's case (a reminder left unhandled turns `returned`, a launch failed) and places the window.
     func refit() {
         updateStates()
-        queueReflow()
+        place()
     }
 
     /// Settings › Pop-ups changed: the open pop-up follows (under the pointer, once it leaves).
@@ -209,11 +206,13 @@ final class AlertPanels {
         let shown = preview.map { [AlertItem.preview($0)] } ?? items
         let target = Self.target(shown, current: entry?.item, held: entry?.state.pointerInside == true)
         rows = target == .block ? shown : []
-        if let expanded = block.expanded, !rows.contains(where: { $0.key == expanded }) { block.expanded = nil }
+        let keys = Set(rows.map(\.key))
+        if let expanded = block.expanded, !keys.contains(expanded) { block.expanded = nil }
+        if !block.closed.isSubset(of: keys) { block.closed.formIntersection(keys) }
         if entry?.item != target {
             if let entry { remove(entry) }
             entry = target.flatMap { add($0, store: store) }
-        } else if let entry, let host = entry.panel.contentView as? FirstMouseHostingView<AnyView> {
+        } else if let entry, let host = entry.panel.contentView as? PDFirstMouseHostingView<AnyView> {
             host.rootView = root(entry.item, store: store, state: entry.state)  // the rows, a newer note
         }
         refit()
@@ -231,16 +230,13 @@ final class AlertPanels {
     }
 
     private func root(_ item: AlertItem, store: Store, state: PopupState) -> AnyView {
-        if item == .block {
-            // Top-aligned: while the window animates to a new height the card stays put under the menu bar.
-            return AnyView(AlertBlock(store: store, items: rows, note: note, marks: marks, block: block, state: state) { [weak self] in self?.close($0) }
-                .frame(maxHeight: .infinity, alignment: .top))
+        let close: (AlertItem) -> Void = { [weak self] in self?.close($0) }
+        let view = if item == .block {
+            AnyView(AlertBlock(store: store, items: rows, note: note, marks: marks, block: block, state: state, close: close))
+        } else {
+            AnyView(AlertContent(store: store, item: item, note: note, state: state, marks: marks) { close(item) })
         }
-        if case .mark = item {
-            return AnyView(MarkToast(content: AlertContent(store: store, item: item, note: note, state: state, marks: marks) { [weak self] in self?.close(item) }.content,
-                                     state: state))
-        }
-        return AnyView(AlertContent(store: store, item: item, note: note, state: state, marks: marks) { [weak self] in self?.close(item) })
+        return AnyView(view.environment(\.pdFloats, floats.floats).environment(\.pdTheme, Look.theme))
     }
 
     /// The style an item takes now, and whether it must open fully (it came back, its launch failed, a note to read).
@@ -274,28 +270,26 @@ final class AlertPanels {
         let resolved = Self.resolve(item, store: store, styles: PopupCase.saved)
         let state = PopupState(resolved.style)
         state.forced = resolved.forced
-        let panel = AlertNSPanel(contentRect: NSRect(x: 0, y: 0, width: state.style.width, height: PopupStyle.capsuleClosed),
+        let panel = AlertNSPanel(contentRect: PopupLayout.frame(Self.shape(item, state), in: screen.visibleFrame),
                                  styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
         panel.isReleasedWhenClosed = false  // owned by `entry`; avoids AppKit double release on close()
         panel.isFloatingPanel = true
         panel.level = .statusBar
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-        panel.hasShadow = state.style.inset == 0  // a compact style draws its own shadow inside its transparent inset
+        panel.hasShadow = false  // the card draws its own, inside the window's transparent edge
         panel.backgroundColor = .clear
         panel.isOpaque = false
-        let host = FirstMouseHostingView(rootView: root(item, store: store, state: state))
+        block.room = panel.frame.height - PDNoticeStyle.group.inset
+        let host = PDFirstMouseHostingView(rootView: root(item, store: store, state: state))
         host.sizingOptions = []
         panel.contentView = host
-        // Next turn: the hosting view measures new content only after SwiftUI has updated it.
-        state.onStyleChange = { [weak self] in self?.queueReflow() }
-        state.onOpenChange = { [weak self] in self?.queueReflow() }
+        state.onStyleChange = { [weak self] in self?.place() }
         state.onPointerLeft = { [weak self] in self?.apply() }  // a held change to or from the block
         let entry = Entry(item: item, panel: panel, state: state)
-        block.room = screen.visibleFrame.height - 2 * PopupBlockLayout.margin
-        panel.setFrame(frame(entry, in: screen.visibleFrame), display: false)
         panel.alphaValue = 0
         panel.orderFrontRegardless()
+        floats.attach(panel) { [weak state] in state?.onMenu = $0 }
         NSAnimationContext.runAnimationGroup { ctx in
             ctx.duration = 0.25  // a fade only: no slide, so Reduce Motion needs no special case
             panel.animator().alphaValue = 1
@@ -304,6 +298,7 @@ final class AlertPanels {
     }
 
     private func remove(_ entry: Entry) {
+        floats.detach(entry.panel)
         NSAnimationContext.runAnimationGroup({ ctx in
             ctx.duration = 0.15
             entry.panel.animator().alphaValue = 0
@@ -314,47 +309,16 @@ final class AlertPanels {
         })
     }
 
-    /// The window's frame: a Capsule's is fixed (its open shape and transparent inset), a card's is its content's height.
-    private func frame(_ entry: Entry, in visible: NSRect) -> NSRect {
-        let style = entry.state.style
-        if entry.item != .block, style == .capsule {
-            return PopupBlockLayout.frame(width: style.width, inset: style.inset, height: PopupStyle.capsuleOpen + style.inset, in: visible)
-        }
-        let height = store.map { Self.height(root(entry.item, store: $0, state: entry.state)) } ?? 0
-        let width = entry.item == .block ? PopupBlockLayout.width : { if case .mark = entry.item { MarkToast.width } else { style.width } }()
-        return PopupBlockLayout.frame(width: width, height: height, in: visible)
-    }
+    private static func shape(_ item: AlertItem, _ state: PopupState) -> PDNoticeStyle { item == .block ? .group : state.style.notice }
 
-    /// The content's height. A separate host: the panel's own has `sizingOptions = []` (so it never resizes the window
-    /// itself), and with that its `fittingSize` is 0, which left every Hairline pop-up and the block 0 high.
-    static func height(_ root: AnyView) -> CGFloat { ceil(NSHostingView(rootView: root).fittingSize.height) }
-
-    private func queueReflow() {
-        guard !reflowQueued else { return }
-        reflowQueued = true
-        DispatchQueue.main.async { [weak self] in
-            self?.reflowQueued = false
-            self?.reflow()
-        }
-    }
-
-    /// Size the window to its content, its top edge fixed; a new height animates (instant under Reduce Motion).
+    /// The window where its style's goes; the card opens and closes inside it, so nothing here follows the content.
     // shortcut: follows the screen under the mouse now; per-screen placement if it matters.
-    private func reflow() {
+    private func place() {
         guard let entry, let screen = Self.screenUnderMouse() else { return }
-        let room = screen.visibleFrame.height - 2 * PopupBlockLayout.margin
-        if block.room != room {
-            block.room = room
-            return queueReflow()  // the fold changed: measure after SwiftUI has redrawn
-        }
-        let shadow = entry.state.style.inset == 0
-        if entry.panel.hasShadow != shadow { entry.panel.hasShadow = shadow }
-        let frame = frame(entry, in: screen.visibleFrame)
-        guard frame != entry.panel.frame else { return }
-        NSAnimationContext.runAnimationGroup({ ctx in
-            ctx.duration = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : 0.2
-            entry.panel.animator().setFrame(frame, display: true)
-        }, completionHandler: { entry.panel.invalidateShadow() })
+        let frame = PopupLayout.frame(Self.shape(entry.item, entry.state), in: screen.visibleFrame)
+        let room = frame.height - PDNoticeStyle.group.inset
+        if entry.item == .block, block.room != room { block.room = room }
+        if frame != entry.panel.frame { entry.panel.setFrame(frame, display: true) }
     }
 
     /// "Glass", once per reminder per fire, at most once per 5 s; Settings › General can turn it off.
@@ -382,30 +346,37 @@ final class AlertPanels {
     }
 }
 
-/// Two or more pop-ups as one card (`PopupBlockView`) in the app's words: "N reminders due", a row per item, "+N more"
-/// opens the main window. A row that came back, failed or is a note is urgent: always open.
+/// Two or more pop-ups as one card in the app's words: "N reminders due", a row per item, and the button to the main window. A row that came back,
+/// failed or is a note is urgent: it starts open.
 struct AlertBlock: View {
     let store: Store
     let items: [AlertItem]
     let note: (title: String, text: String)?
     var marks: [(id: String, mark: Reminder.AgentMark, at: Date)] = []
-    let block: PopupBlockState
+    let block: PDNoticeBlock
     let state: PopupState
     let close: (AlertItem) -> Void
 
     var body: some View {
+        // "Dismiss All" runs every row's ✕ itself; the window goes with the last row (`AlertPanels.sync`).
+        PDNoticeView(notice, style: .group, block: block, onDismiss: {}, onHover: { state.onCard = $0 })
+    }
+
+    var notice: PDNotice {
         let due = items.filter { if case .reminder = $0 { true } else { false } }.count
         let word = due == 0 ? "\(items.count) notices" : due == 1 ? "1 reminder due" : "\(due) reminders due"
-        PopupBlockView(
-            header: PopupContent(title: word, meta: "", stateWord: word, stateSymbol: "bell.badge", level: .accent),
-            rows: items.map { item in
-                PopupRow(id: item.key, content: AlertContent(store: store, item: item, note: note, state: state, marks: marks) { close(item) }.content,
-                         urgent: AlertPanels.resolve(item, store: store, styles: [:]).forced)
-            },
-            more: PopupAction(title: "Open Agent Reminders", symbol: "macwindow", help: "Open the window with every reminder") {
-                MainWindow.shared.show()
-            },
-            block: block, state: state)
+        var group = PDNotice(word, role: due == 0 ? .news : .turn, symbol: "bell.badge")
+        group.behavior = .alwaysOpen
+        group.rows = items.map { item in
+            var row = AlertContent(store: store, item: item, note: note, state: state, marks: marks) { close(item) }.notice(row: true)
+            row.id = item.key
+            row.urgent = AlertPanels.resolve(item, store: store, styles: [:]).forced
+            return row
+        }
+        group.primary = PDNoticeAction("Open Agent Reminders", symbol: "macwindow", prominent: true, tip: "Open the window with every reminder") { MainWindow.shared.show() }
+        group.close = PDNoticeAction("Dismiss All", tip: "Dismiss every reminder here: they will not happen. Reopen them from Dismissed.")
+        group.close?.disabled = group.rows.contains { $0.close?.disabled == true }
+        return group
     }
 }
 
@@ -425,9 +396,13 @@ enum GroupRows: String, CaseIterable {
     }
 }
 
-/// The Snooze choices (§3.1) for the panel's chevron, the status menu and the status panel's row menu. AppKit: a SwiftUI
-/// `Menu` does not open reliably in a panel that is never key. Custom… opens the editor (phase 2B).
+/// The Snooze choices (§3.1) for the pop-up's button beside Snooze (`items`), the status menu and the status panel's row menu. Custom… opens the editor (phase 2B).
 enum SnoozeMenu {
+    @MainActor static func items(_ store: Store, _ id: String) -> [PDMenuItem] {
+        Remind.Option.snooze.map { option in PDMenuItem(option.title) { store.snooze([id], option) } }
+            + [.divider, PDMenuItem("Custom…") { ReminderEditor.show(store: store, id: id) }]
+    }
+
     @MainActor static func make(_ store: Store, _ id: String) -> NSMenu {
         let menu = NSMenu()
         for option in Remind.Option.snooze { menu.addItem(ClosureMenuItem(title: option.title) { store.snooze([id], option) }) }
@@ -485,18 +460,40 @@ extension Reminder {
     /// The folder the reminder was set in (`agent-reminders add`'s folder), else the one it runs in; "~/…".
     var originFolder: String { originCwd.map { ($0 as NSString).abbreviatingWithTildeInPath } ?? folder }
 
+    /// Where a line has little room: `listLine`, but a command keeps its text.
+    var summary: String { action == .command ? context : listLine }
+
+    /// "Resume Claude 0f3c… · deploy-soak · app".
+    var listLine: String {
+        [actionText, sessionName ?? (createdBy == "user" ? "by you" : "by agent"), (originFolder as NSString).lastPathComponent].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    var actionText: String {
+        switch action {
+        case .resume: "Resume \(agent.title) \((sessionID ?? "").prefix(4))…"
+        case .new: "New \(agent.title) session"
+        case .remind: "Reminder only"
+        case .command: "Run a command"
+        }
+    }
+
     /// What a click runs, before the click: agent, session prefix, folder; the notes' first line for remind-only. The
     /// setting session's name goes last (first for remind-only, with the folder's name, so long notes can't cut it off).
     var context: String {
-        let base = switch action {
-        case .resume: "Resume \(agent.title) session \((sessionID ?? "").prefix(4))… · \(folder)"
-        case .new: "New \(agent.title) session · \(folder)"
-        case .command: "Run \(command.split(separator: "\n").first.map(String.init) ?? "") · \(folder)"
-        case .remind: notes.split(separator: "\n").first.map(String.init) ?? "Reminder only"
-        }
+        let base = action == .remind ? notes.split(separator: "\n").first.map(String.init) ?? "Reminder only" : runs
         guard let sessionName else { return base }
         guard action == .remind else { return "\(base) · \(sessionName)" }
         return ([sessionName, (originFolder as NSString).lastPathComponent, base].filter { !$0.isEmpty }).joined(separator: " · ")
+    }
+
+    /// What a click runs, without the setting session's name.
+    var runs: String {
+        switch action {
+        case .resume: "Resume \(agent.title) session \((sessionID ?? "").prefix(4))… · \(folder)"
+        case .new: "New \(agent.title) session · \(folder)"
+        case .command: "Run \(command.split(separator: "\n").first.map(String.init) ?? "") · \(folder)"
+        case .remind: "Reminder only"
+        }
     }
 
     /// Who marked it seen or done: the setting session's name when it is that session (or the one it started), else a short id.
@@ -524,8 +521,8 @@ extension Reminder {
     }
 }
 
-/// One panel's content (§5) in the app's words, drawn by `PopupView` in the panel's style: the state word and the due
-/// line, the title, what a click runs (or the launch error), the buttons.
+/// One pop-up's content (§5) in the app's words, drawn by the design system in the pop-up's style: the state word and the due
+/// line, the title, what a click runs, the launch error or the notes, the buttons. An agent's mark is the small one (`MarkToast`).
 struct AlertContent: View {
     let store: Store
     let item: AlertItem
@@ -536,39 +533,68 @@ struct AlertContent: View {
     /// The note's and the preview's ✕ (every preview button too).
     let onClose: () -> Void
 
-    var body: some View { PopupView(content: content, state: state) }
+    var body: some View {
+        let notice = notice()
+        if case .mark = item {
+            MarkToast(notice: notice, state: state)
+                .padding(.horizontal, PDNoticeStyle.hairline.inset)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+        } else {
+            PDNoticeView(notice, style: state.style.notice, pinned: state.pinned, onDismiss: { notice.close?.run?() },
+                         onPin: { state.pinned.toggle() }, onHover: { state.onCard = $0 })
+        }
+    }
 
-    var content: PopupContent {
+    /// `row`: in the group block, where the title is a row's. Alone, the title is the pop-up's biggest line; a Capsule shows what a click runs under it
+    /// while it is closed too, and the time and session once it is open.
+    func notice(row: Bool = false) -> PDNotice {
+        var n = content(row: row)
+        if case .mark = item { return n }
+        if !row {
+            (n.headline, n.title) = (n.title, nil)
+            if state.style == .capsule {
+                (n.title, n.place) = (n.place, nil)
+                n.subtitle = Self.line(n.who, n.subtitle)
+            }
+        }
+        if state.forced { n.behavior = .alwaysOpen }
+        return n
+    }
+
+    private static func line(_ parts: String?...) -> String? {
+        let words = parts.compactMap { $0 }.filter { !$0.isEmpty }
+        return words.isEmpty ? nil : words.joined(separator: " · ")
+    }
+
+    private func content(row: Bool) -> PDNotice {
         switch item {
         case .reminder(let id):
-            return store.reminder(id).map(reminderContent) ?? PopupContent(title: "", meta: "", stateWord: "", stateSymbol: "bell", level: .accent)
+            return store.reminder(id).map { reminderNotice($0, row: row) } ?? PDNotice("", role: .turn, symbol: "bell")
         case .note:
-            return PopupContent(title: note?.title ?? "", meta: note?.text ?? "", metaLines: 3, stateWord: "File problem",
-                                stateSymbol: "exclamationmark.triangle", level: .warn,
-                                close: PopupAction(title: "Dismiss", symbol: "xmark", help: "Dismiss this note", run: onClose))
+            var n = PDNotice("File problem", role: .fix, symbol: "exclamationmark.triangle")
+            (n.title, n.place, n.quote, n.quoteLines) = (note?.title ?? "", "reminders.json", note?.text, 5)
+            n.close = PDNoticeAction("Dismiss", symbol: "xmark", tip: "Dismiss this note", run: onClose)
+            return n
         case .ran(let id):
-            guard let r = store.reminder(id) else { return PopupContent(title: "", meta: "", stateWord: "", stateSymbol: "bolt.circle", level: .good) }
+            guard let r = store.reminder(id) else { return PDNotice("", role: .news, symbol: "bolt.circle") }
             let look = Self.state(.ranAutomatically, snoozed: false)
-            var actions: [PopupAction] = []
+            var n = PDNotice(r.agentPhase == nil ? look.word : "Automation ran", role: look.role, symbol: look.symbol)
+            n.kind = PDKind("", icon: PDIcon(r.actionSymbol))
+            (n.title, n.place, n.who) = (r.title, row ? r.effective.summary : r.effective.runs, r.launchedAt.map { Remind.label($0, now: store.now) })
+            n.subtitle = Self.line(r.agentPhase == .ran ? "Waiting for the agent" : nil, row ? nil : r.sessionName)
             if let log = store.outputLog(r) {
-                actions.append(PopupAction(title: "Show Output", symbol: "doc.text", help: "Open the command's output", prominent: true) {
-                    NSWorkspace.shared.open(log)
-                })
+                n.primary = PDNoticeAction("Show Output", symbol: "doc.text", prominent: true, tip: "Open the command's output", short: "Output") { NSWorkspace.shared.open(log) }
             }
-            actions.append(PopupAction(title: "Details", symbol: "info.circle", help: "Show the reminder") { MainWindow.shared.show(select: r.id) })
-            return PopupContent(title: r.title, meta: r.agentPhase == .ran ? "Waiting for the agent · \(r.effective.context)" : r.effective.context, metaTruncation: .middle,
-                                stateWord: r.agentPhase == nil ? look.word : "Automation ran", stateSymbol: look.symbol,
-                                level: look.level, badge: r.launchedAt.map { Remind.label($0, now: store.now) }, actions: actions,
-                                close: PopupAction(title: "Close", symbol: "xmark", help: "Close this note", run: onClose))
+            n.actions = [PDNoticeAction("Details", symbol: "info.circle", display: .title, tip: "Show the reminder") { MainWindow.shared.show(select: r.id) }]
+            n.close = PDNoticeAction("Close", symbol: "xmark", tip: "Close this note", run: onClose)
+            return n
         case .mark(let id):
-            guard let r = store.reminder(id), let mark = marks.last(where: { $0.id == id })?.mark else {
-                return PopupContent(title: "", meta: "", stateWord: "", stateSymbol: "eye", level: .good)
-            }
-            return Self.markContent(r, mark, close: onClose)
+            guard let r = store.reminder(id), let mark = marks.last(where: { $0.id == id })?.mark else { return PDNotice("", role: .news, symbol: "eye") }
+            return Self.markNotice(r, mark, close: onClose)
         case .preview(let popupCase):
             return Self.preview(popupCase, close: onClose)
         case .block:
-            return PopupContent(title: "", meta: "", stateWord: "", stateSymbol: "bell", level: .accent)
+            return PDNotice("", role: .turn, symbol: "bell")
         }
     }
 
@@ -581,126 +607,94 @@ struct AlertContent: View {
     }
 
     /// The small pop-up: what the agent marked, the title, and the agent's note (else who marked it).
-    static func markContent(_ r: Reminder, _ mark: Reminder.AgentMark, close: @escaping () -> Void) -> PopupContent {
-        let symbol = switch mark {
-        case .seen: "eye"
-        case .done: "checkmark.circle"
-        case .dismissed: "xmark.circle"
+    static func markNotice(_ r: Reminder, _ mark: Reminder.AgentMark, close: @escaping () -> Void) -> PDNotice {
+        let (symbol, role): (String, PDRole) = switch mark {
+        case .seen: ("eye", .waiting)
+        case .done: ("checkmark.circle", .done)
+        case .dismissed: ("xmark.circle", .quiet)
         }
-        return PopupContent(title: r.title, meta: r.agentNote ?? r.agentWho, stateWord: markWord(mark), stateSymbol: symbol,
-                            level: mark == .dismissed ? .warn : .good,
-                            close: PopupAction(title: "Close", symbol: "xmark", help: "Close this note", run: close))
+        var n = PDNotice(markWord(mark), role: role, symbol: symbol)
+        (n.title, n.quote) = (r.title, r.agentNote ?? r.agentWho)
+        n.close = PDNoticeAction("Close", symbol: "xmark", tip: "Close this note", run: close)
+        return n
     }
 
-    /// The case's state word, symbol and level: "Reminder due" in the accent; "Back from snooze" or "Still due" in amber.
-    static func state(_ popupCase: PopupCase, snoozed: Bool) -> (word: String, symbol: String, level: PopupLevel) {
+    /// The case's state word, symbol and role: the user's turn while it is due, news once it ran by itself.
+    static func state(_ popupCase: PopupCase, snoozed: Bool) -> (word: String, symbol: String, role: PDRole) {
         switch popupCase {
-        case .due: ("Reminder due", "clock.arrow.circlepath", .accent)
-        case .returned: snoozed ? ("Back from snooze", "arrow.uturn.backward.circle", .warn) : ("Still due", "exclamationmark.circle", .warn)
-        case .ranAutomatically: ("Ran automatically", "bolt.circle", .good)
+        case .due: ("Reminder due", "clock.arrow.circlepath", .turn)
+        case .returned: snoozed ? ("Back from snooze", "arrow.uturn.backward.circle", .turn) : ("Still due", "exclamationmark.circle", .turn)
+        case .ranAutomatically: ("Ran automatically", "bolt.circle", .news)
         }
     }
 
-    private func reminderContent(_ r: Reminder) -> PopupContent {
+    private func reminderNotice(_ r: Reminder, row: Bool) -> PDNotice {
         let failure = store.failures[r.id]
         let busy = store.launching.contains(r.id)
         let blocked = store.fileProblem != nil
         let run = r.effective  // a late rule's prompt or command in place
-        let note = store.lateNote(r)
+        let late = store.lateNote(r)
         var look = Self.state(PopupCase.of(r, now: store.now), snoozed: r.snoozedUntil != nil)
-        if failure?.automatic == true {
-            look = ("Automatic run failed", "bolt.trianglebadge.exclamationmark", .critical)
-        } else if note != nil {
-            look = r.appliedRule != nil ? ("Late", "clock.badge.exclamationmark", .warn) : ("Not run automatically", "bolt.slash", .warn)
+        if let failure {
+            look = failure.automatic ? ("Automatic run failed", "bolt.trianglebadge.exclamationmark", .fix) : (Look.failed(run).text, "exclamationmark.triangle", .fix)
+        } else if late != nil {
+            look = r.appliedRule != nil ? ("Late", "clock.badge.exclamationmark", .turn) : ("Not run automatically", "bolt.slash", .turn)
         }
-        let done = PopupAction(title: "Done", symbol: "checkmark", help: "Mark as Done: it happened", prominent: run.action == .remind,
-                               disabled: blocked) { store.close([r.id], .done) }
-        var actions: [PopupAction] = []
+        var n = PDNotice(look.word, role: look.role, symbol: look.symbol)
+        n.kind = PDKind("", icon: PDIcon(run.actionSymbol))
+        (n.title, n.place, n.who) = (r.title, row ? run.summary : run.runs, r.dueLine(now: store.now))
+        if !row { n.subtitle = Self.line(r.sessionName, run.action == .remind && r.sessionName != nil ? (r.originFolder as NSString).lastPathComponent : nil) }
+        let quote = [failure?.message ?? late, run.action == .remind && !run.notes.isEmpty ? run.notes : nil].compactMap { $0 }
+        n.quote = quote.isEmpty ? nil : quote.joined(separator: "\n")
+
+        func off(_ action: PDNoticeAction, _ disabled: Bool = false) -> PDNoticeAction {
+            var action = action
+            action.disabled = blocked || disabled
+            return action
+        }
+        let done = off(PDNoticeAction("Done", symbol: "checkmark", display: run.action == .remind ? .titleAndIcon : .title, prominent: run.action == .remind,
+                                      tip: "Mark as Done: it happened", short: run.action == .remind ? "Done" : nil) { store.close([r.id], .done) })
         if run.action == .remind {
-            actions.append(done)
+            n.primary = done
         } else {
-            let command = run.action == .command
-            actions.append(PopupAction(title: busy ? (command ? "Running…" : "Starting…") : failure == nil ? run.primaryTitle : command ? "Run Again" : "Try Again",
-                                       symbol: failure == nil ? run.primarySymbol : "arrow.clockwise", help: "\(run.primaryTitle): \(run.context)",
-                                       prominent: true, disabled: blocked || busy) { store.run(r.id) })
+            let command = run.action == .command, again = command ? "Run Again" : "Try Again", starting = command ? "Running…" : "Starting…"
+            n.primary = off(PDNoticeAction(busy ? starting : failure == nil ? run.primaryTitle : again, symbol: failure == nil ? run.primarySymbol : "arrow.clockwise", prominent: true,
+                                           tip: "\(run.primaryTitle): \(run.context)", short: busy ? starting : failure == nil ? run.shortTitle : again) { store.run(r.id) }, busy)
             if let log = failure?.output {
-                actions.append(PopupAction(title: "Show Output", symbol: "doc.text", help: "Open the command's output") { NSWorkspace.shared.open(log) })
+                n.actions.append(PDNoticeAction("Show Output", symbol: "doc.text", display: .title, tip: "Open the command's output") { NSWorkspace.shared.open(log) })
             }
             if failure?.error?.offersNewSession == true {
-                actions.append(PopupAction(title: "Start New Session", symbol: "plus.bubble", help: "Start a new session with the same prompt",
-                                           disabled: blocked || busy) { store.run(r.id, startNew: true) })
+                n.actions.append(off(PDNoticeAction("Start New Session", symbol: "plus.bubble", display: .title, tip: "Start a new session with the same prompt") { store.run(r.id, startNew: true) }, busy))
             }
         }
         let option = store.defaultSnooze
-        actions.append(PopupAction(title: "Snooze", symbol: "moon.zzz", help: "Snooze for \(option.title.lowercased())", disabled: blocked,
-                                   run: { store.snooze([r.id], option) }, menu: { SnoozeMenu.make(store, r.id) }))
-        if run.action != .remind { actions.append(done) }
-        actions.append(PopupAction(title: "Details", symbol: "info.circle", help: "Show the reminder and its full prompt") {
-            MainWindow.shared.show(select: r.id)
-        })
-        return PopupContent(
-            title: r.title, meta: failure?.message ?? note.map { "\($0)\n\(run.context)" } ?? run.context, metaLevel: failure == nil ? nil : .critical,
-            metaLines: failure == nil && note == nil ? 1 : 2,
-            metaTruncation: failure == nil && note == nil && run.action != .remind ? .middle : .tail, metaLabel: failure.map { "Launch failed: \($0.message)" },
-            stateWord: look.word, stateSymbol: look.symbol, level: look.level, badge: r.dueLine(now: store.now), actions: actions,
-            close: PopupAction(title: "Dismiss Reminder", symbol: "xmark", help: "Dismiss Reminder: it will not happen", disabled: blocked || busy) {
-                store.close([r.id], .dismissed)
-            })
+        n.actions += [off(PDNoticeAction("Snooze", symbol: "moon.zzz", display: .title, tip: "Snooze for \(option.title.lowercased())", inMenu: true) { store.snooze([r.id], option) }),
+                      off(PDNoticeAction("Snooze Options", symbol: "moon.zzz", display: .icon, tip: "Snooze until another time", menu: SnoozeMenu.items(store, r.id)))]
+        if run.action != .remind { n.actions.append(done) }
+        // An icon where Start New Session takes the room for its word.
+        n.actions.append(PDNoticeAction("Details", symbol: "info.circle", display: failure?.error?.offersNewSession == true ? .icon : .title, tip: "Show the reminder and its full prompt") { MainWindow.shared.show(select: r.id) })
+        n.close = off(PDNoticeAction("Dismiss Reminder", symbol: "xmark", tip: "Dismiss Reminder: it will not happen") { store.close([r.id], .dismissed) }, busy)
+        return n
     }
 
     /// Settings' Preview: made-up data, every button closes it.
-    static func preview(_ popupCase: PopupCase, close: @escaping () -> Void) -> PopupContent {
-        let look = state(popupCase, snoozed: true)
-        if popupCase == .ranAutomatically {
-            return PopupContent(title: "Back up the notes folder", meta: "Run rsync -a ~/Notes/ ~/Backups/Notes/ · ~/Code/app", metaTruncation: .middle,
-                                stateWord: look.word, stateSymbol: look.symbol, level: look.level, badge: "now",
-                                actions: [PopupAction(title: "Show Output", symbol: "doc.text", help: "Preview: closes it", prominent: true, run: close),
-                                          PopupAction(title: "Details", symbol: "info.circle", help: "Preview: closes it", run: close)],
-                                close: PopupAction(title: "Close Preview", symbol: "xmark", help: "Close the preview", run: close))
+    static func preview(_ popupCase: PopupCase, close: @escaping () -> Void) -> PDNotice {
+        let look = state(popupCase, snoozed: true), tip = "Preview: closes it", ran = popupCase == .ranAutomatically
+        var n = PDNotice(look.word, role: look.role, symbol: look.symbol)
+        n.kind = PDKind("", icon: ran ? "terminal" : "arrow.uturn.backward")
+        n.title = ran ? "Back up the notes folder" : "Check the deploy soak on staging"
+        n.place = ran ? "Run rsync -a ~/Notes/ ~/Backups/Notes/ · ~/Code/app" : "Resume Claude session 0f3c… · ~/Code/app"
+        n.who = popupCase == .returned ? "was due 1h ago" : "now"
+        if ran {
+            n.primary = PDNoticeAction("Show Output", symbol: "doc.text", prominent: true, tip: tip, short: "Output", run: close)
+        } else {
+            n.primary = PDNoticeAction("Resume Session", symbol: "play.fill", prominent: true, tip: tip, short: "Resume", run: close)
+            n.actions = [PDNoticeAction("Snooze", symbol: "moon.zzz", display: .title, tip: tip, run: close),
+                         PDNoticeAction("Snooze Options", symbol: "moon.zzz", display: .icon, tip: tip, menu: Remind.Option.snooze.map { PDMenuItem($0.title, run: close) }),
+                         PDNoticeAction("Done", symbol: "checkmark", display: .title, tip: tip, run: close)]
         }
-        let menu = {
-            let menu = NSMenu()
-            for option in Remind.Option.snooze { menu.addItem(ClosureMenuItem(title: option.title, run: close)) }
-            return menu
-        }
-        return PopupContent(
-            title: "Check the deploy soak on staging", meta: "Resume Claude session 0f3c… · ~/Code/app", metaTruncation: .middle,
-            stateWord: look.word, stateSymbol: look.symbol, level: look.level, badge: popupCase == .due ? "now" : "was due 1h ago",
-            actions: [PopupAction(title: "Resume Session", symbol: "play.fill", help: "Preview: closes it", prominent: true, run: close),
-                      PopupAction(title: "Snooze", symbol: "moon.zzz", help: "Preview: closes it", run: close, menu: menu),
-                      PopupAction(title: "Done", symbol: "checkmark", help: "Preview: closes it", run: close),
-                      PopupAction(title: "Details", symbol: "info.circle", help: "Preview: closes it", run: close)],
-            close: PopupAction(title: "Close Preview", symbol: "xmark", help: "Close the preview", run: close))
-    }
-}
-
-/// The status panel's filled button. The app is never active, so system `.borderedProminent` buttons would draw in their
-/// grey inactive look and lose the hue: this fills with the deep accent under white text, in light and dark.
-struct SignalButtonStyle: ButtonStyle {
-    /// Horizontal; icon-only buttons go narrower.
-    var padding: CGFloat = 10
-
-    func makeBody(configuration: Configuration) -> some View {
-        SignalButtonBody(cfg: configuration, padding: padding)
-    }
-
-    private struct SignalButtonBody: View {
-        let cfg: Configuration
-        let padding: CGFloat
-        @State private var hover = false
-        @Environment(\.isEnabled) private var enabled
-
-        var body: some View {
-            cfg.label
-                .font(.callout.weight(.semibold))
-                .padding(.horizontal, padding)
-                .padding(.vertical, 4)
-                .foregroundStyle(.white)
-                .contentShape(Rectangle())
-                .background { RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Theme.accentFill) }
-                .opacity(!enabled ? 0.5 : hover ? 0.92 : 1)  // never brighten the fill: white text would lose contrast
-                .scaleEffect(cfg.isPressed ? 0.97 : 1)
-                .onHover { hover = $0 }
-        }
+        n.actions.append(PDNoticeAction("Details", symbol: "info.circle", display: .title, tip: tip, run: close))
+        n.close = PDNoticeAction("Close Preview", symbol: "xmark", tip: "Close the preview", run: close)
+        return n
     }
 }
