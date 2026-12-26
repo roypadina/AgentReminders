@@ -65,18 +65,10 @@ extension Reminder {
 
 extension View {
     /// The root of a window, a sheet or the panel: the accent, rounded type (it wins over a font's own design, so ids and commands say
-    /// `.fontDesign(.monospaced)`) and the system's tooltips. `ink` off: a settings form keeps the system's text colours.
-    func windowLook(ink: Bool = true) -> some View {
+    /// `.fontDesign(.monospaced)`) and the system's tooltips.
+    func windowLook() -> some View {
         fontDesign(.rounded).tint(Look.theme.accent)
-            .foregroundStyle(ink ? AnyShapeStyle(Look.theme.ink) : AnyShapeStyle(.foreground))
+            .foregroundStyle(Look.theme.ink)
             .environment(\.pdFloats, .system).environment(\.pdTheme, Look.theme)
-    }
-
-    /// The small explaining text under a setting.
-    func formFooter() -> some View {
-        font(PDType.meta).foregroundStyle(Look.theme.secondaryInk)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
     }
 }

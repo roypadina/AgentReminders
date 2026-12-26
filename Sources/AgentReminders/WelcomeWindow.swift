@@ -53,9 +53,8 @@ struct WelcomeView: View {
                 "Set Up Agents installs a small skill so Claude Code and Codex know the command. Nothing runs until you click.")
             row("questionmark.circle", "Icon missing?",
                 "Open Agent Reminders again from Applications to get its window, or check System Settings › Menu Bar.")
-            VStack(alignment: .leading, spacing: 4) {
+            PDGroup(caption: "Recommended: Agent Reminders can only alert you while it is open.") {
                 LaunchAtLoginToggle(preview: loginStatus)
-                Text("Recommended: Agent Reminders can only alert you while it is open.").font(.callout).foregroundStyle(Look.theme.secondaryInk)
             }
             SupportBox()
             HStack {
@@ -108,17 +107,15 @@ struct LaunchAtLoginToggle: View {
 
     var body: some View {
         let status = preview ?? status
-        VStack(alignment: .leading, spacing: 4) {
-            Toggle("Open at Login", isOn: Binding(
+        Group {
+            PDToggle("Open at Login", caption: status == .notFound ? "Move Agent Reminders to Applications to open it at login." : "", isOn: Binding(
                 get: { status == .enabled },
                 set: { on in
                     try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister()
                     self.status = SMAppService.mainApp.status
                 }))
             if status == .requiresApproval {
-                Button("Allow in Login Items…") { SMAppService.openSystemSettingsLoginItems() }
-            } else if status == .notFound {
-                Text("Move Agent Reminders to Applications to open it at login.").font(.callout).foregroundStyle(Look.theme.secondaryInk)
+                PDBlock { Button("Allow in Login Items…") { SMAppService.openSystemSettingsLoginItems() }.pdButton(small: true, tip: "Opens System Settings, where macOS asks for your OK") }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

@@ -78,7 +78,7 @@ final class ScreenshotRenderTests: XCTestCase {
             try row("\(style.title) · remind-only", [cell("\(style.rawValue)-remind", store, .reminder("3c4d5e6f"), style: style, open: true)])
             try row("\(style.title) · long title", [false, true].map { cell("\(style.rawValue)-long-\($0 ? "open" : style == .capsule ? "closed" : "card")", long, .reminder("1a2b3c4d"), style: style, open: $0) })
         }
-        try row("Settings › Pop-ups", [("settings-popups", AnyView(PopupsTab(store: store)), NSSize(width: SettingsTabs.width, height: PopupsTab.height))])
+        try row("Settings › Pop-ups", [("settings-popups", AnyView(PopupsTab(store: store)), NSSize(width: SettingsRoot.paneWidth, height: 700))])
         let index = try XCTUnwrap(GuideApp.tour.firstIndex { $0.id == "popup-styles" })
         let model = GuideModel(pages: GuideApp.tour)
         model.page = index
@@ -132,8 +132,8 @@ final class ScreenshotRenderTests: XCTestCase {
         try pop("auto-off", "Automatic runs off (opens fully)", off, .reminder("c0de0003"))
         try pop("late-rule", "Late by 2h · rule: remind only", store, .reminder("c0de0004"))
         try save("settings-agents", "Settings › Agents: Allow automatic runs", AgentsTab(preview: .init(onPath: true, claude: true, codex: false)),
-                 NSSize(width: SettingsTabs.width, height: AgentsTab.height))
-        try save("settings-popups", "Settings › Pop-ups", PopupsTab(store: store), NSSize(width: SettingsTabs.width, height: PopupsTab.height))
+                 NSSize(width: SettingsRoot.paneWidth, height: 470))
+        try save("settings-popups", "Settings › Pop-ups", PopupsTab(store: store), NSSize(width: SettingsRoot.paneWidth, height: 700))
         let index = try XCTUnwrap(GuideApp.tour.firstIndex { $0.id == "automatic-runs" })
         let model = GuideModel(pages: GuideApp.tour)
         model.page = index
@@ -181,7 +181,7 @@ final class ScreenshotRenderTests: XCTestCase {
             try save("mark-\(mark.rawValue)", "Small pop-up: \(AlertContent.markWord(mark))",
                      MarkToast(notice: notice, state: PopupState(.hairline)).padding(20), NSSize(width: MarkToast.width + 40, height: 120))
         }
-        try save("settings-popups", "Settings › Pop-ups: Show grid", PopupsTab(store: store), NSSize(width: SettingsTabs.width, height: PopupsTab.height))
+        try save("settings-popups", "Settings › Pop-ups: Show grid", PopupsTab(store: store), NSSize(width: SettingsRoot.paneWidth, height: 700))
         let html = """
             <!doctype html><meta charset="utf-8"><title>Agent Reminders agent marks</title>
             <style>body{font:13px -apple-system,sans-serif;margin:24px;background:#f4f4f6}.row{display:flex;flex-wrap:wrap;gap:16px}
@@ -270,7 +270,7 @@ final class ScreenshotRenderTests: XCTestCase {
         try row("One reminder due: the Capsule", capsules)
         let store = Fixtures.sampleStore()
         try row("Settings › Pop-ups", [("settings-popups", "Settings › Pop-ups", AnyView(PopupsTab(store: store)),
-                                        NSSize(width: SettingsTabs.width, height: PopupsTab.height))])
+                                        NSSize(width: SettingsRoot.paneWidth, height: 700))])
         let index = try XCTUnwrap(GuideApp.tour.firstIndex { $0.id == "popup-styles" })
         let model = GuideModel(pages: GuideApp.tour)
         model.page = index
@@ -382,7 +382,7 @@ final class ScreenshotRenderTests: XCTestCase {
                 figures.append("<figure class=\"\(dark ? "dark" : "light")\"><img src=\"\(file)\" width=\"\(Int(size.width))\"><figcaption>\(caption) · \(file)</figcaption></figure>")
             }
         }
-        try save("settings-phone", "Settings › Phone", PhoneTab(store: store, defaults: defaults), NSSize(width: SettingsTabs.width, height: PhoneTab.height))
+        try save("settings-phone", "Settings › Phone", PhoneTab(store: store, defaults: defaults), NSSize(width: SettingsRoot.paneWidth, height: 400))
         try save("editor-send-to-phone", "Editor: Send to phone (and the tightened late-rule rows)",
                  ReminderEditorView(store: store, request: EditorRequest(reminderID: "c0de0004"), home: home, recent: { [] }), NSSize(width: 480, height: 1500))
         let index = try XCTUnwrap(GuideApp.tour.firstIndex { $0.id == "phone" })
@@ -411,7 +411,7 @@ final class ScreenshotRenderTests: XCTestCase {
         XCTAssertEqual(alpha(PDNoticeStyle.capsule.inset + 40, 250), 0)
     }
 
-    /// The windows: main window grouped by session, the editor (resume and remind-only), the three Settings tabs, About and
+    /// The windows: main window grouped by session, the editor (resume and remind-only), the Settings pages, About and
     /// Welcome, light and dark. Nothing reads this Mac: fixed login and agent states, a scratch home for folder checks, the
     /// repo's icon and a fixed version.
     func test_renderWindows() throws {
@@ -432,11 +432,11 @@ final class ScreenshotRenderTests: XCTestCase {
                      NSSize(width: 480, height: 1220))
             try save("editor-remind", ReminderEditorView(store: store, request: EditorRequest(reminderID: "8b4daf03"), home: home, recent: { [] }),
                      NSSize(width: 480, height: 700))
-            try save("settings-general", GeneralTab(store: store, loginStatus: .notRegistered), NSSize(width: SettingsTabs.width, height: GeneralTab.height))
-            try save("settings-popups", PopupsTab(store: store), NSSize(width: SettingsTabs.width, height: PopupsTab.height))
-            try save("settings-sessions", SessionsTab(installed: { _ in true }), NSSize(width: SettingsTabs.width, height: SessionsTab.height))
+            try save("settings-general", GeneralTab(store: store, loginStatus: .notRegistered), NSSize(width: SettingsRoot.paneWidth, height: 730))
+            try save("settings-popups", PopupsTab(store: store), NSSize(width: SettingsRoot.paneWidth, height: 700))
+            try save("settings-sessions", SessionsTab(installed: { _ in true }), NSSize(width: SettingsRoot.paneWidth, height: 640))
             try save("settings-agents", AgentsTab(preview: .init(onPath: true, claude: true, codex: false)),
-                     NSSize(width: SettingsTabs.width, height: AgentsTab.height))
+                     NSSize(width: SettingsRoot.paneWidth, height: 470))
             try save("about", AboutView(icon: icon, version: "0.1.0 (1)"), NSSize(width: 380, height: 640))
             try save("welcome", WelcomeView(onSetUpAgents: {}, onDone: {}, icon: icon, loginStatus: .notRegistered), NSSize(width: 440, height: 560))
             try save("main-empty", MainView(store: Fixtures.emptyStore(), filter: .upcoming, sidebarHighlight: false), NSSize(width: 820, height: 560))
@@ -544,7 +544,7 @@ final class ScreenshotRenderTests: XCTestCase {
             UsageData.endpoint = { "https://relay.example" }  // the Usage Data section shows only with a relay compiled in
             defer { UsageData.endpoint = { "" } }
             try save("settings-general", GeneralTab(store: Fixtures.sampleStore(), loginStatus: .notRegistered),
-                     NSSize(width: SettingsTabs.width, height: GeneralTab.height))
+                     NSSize(width: SettingsRoot.paneWidth, height: 730))
         }
     }
 

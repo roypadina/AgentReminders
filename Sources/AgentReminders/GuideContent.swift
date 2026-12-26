@@ -151,10 +151,12 @@ struct GuidePicture: View {
             ReminderEditorPreview()
         case .agents:
             AgentsTab(preview: .init(onPath: true, claude: true, codex: false))
-                .frame(width: 520, height: 300)
-                .scaleEffect(0.8)
-                .frame(width: 416, height: 240)
+                .windowLook()
+                .frame(width: SettingsRoot.paneWidth, height: 300, alignment: .top)
+                .scaleEffect(0.75)
+                .frame(width: 437, height: 225)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
+                .allowsHitTesting(false)
         case .automatic:
             VStack(alignment: .leading, spacing: 10) {
                 Self.popup(.ran("c0de0005"), .capsule).scaleEffect(0.8, anchor: .topLeading).frame(width: 336, height: 66, alignment: .topLeading)
@@ -182,9 +184,10 @@ struct GuidePicture: View {
             }
         case .popupShow:
             PopupsTab(store: Self.marks)
-                .frame(width: 520, height: 190, alignment: .top)  // the Show grid, without its footer
-                .scaleEffect(0.9)
-                .frame(width: 468, height: 171)
+                .windowLook()
+                .frame(width: SettingsRoot.paneWidth, height: 200, alignment: .top)  // the Show group
+                .scaleEffect(0.8)
+                .frame(width: 466, height: 160)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 .allowsHitTesting(false)
         case .repeats:

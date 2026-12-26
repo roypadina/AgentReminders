@@ -62,17 +62,15 @@ struct ReminderEditorView: View {
 
     var body: some View {
         PDSheet(heading, icon: PDIcon(original.map { Look.symbol($0, $0.state(now: store.now)) } ?? "plus"), role: original.map { Look.role($0.state(now: store.now)) } ?? .news) {
-            Form {
+            PDPane {
                 Group { editable }.disabled(readOnly)
                 if let original, [original.sessionName, original.subject, original.originSessionID, original.originCwd].contains(where: { $0 != nil }) {
                     fromSession(original)
                 }
                 if let original { info(original) }
             }
-            .formStyle(.grouped).scrollContentBackground(.hidden)
-            .contentMargins(.top, 0, for: .scrollContent)
             .overlay(alignment: .bottom) { Rectangle().fill(Look.theme.stroke).frame(height: 1) }
-            .padding(.horizontal, -20)  // the form has the sheet's margin already
+            .padding(.horizontal, -20)  // the pane has the sheet's margin already
         } buttons: {
             buttons.layoutPriority(1)
         }
@@ -85,28 +83,38 @@ struct ReminderEditorView: View {
     private var heading: String { original == nil ? "New Reminder" : readOnly ? "Reminder" : "Edit Reminder" }
 
     @ViewBuilder private var editable: some View {
-        Section {
-            TextField("Title", text: $draft.title, prompt: Text("Check the deploy on staging"))
-            TextField("Notes", text: $draft.notes, axis: .vertical).lineLimit(3...3)
-        } header: { Text("Reminder") } footer: { problemFooter([.title, .notes]) }
-        Section {
-            DatePicker("Due", selection: $draft.dueAt, displayedComponents: [.date, .hourAndMinute])
-                .datePickerStyle(.stepperField)
-            HStack {
-                ForEach(Remind.Option.quick, id: \.self) { option in
-                    Button(option.quickTitle) { draft.dueAt = option.date(from: Date()) }.controlSize(.small)
+        PDGroup("Reminder") {
+            textLine("Title", $draft.title, example: "Check the deploy on staging")
+            PDLine("Notes") {
+                TextField("Notes", text: $draft.notes, prompt: Text(verbatim: ""), axis: .vertical).labelsHidden().lineLimit(3, reservesSpace: true).pdField(width: Self.fieldWidth, height: 64)
+            }
+            problemLines([.title, .notes])
+        }
+        PDGroup("When") {
+            PDLine("Due") {
+                DatePicker("Due", selection: $draft.dueAt, displayedComponents: [.date, .hourAndMinute])
+                    .datePickerStyle(.stepperField).labelsHidden()
+            }
+            PDBlock {
+                HStack {
+                    ForEach(Remind.Option.quick, id: \.self) { option in
+                        Button(option.quickTitle) { draft.dueAt = option.date(from: Date()) }.pdButton(small: true, tip: "Set the due time")
+                    }
                 }
             }
-        } header: { Text("When") } footer: { problemFooter([.when]) }
-        Section("Action") {
-            Picker("Action", selection: $draft.action) {
-                Text("Just remind me").tag(ReminderAction.remind)
-                Text("Resume a session").tag(ReminderAction.resume)
-                Text("Start a new session").tag(ReminderAction.new)
-                Text("Run a command").tag(ReminderAction.command)
+            problemLines([.when])
+        }
+        PDGroup("Action") {
+            PDBlock {
+                Picker("Action", selection: $draft.action) {
+                    Text("Just remind me").tag(ReminderAction.remind)
+                    Text("Resume a session").tag(ReminderAction.resume)
+                    Text("Start a new session").tag(ReminderAction.new)
+                    Text("Run a command").tag(ReminderAction.command)
+                }
+                .pickerStyle(.radioGroup)
+                .labelsHidden()
             }
-            .pickerStyle(.radioGroup)
-            .labelsHidden()
         }
         if draft.action == .resume || draft.action == .new {
             sessionSection
@@ -118,76 +126,79 @@ struct ReminderEditorView: View {
         lateSection
     }
 
+    private static let fieldWidth: CGFloat = 306
+
+    private func textLine(_ title: String, _ text: Binding<String>, example: String, mono: Bool = false) -> some View {
+        PDLine(title) {
+            TextField(title, text: text, prompt: Look.theme.example(example))
+                .labelsHidden().fontDesign(mono ? .monospaced : .rounded).pdField(width: Self.fieldWidth)
+        }
+    }
+
+    /// A command or a prompt, on a few lines.
+    private func textArea(_ title: String, _ text: Binding<String>, lines: Int) -> some View {
+        PDBlock {
+            TextEditor(text: text).fontDesign(.monospaced).pdField(height: CGFloat(lines) * 16 + 12)
+                .accessibilityLabel(title)
+        }
+    }
+
     private var hasCommandRule: Bool { draft.lateRules.contains { $0.then == .command } }
 
     private var folderRow: some View {
-        HStack {
-            TextField("Folder", text: Binding(get: { draft.cwd ?? "" }, set: { draft.cwd = $0.isEmpty ? nil : $0 }), prompt: Text("~/Code/app"))
-            Button("Choose…", action: chooseFolder)
+        PDLine("Folder") {
+            HStack(spacing: PDSpace.gap) {
+                TextField("Folder", text: Binding(get: { draft.cwd ?? "" }, set: { draft.cwd = $0.isEmpty ? nil : $0 }), prompt: Look.theme.example("~/Code/app"))
+                    .labelsHidden().pdField(width: Self.fieldWidth - 90)
+                Button("Choose…", action: chooseFolder).pdButton(small: true, tip: "Pick the folder")
+            }
         }
     }
 
     private var commandSection: some View {
-        Section {
-            TextEditor(text: $draft.command).scrollContentBackground(.hidden)
-                .font(.body.monospaced()).fontDesign(.monospaced)
-                .frame(height: 5 * 16).padding(4).background(Look.theme.window, in: RoundedRectangle(cornerRadius: PDRadius.quote))
-                .accessibilityLabel("Command")
+        PDGroup("Command", caption: "Runs in zsh as a login shell in this folder, without the agent's variables. Stopped after 10 minutes; its output is kept for 7 days.") {
+            textArea("Command", $draft.command, lines: 5)
             folderRow
-        } header: {
-            Text("Command")
-        } footer: {
-            VStack(alignment: .leading, spacing: 4) {
-                problemFooter([.command, .folder])
-                Text("Runs in zsh as a login shell in this folder, without the agent's variables. Stopped after 10 minutes; its output is kept for 7 days.")
-                    .formFooter()
-            }
+            problemLines([.command, .folder])
         }
     }
 
     private var autoSection: some View {
-        Section {
-            Toggle(isOn: $draft.auto) { Label("Run automatically", systemImage: "bolt.fill") }
-        } footer: {
-            VStack(alignment: .leading, spacing: 4) {
-                problemFooter([.auto])
-                Text(store.allowsAutomaticRuns
-                     ? "When it is due, Agent Reminders runs it without asking and shows that it ran."
-                     : "When it is due, Agent Reminders runs it without asking, once you turn on Settings › Agents › Allow automatic runs. Until then it shows a pop-up.")
-                    .formFooter()
-            }
+        PDGroup(caption: store.allowsAutomaticRuns
+                ? "When it is due, Agent Reminders runs it without asking and shows that it ran."
+                : "When it is due, Agent Reminders runs it without asking, once you turn on Settings › Agents › Allow automatic runs. Until then it shows a pop-up.") {
+            switchLine("Run automatically", symbol: "bolt.fill", isOn: $draft.auto)
+            problemLines([.auto])
         }
     }
 
     /// Off until set (`push` nil = off): only reminders set to send go to the phone.
     private var phoneSection: some View {
-        let phone = store.phoneSettings
-        return Section {
-            Toggle(isOn: Binding(get: { draft.push ?? false }, set: { draft.push = $0 })) { Label("Send to phone", systemImage: "iphone") }
-        } footer: {
-            Text(!phone.phoneReady ? "Nothing goes to the phone until you add a topic in Settings › Phone."
-                 : "The phone gets the title, the kind of action, the folder's name and how late — never the prompt or the command.")
-                .formFooter()
+        PDGroup(caption: !store.phoneSettings.phoneReady ? "Nothing goes to the phone until you add a topic in Settings › Phone."
+                : "The phone gets the title, the kind of action, the folder's name and how late — never the prompt or the command.") {
+            switchLine("Send to phone", symbol: "iphone", isOn: Binding(get: { draft.push ?? false }, set: { draft.push = $0 }))
+        }
+    }
+
+    private func switchLine(_ title: String, symbol: String = "", isOn: Binding<Bool>) -> some View {
+        PDLine(title, symbol: symbol.isEmpty ? nil : symbol) {
+            Toggle(title, isOn: isOn).labelsHidden().toggleStyle(.switch).controlSize(.mini)
         }
     }
 
     private var lateSection: some View {
-        Section {
+        PDGroup("If it runs late", caption: "Missed while the Mac slept or Agent Reminders was closed, it comes as soon as Agent Reminders can. A rule changes what happens when it is at least that late; the longest one that fits wins.") {
             ForEach(Array(draft.lateRules.indices), id: \.self) { lateRow($0) }
-            Button("Add Rule", systemImage: "plus") {
-                let after = min((draft.lateRules.map(\.after).max() ?? 0) + (draft.lateRules.isEmpty ? 3600 : 86_400), When.maxDuration)
-                draft.lateRules.append(LateRule(after: after, then: .remind))
+            PDBlock {
+                Button("Add Rule", systemImage: "plus") {
+                    let after = min((draft.lateRules.map(\.after).max() ?? 0) + (draft.lateRules.isEmpty ? 3600 : 86_400), When.maxDuration)
+                    draft.lateRules.append(LateRule(after: after, then: .remind))
+                }
+                .pdButton(small: true, tip: "Add what happens when it is this late")
+                .disabled(draft.lateRules.count >= Reminder.maxLateRules)
             }
-            .disabled(draft.lateRules.count >= Reminder.maxLateRules)
             if draft.action == .remind, hasCommandRule { folderRow }
-        } header: {
-            Text("If it runs late")
-        } footer: {
-            VStack(alignment: .leading, spacing: 4) {
-                problemFooter([.late] + (draft.action == .remind ? [.folder] : []))
-                Text("Missed while the Mac slept or Agent Reminders was closed, it comes as soon as Agent Reminders can. A rule changes what happens when it is at least that late; the longest one that fits wins.")
-                    .formFooter()
-            }
+            problemLines([.late] + (draft.action == .remind ? [.folder] : []))
         }
     }
 
@@ -195,55 +206,54 @@ struct ReminderEditorView: View {
         let rule = Binding(get: { draft.lateRules.indices.contains(i) ? draft.lateRules[i] : LateRule(after: 3600, then: .remind) },
                            set: { if draft.lateRules.indices.contains(i) { draft.lateRules[i] = $0 } })
         let unit = LateUnit.of(rule.wrappedValue.after)
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("After")
-                TextField("Amount", value: Binding(get: { Int(rule.wrappedValue.after / unit.seconds) },
-                                                   set: { rule.wrappedValue.after = TimeInterval(max(1, $0)) * unit.seconds }), format: .number)
+        return PDBlock {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("After")
+                    TextField("Amount", value: Binding(get: { Int(rule.wrappedValue.after / unit.seconds) },
+                                                       set: { rule.wrappedValue.after = TimeInterval(max(1, $0)) * unit.seconds }), format: .number)
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .pdField(width: 48)
+                    Picker("Unit", selection: Binding(get: { unit }, set: { rule.wrappedValue.after = (rule.wrappedValue.after / unit.seconds).rounded() * $0.seconds })) {
+                        ForEach(LateUnit.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
                     .labelsHidden()
-                    .textFieldStyle(.roundedBorder)  // a grouped form draws it bare: "1" then a wide empty gap
-                    .multilineTextAlignment(.trailing)
-                    .frame(width: 44)
-                Picker("Unit", selection: Binding(get: { unit }, set: { rule.wrappedValue.after = (rule.wrappedValue.after / unit.seconds).rounded() * $0.seconds })) {
-                    ForEach(LateUnit.allCases, id: \.self) { Text($0.title).tag($0) }
+                    .fixedSize()
+                    Picker("Then", selection: rule.then) {
+                        Text("Run as planned").tag(LateRule.Then.run)
+                        Text("Remind only").tag(LateRule.Then.remind)
+                        Text("Use another prompt").tag(LateRule.Then.prompt)
+                        Text("Run another command").tag(LateRule.Then.command)
+                        Text("Expire it").tag(LateRule.Then.expire)
+                    }
+                    .labelsHidden()
+                    Button { if draft.lateRules.indices.contains(i) { draft.lateRules.remove(at: i) } } label: {
+                        Label("Remove Rule", systemImage: "minus.circle")
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .help("Remove this rule")
                 }
-                .labelsHidden()
-                .fixedSize()
-                Picker("Then", selection: rule.then) {
-                    Text("Run as planned").tag(LateRule.Then.run)
-                    Text("Remind only").tag(LateRule.Then.remind)
-                    Text("Use another prompt").tag(LateRule.Then.prompt)
-                    Text("Run another command").tag(LateRule.Then.command)
-                    Text("Expire it").tag(LateRule.Then.expire)
+                if rule.wrappedValue.then == .prompt || rule.wrappedValue.then == .command {
+                    let title = rule.wrappedValue.then == .prompt ? "Prompt instead" : "Command instead"
+                    TextField(title, text: rule.text, prompt: Look.theme.example(title), axis: .vertical)
+                        .labelsHidden().lineLimit(3, reservesSpace: true).fontDesign(.monospaced).pdField(height: 64)
                 }
-                .labelsHidden()
-                Button { if draft.lateRules.indices.contains(i) { draft.lateRules.remove(at: i) } } label: {
-                    Label("Remove Rule", systemImage: "minus.circle")
-                }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .help("Remove this rule")
-            }
-            if rule.wrappedValue.then == .prompt || rule.wrappedValue.then == .command {
-                TextField(rule.wrappedValue.then == .prompt ? "Prompt instead" : "Command instead", text: rule.text, axis: .vertical)
-                    .lineLimit(1...4)
-                    .font(.body.monospaced()).fontDesign(.monospaced)
             }
         }
     }
 
     private var sessionSection: some View {
-        Section {
-            Picker("Agent", selection: $draft.agent) {
+        PDGroup("Session") {
+            PDPicker("Agent", selection: $draft.agent) {
                 Text("Claude Code").tag(AgentKind.claude)
                 Text("Codex").tag(AgentKind.codex)
             }
             if draft.action == .resume {
-                TextField(text: Binding(get: { draft.sessionID ?? "" }, set: { draft.sessionID = $0.isEmpty ? nil : $0 }),
-                          prompt: Text("0f3c2a1e-…")) { Text("Session ID").font(.body).fontDesign(.rounded) }
-                    .font(.callout.monospaced()).fontDesign(.monospaced)
+                textLine("Session ID", Binding(get: { draft.sessionID ?? "" }, set: { draft.sessionID = $0.isEmpty ? nil : $0 }), example: "0f3c2a1e-…", mono: true)
                 if draft.agent == .claude {
-                    LabeledContent("Recent sessions") {
+                    PDLine("Recent sessions") {
                         Menu("Recent…") {
                             ForEach(recents, id: \.sessionID) { session in
                                 Button(recentTitle(session)) {
@@ -258,34 +268,25 @@ struct ReminderEditorView: View {
                 }
             }
             folderRow
-        } header: { Text("Session") } footer: { problemFooter([.session, .folder]) }
+            problemLines([.session, .folder])
+        }
     }
 
     private var promptSection: some View {
-        Section {
-            TextEditor(text: $draft.prompt).scrollContentBackground(.hidden)
-                .font(.body.monospaced()).fontDesign(.monospaced)
-                .frame(height: 8 * 16).padding(4).background(Look.theme.window, in: RoundedRectangle(cornerRadius: PDRadius.quote))
-                .accessibilityLabel("Prompt")
-            Toggle("Close the session when done", isOn: $draft.closeWhenDone)
-        } header: {
-            Text("Prompt")
-        } footer: {
-            VStack(alignment: .leading, spacing: 4) {
-                problemFooter([.prompt])
-                Text("Write it for a session that remembers nothing about today. Close when done ends the session in Ghostex; elsewhere the agent stops and you close the window.")
-                    .formFooter()
-            }
+        PDGroup("Prompt", caption: "Write it for a session that remembers nothing about today. Close when done ends the session in Ghostex; elsewhere the agent stops and you close the window.") {
+            textArea("Prompt", $draft.prompt, lines: 8)
+            switchLine("Close the session when done", isOn: $draft.closeWhenDone)
+            problemLines([.prompt])
         }
     }
 
     /// The session that set it (`agent-reminders add`): read-only; the CLI's `edit` changes the name and the subject.
     private func fromSession(_ r: Reminder) -> some View {
-        Section("From session") {
-            if let name = r.sessionName { LabeledContent("Name") { Text(verbatim: name).textSelection(.enabled) } }
-            if let subject = r.subject { LabeledContent("Subject") { Text(verbatim: subject).textSelection(.enabled) } }
+        PDGroup("From session") {
+            if let name = r.sessionName { PDLine("Name") { Text(verbatim: name).textSelection(.enabled) } }
+            if let subject = r.subject { PDLine("Subject") { Text(verbatim: subject).textSelection(.enabled) } }
             if let id = r.originSessionID {
-                LabeledContent("Session ID") {
+                PDLine("Session ID") {
                     HStack {
                         Text(verbatim: id).font(.body.monospaced()).fontDesign(.monospaced).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
                         Button("Copy Session ID", systemImage: "doc.on.doc") {
@@ -297,7 +298,7 @@ struct ReminderEditorView: View {
                 }
             }
             if let folder = r.originCwd {
-                LabeledContent("Folder") {
+                PDLine("Folder") {
                     HStack {
                         Text(verbatim: (folder as NSString).abbreviatingWithTildeInPath).lineLimit(1).truncationMode(.middle).help(folder)
                         // Reveals, never opens: the path comes from the file.
@@ -306,24 +307,24 @@ struct ReminderEditorView: View {
                     }
                 }
             }
-            if let agent = r.originAgent { LabeledContent("Agent") { Text(verbatim: agent.title) } }
+            if let agent = r.originAgent { PDLine("Agent") { Text(verbatim: agent.title) } }
         }
     }
 
     private func info(_ r: Reminder) -> some View {
-        Section("Info") {
-            LabeledContent("ID") { Text(verbatim: r.id).font(.body.monospaced()).fontDesign(.monospaced).textSelection(.enabled) }
-            LabeledContent("Created") { Text(verbatim: "\(who(r.createdBy)), \(Remind.label(r.createdAt, now: store.now))") }
-            LabeledContent("State") { Text(MainFilter(rawValue: r.state(now: store.now).rawValue)?.title ?? "") }
-            if let snoozed = r.snoozedUntil { LabeledContent("Snoozed until") { Text(Remind.label(snoozed, now: store.now)) } }
-            if let closed = r.closedAt { LabeledContent("Closed") { Text(verbatim: "\(who(r.closedBy)), \(Remind.label(closed, now: store.now))") } }
-            if let line = r.agentLine { LabeledContent("After launch") { Text(verbatim: line).textSelection(.enabled) } }
-            if let launched = r.launchedSessionID { LabeledContent("Launched session") { Text(verbatim: launched).font(.body.monospaced()).fontDesign(.monospaced).textSelection(.enabled) } }
+        PDGroup("Info") {
+            PDLine("ID") { Text(verbatim: r.id).font(.body.monospaced()).fontDesign(.monospaced).textSelection(.enabled) }
+            PDLine("Created") { Text(verbatim: "\(who(r.createdBy)), \(Remind.label(r.createdAt, now: store.now))") }
+            PDLine("State") { Text(MainFilter(rawValue: r.state(now: store.now).rawValue)?.title ?? "") }
+            if let snoozed = r.snoozedUntil { PDLine("Snoozed until") { Text(Remind.label(snoozed, now: store.now)) } }
+            if let closed = r.closedAt { PDLine("Closed") { Text(verbatim: "\(who(r.closedBy)), \(Remind.label(closed, now: store.now))") } }
+            if let line = r.agentLine { PDLine("After launch") { Text(verbatim: line).textSelection(.enabled) } }
+            if let launched = r.launchedSessionID { PDLine("Launched session") { Text(verbatim: launched).font(.body.monospaced()).fontDesign(.monospaced).textSelection(.enabled) } }
             if let ran = r.lastRunAt {
-                LabeledContent("Last run") {
+                PDLine("Last run") {
                     HStack {
                         Text(verbatim: "exit status \(r.exitStatus.map(String.init) ?? "unknown"), \(Remind.label(ran, now: store.now))")
-                        if let log = store.outputLog(r) { Button("Show Output") { NSWorkspace.shared.open(log) } }
+                        if let log = store.outputLog(r) { Button("Show Output") { NSWorkspace.shared.open(log) }.pdButton(small: true, tip: "Open the command's output") }
                     }
                 }
             }
@@ -358,10 +359,10 @@ struct ReminderEditorView: View {
         }
     }
 
-    @ViewBuilder private func problemFooter(_ fields: [Reminder.Field]) -> some View {
+    @ViewBuilder private func problemLines(_ fields: [Reminder.Field]) -> some View {
         let messages = problems.filter { fields.contains($0.field) }.map(\.message)
         if !messages.isEmpty, !readOnly {
-            Label(messages.joined(separator: ". "), systemImage: "exclamationmark.circle").foregroundStyle(Look.theme.tone(.fix).ink).formFooter()
+            PDBlock { PDProblem(messages.joined(separator: ". ")) }
         }
     }
 

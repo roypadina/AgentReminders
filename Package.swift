@@ -20,7 +20,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.0"),
         // The look. An exact version: a new one may change how the app looks.
-        .package(url: "https://github.com/roypadina/PadinaDesignSystem", exact: "0.1.3")
+        .package(url: "https://github.com/roypadina/PadinaDesignSystem", exact: "0.1.7")
     ],
     targets: [
         .target(
@@ -31,7 +31,9 @@ let package = Package(
             dependencies: ["AgentRemindersCore", .product(name: "Sparkle", package: "Sparkle"), "PadinaDesignSystem"],
             // Sparkle.framework is embedded in Contents/Frameworks (Scripts/package_app.sh). dyld resolves
             // @executable_path through the cask's `agent-reminders` symlink, so the CLI finds it too.
-            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
+            // SwiftPM marks a binary as built with the SDK of its oldest macOS (14), and macOS then draws the controls of that time: say which SDK it is.
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks",
+                                           "-Xlinker", "-platform_version", "-Xlinker", "macos", "-Xlinker", "14.0", "-Xlinker", "27.0"])]
         ),
         .testTarget(
             name: "AgentRemindersCoreTests",
