@@ -29,6 +29,8 @@ enum GuideApp {
 
     /// A release with Added/Changed entries that deliberately gets no What's New page: set to that version.
     static let reviewedFor = "0.3.0"
+    /// A release whose fixes nobody saw (they never shipped broken), so the fixes page stays as it is.
+    static let fixesReviewedFor = "0.6.0"
 
     static let tour: [GuidePage] = [
         GuidePage(tour: "agents-set", introduced: "0.1.0",
@@ -83,6 +85,10 @@ enum GuideApp {
                   title: "Choose which pop-ups show",
                   text: "Settings › Pop-ups › Show turns the full pop-up when a reminder comes due, the one after an automatic run, and the small agent pop-up on or off. Set Claude or Codex apart from all agents.",
                   picture: "Settings, Pop-ups, Show: three switches for all agents and Same, On or Off for Claude and Codex.", art: .popupShow),
+        GuidePage(news: "new-look", introduced: "0.6.0",
+                  title: "A new look",
+                  text: "The panel says how many reminders need you, and each due one is a card. Click a card for its other actions. Done or Dismiss on a card can be taken back with Undo.",
+                  picture: "The Agent Reminders panel with due reminders and the upcoming ones.", art: .menuBar),
         GuidePage(news: "fixes", introduced: "0.3.1", updated: "0.5.0", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
                   text: "A reminder Ghostex could not send to its open session stays due and says why, and a sleeping session wakes up to get it. If Ghostex does not answer, no second copy starts.",
