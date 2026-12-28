@@ -6,6 +6,8 @@ All notable changes to Agent Reminders are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-28
+
 
 ### Fixed
 - **Long reminder titles can be read in full.** A pop-up shows two lines of the title before it cuts it, an opened reminder shows all of it and its notes, and the arrow appears only when there is more to see.
