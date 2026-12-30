@@ -6,6 +6,8 @@ All notable changes to Agent Reminders are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-30
+
 ### Added
 - The Welcome window lets you turn off anonymous usage data.
 

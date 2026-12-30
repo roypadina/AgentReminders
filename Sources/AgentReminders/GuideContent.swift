@@ -28,7 +28,7 @@ enum GuideApp {
     }
 
     /// A release with Added/Changed entries that deliberately gets no What's New page: set to that version.
-    static let reviewedFor = "0.3.0"
+    static let reviewedFor = "0.6.2"
     /// A release whose fixes nobody saw (they never shipped broken), so the fixes page stays as it is.
     static let fixesReviewedFor = "0.6.1"
 
@@ -89,9 +89,9 @@ enum GuideApp {
                   title: "A new look",
                   text: "The panel says how many reminders need you, and each due one is a card. Click a card for its other actions. Done or Dismiss on a card can be taken back with Undo.",
                   picture: "The Agent Reminders panel with due reminders and the upcoming ones.", art: .menuBar),
-        GuidePage(news: "fixes", introduced: "0.3.1", updated: "0.6.1", changed: "Lists the fixes in this update",
+        GuidePage(news: "fixes", introduced: "0.3.1", updated: "0.6.2", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
-                  text: "Long reminder titles can be read in full: two lines before a closed pop-up cuts them, and all of the title and notes once you open a reminder. The arrow shows only when there is more to see.",
+                  text: "A report or a request you typed but did not send is back when you open its window again, also after a quit, an update or a crash.",
                   picture: "The Agent Reminders panel with due reminders and the upcoming ones.", art: .menuBar)
     ]
 }
