@@ -274,7 +274,7 @@ The report goes through a small relay I run on Cloudflare, which stores it and f
 (EU-hosted, built for privacy). Neither stores your IP address. The first report waits at least 24 hours after you install or
 update to a version that has the switch.
 
-**Turn it off:** Settings → General → Usage Data, or `defaults write com.padina.agentreminders usageDataEnabled -bool false`.
+**Turn it off:** Welcome, Settings → General → Usage Data, or `defaults write com.padina.agentreminders usageDataEnabled -bool false`.
 Off deletes the random ID and any counts not yet sent, and nothing more is sent.
 
 **Bug reports and feature requests** you send from the app (**Report a Bug…** and **Request a Feature…** in the menu) go

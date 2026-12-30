@@ -26,7 +26,10 @@ enum WelcomeWindow {
                 window = nil
             }
         }
-        if let window { AccessoryWindows.shared.show(window) }
+        if let window {
+            UsageData.holdUntilClosed(window)
+            AccessoryWindows.shared.show(window)
+        }
     }
 }
 
@@ -56,6 +59,7 @@ struct WelcomeView: View {
             PDGroup(caption: "Recommended: Agent Reminders can only alert you while it is open.") {
                 LaunchAtLoginToggle(preview: loginStatus)
             }
+            UsageDataWelcomeToggle()
             SupportBox()
             HStack {
                 Button("Set Up Agents…", action: onSetUpAgents).pdButton(tip: "Teach Claude Code and Codex the agent-reminders command")
@@ -64,7 +68,7 @@ struct WelcomeView: View {
             }
         }
         .padding(24)
-        .frame(width: 440)
+        .frame(width: 480)
         .background(Look.theme.window)
         .windowLook()
     }
@@ -120,6 +124,26 @@ struct LaunchAtLoginToggle: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             self.status = SMAppService.mainApp.status  // the user may change it in System Settings
+        }
+    }
+}
+
+/// The switch with one short line, for the Welcome window.
+@MainActor
+struct UsageDataWelcomeToggle: View {
+    @State private var on = UsageData.enabled
+
+    var body: some View {
+        if !UsageData.endpoint().isEmpty {
+            PDGroup {
+                PDToggle("Share anonymous usage data",
+                         caption: "Once a day, with a random ID: app and macOS versions, settings, use counts and which of my other apps are installed. Change it later in Settings › General › Usage Data.",
+                         isOn: Binding(get: { on }, set: {
+                             on = $0
+                             UsageData.enabled = $0
+                         }))
+            }
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

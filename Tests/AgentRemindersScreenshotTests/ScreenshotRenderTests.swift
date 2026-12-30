@@ -10,6 +10,18 @@ import XCTest
 ///   RENDER_DIR=$TMPDIR/agent-reminders-renders swift test --filter ScreenshotRenderTests
 @MainActor
 final class ScreenshotRenderTests: XCTestCase {
+    // Give native switches their active appearance in the offscreen Welcome render.
+    private final class FrontWindow: NSWindow {
+        override var isKeyWindow: Bool { true }
+        override var isMainWindow: Bool { true }
+        override var canBecomeKey: Bool { true }
+        @objc func _hasActiveAppearance() -> Bool { true }
+        @objc func _hasKeyAppearance() -> Bool { true }
+        @objc func _hasMainAppearance() -> Bool { true }
+        @objc func hasKeyAppearance() -> Bool { true }
+        @objc func hasMainAppearance() -> Bool { true }
+    }
+
     override func setUp() {
         PDApp.icon = NSImage(contentsOf: Self.repo.appendingPathComponent("Assets/icons/AppIcon-1024.png"))  // a renderer has no app icon
         PDApp.name = "Agent Reminders"
@@ -423,9 +435,12 @@ final class ScreenshotRenderTests: XCTestCase {
         }
         let icon = try XCTUnwrap(NSImage(contentsOf: Self.repo.appendingPathComponent("Assets/icons/AppIcon-1024.png")))
         let store = Fixtures.sampleStore()
+        let endpoint = UsageData.endpoint
+        UsageData.endpoint = { "http://127.0.0.1:8787" }
+        defer { UsageData.endpoint = endpoint }
         for dark in [false, true] {
-            func save(_ name: String, _ view: some View, _ size: NSSize) throws {
-                try render(view, size: size, dark: dark, to: URL(fileURLWithPath: dir).appendingPathComponent("\(name)\(dark ? "-dark" : "").png"))
+            func save(_ name: String, _ view: some View, _ size: NSSize, active: Bool = false) throws {
+                try render(view, size: size, dark: dark, to: URL(fileURLWithPath: dir).appendingPathComponent("\(name)\(dark ? "-dark" : "").png"), active: active)
             }
             try save("main-window", MainView(store: store, filter: .all, group: .session, sidebarHighlight: false), NSSize(width: 820, height: 640))
             try save("editor-resume", ReminderEditorView(store: store, request: EditorRequest(reminderID: "7a3c9eb2"), home: home, recent: { [] }),
@@ -438,7 +453,7 @@ final class ScreenshotRenderTests: XCTestCase {
             try save("settings-agents", AgentsTab(preview: .init(onPath: true, claude: true, codex: false)),
                      NSSize(width: SettingsRoot.paneWidth, height: 470))
             try save("about", AboutView(icon: icon, version: "0.1.0 (1)"), NSSize(width: 380, height: 640))
-            try save("welcome", WelcomeView(onSetUpAgents: {}, onDone: {}, icon: icon, loginStatus: .notRegistered), NSSize(width: 440, height: 560))
+            try save("welcome", WelcomeView(onSetUpAgents: {}, onDone: {}, icon: icon, loginStatus: .notRegistered), NSSize(width: 480, height: 630), active: true)
             try save("main-empty", MainView(store: Fixtures.emptyStore(), filter: .upcoming, sidebarHighlight: false), NSSize(width: 820, height: 560))
         }
     }
@@ -548,19 +563,21 @@ final class ScreenshotRenderTests: XCTestCase {
         }
     }
 
-    private func render(_ view: some View, size: NSSize, dark: Bool, to url: URL) throws {
-        let png = try XCTUnwrap(bitmap(view, size: size, dark: dark).representation(using: .png, properties: [:]))
+    private func render(_ view: some View, size: NSSize, dark: Bool, to url: URL, active: Bool = false) throws {
+        let png = try XCTUnwrap(bitmap(view, size: size, dark: dark, active: active).representation(using: .png, properties: [:]))
         try Self.stripMetadata(png).write(to: url)
     }
 
     /// `background`: the window colour behind the view (cacheDisplay skips the window's own); off for transparency checks.
-    private func bitmap(_ view: some View, size: NSSize, dark: Bool, background: Bool = true) throws -> NSBitmapImageRep {
+    private func bitmap(_ view: some View, size: NSSize, dark: Bool, background: Bool = true, active: Bool = false) throws -> NSBitmapImageRep {
         let host = NSHostingView(rootView: view.frame(width: size.width, height: size.height, alignment: .top)
             .background(background ? Color(nsColor: .windowBackgroundColor) : .clear)
             .environment(\.pdTheme, Look.theme)
             .environment(\.controlActiveState, .key))
         host.frame = NSRect(origin: .zero, size: size)
-        let win = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        let win = active
+            ? FrontWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            : NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         win.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         win.contentView = host
         host.layoutSubtreeIfNeeded()
