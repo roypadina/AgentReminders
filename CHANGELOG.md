@@ -23,7 +23,6 @@ All notable changes to Agent Reminders are documented here. The format follows
 
 ## [0.6.1] - 2026-12-28
 
-
 ### Fixed
 - **Long reminder titles can be read in full.** A pop-up shows two lines of the title before it cuts it, an opened reminder shows all of it and its notes, and the arrow appears only when there is more to see.
 
@@ -60,9 +59,6 @@ All notable changes to Agent Reminders are documented here. The format follows
 - The app reads changes from `agent-reminders` at once instead of within 30 seconds.
 - Usage data (when on) also says how the app was installed (Homebrew or download), Sparkle's update settings, launches and whether the last run quit normally, how often Settings, the Guide and What's New are opened, which pop-up kinds are on (and how many per-agent overrides), and the main window's filter and grouping. README › Usage data lists every field.
 
-### Fixed
-- While the Ko-fi card shows, its answers are also in the right-click menu (Tip a Coffee, Ask Me in 2 Weeks, Nope, Don't Ask Again), where its VoiceOver announcement says they are.
-
 ## [0.3.1] - 2026-12-15
 
 ### Changed
@@ -74,7 +70,6 @@ All notable changes to Agent Reminders are documented here. The format follows
 - When several reminders are stacked in one pop-up, the header has a **Dismiss All** button that dismisses every reminder (also those under "+N more") and closes any note, and each row has its own ✕ (VoiceOver reads the action and the title) that works without opening the row or its "…" menu. Dismissing the last row closes the pop-up.
 
 ### Fixed
-- The Ko-fi card no longer comes up right after a reminder failed to launch, also not when you then mark that reminder Done.
 - The update window (Check for Updates…) now closes the status panel right away, like every other window opened from it.
 
 ## [0.2.2] - 2026-12-13
@@ -101,11 +96,6 @@ All notable changes to Agent Reminders are documented here. The format follows
   stops it for good.
 - Anonymous usage data, sent once a day (app and macOS version, which settings are on, counts such as reminders run or
   snoozed). Turn it off in Settings › General › Usage Data. Details in the README.
-
-### Changed
-
-- After you send a bug report, the Ko-fi card waits until the next version or 30 days.
-- Tipped on Ko-fi? Add your Ko-fi name to a feature request and it goes to the front of the queue.
 
 ## [0.1.1] - 2026-12-11
 
@@ -172,4 +162,4 @@ All notable changes to Agent Reminders are documented here. The format follows
   never the prompt or the command. Only reminders set to send go: `--push on` from an agent or Send to phone in the
   editor, off by default.
 - Settings (General, Pop-ups, Sessions, Agents, Phone), About, a first-run Welcome, the Agent Reminders Guide tour and What's New after
-  updates, in-app updates through Sparkle, and an occasional Ko-fi support card.
+  updates, in-app updates through Sparkle.
