@@ -7,7 +7,8 @@ All notable changes to Agent Reminders are documented here. The format follows
 ## [Unreleased]
 
 ### Added
-- Choose how often to hear about updates in Settings, and see changes from missed releases together in What’s New.
+- Choose when a pop-up tells you about a new version: when it is out, once a week or never. The menu and Settings always show it, with the changes of every version you missed.
+- See the news of every release you missed together in What’s New.
 - Drag reminder pop-ups where you want them, including grouped reminders.
 
 ## [0.6.2] - 2026-12-30

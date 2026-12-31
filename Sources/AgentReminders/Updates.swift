@@ -5,6 +5,7 @@ import Sparkle
 @MainActor enum Updates {
     static let notice = UpdateNotice(
         name: GuideApp.name, theme: GuideApp.theme,
+        releaseNotes: URL(string: "https://github.com/roypadina/AgentReminders/blob/main/CHANGELOG.md")!,
         isBusy: { GuideApp.isBusy || GuideWindow.isShowing || !AlertPanels.shared.isEmpty },
         makeWay: { SupportPrompt.shared.makeWay() },
         userCheck: { StatusItem.shared.closePopover(); $0.checkForUpdates() }

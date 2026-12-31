@@ -96,7 +96,7 @@ Agent Reminders never adds itself to Login Items silently.
 
 ### Updating
 
-In **Settings → General → Updates**, pick **Right away**, **Once a week**, **Quietly**, or **Never check**. **Check for Updates…** checks now. Homebrew users can also run `brew upgrade --cask agent-reminders`.
+In **Settings → General → Updates**, choose when a pop-up tells you about a new version: **When it is out**, **Once a week** or **Never**. A new version always shows in Settings and the menu. Turn off **Check for new versions every day** to stop the checks. **Check for Updates…** checks now. Homebrew users can also run `brew upgrade --cask agent-reminders`.
 
 ### Build from source
 

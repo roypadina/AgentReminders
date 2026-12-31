@@ -91,8 +91,8 @@ enum GuideApp {
                   picture: "The Agent Reminders panel with due reminders and the upcoming ones.", art: .menuBar),
         GuidePage(news: "update-choice", introduced: "NEXT",
                   title: "Choose when to hear about updates",
-                  text: "In Settings › General › Updates, choose Right away, Once a week, Quietly, or Never check. You can still check any time with Check for Updates.",
-                  picture: "The Updates settings with Quietly selected and a new version ready.", art: .updates),
+                  text: "In Settings › General › Updates, choose when a pop-up tells you about a new version: when it is out, once a week or never. Settings and the menu always show it. You can still check any time with Check for Updates.",
+                  picture: "The Updates settings with Once a week selected and a new version ready.", art: .updates),
         GuidePage(news: "move-reminders", introduced: "NEXT",
                   title: "Move your reminder pop-ups",
                   text: "Drag a reminder pop-up to put it where you want. Choose Snooze to bring the reminder back later if it is still due.",
@@ -115,8 +115,8 @@ struct GuidePicture: View {
     var body: some View {
         switch art {
         case .updates:
-            UpdateSettingsRows(choice: .constant(.quiet), quietPopUp: .constant(false), automaticInstall: false,
-                               version: "2.7.0", canCheck: true, showWhatsNew: {}, check: {})
+            UpdateSettingsRows(checks: .constant(true), choice: .constant(.weekly), automaticInstall: false,
+                               version: "2.7.0", canCheck: true, showWhatsNew: {}, openReleaseNotes: {}, check: {})
                 .frame(width: 440)
         case .agentsSet:
             VStack(alignment: .leading, spacing: 6) {
