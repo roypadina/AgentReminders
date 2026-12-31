@@ -6,6 +6,9 @@ All notable changes to Agent Reminders are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Copy for Agent** hands a reminder to an agent session you already have open: it copies a short prompt, you paste it there, and the agent reads the reminder with `agent-reminders show`. It is on the pop-ups, in the menus (⇧⌘C) and in the editor. Copying changes nothing on the reminder.
+
 ## [0.7.0] - 2026-12-31
 
 ### Added

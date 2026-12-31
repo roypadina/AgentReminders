@@ -99,6 +99,11 @@ struct ReminderMenuItems: View {
     let store: Store
     let ids: Set<String>
 
+    static func copyID(_ store: Store, ids: Set<String>) -> String? {
+        guard ids.count == 1, let id = ids.first, store.canCopyForAgent(id) else { return nil }
+        return id
+    }
+
     /// A not-due reminder has no panel to show a failed launch on: it shows in an alert.
     private func runNow(_ r: Reminder) {
         let due = r.state(now: store.now) == .due
@@ -144,6 +149,13 @@ struct ReminderMenuItems: View {
             NSPasteboard.general.setString(selected.map(\.id).joined(separator: "\n"), forType: .string)
         }
         .disabled(selected.isEmpty)
+        let copyID = Self.copyID(store, ids: self.ids)
+        Button(Store.copyForAgentTitle, systemImage: "doc.on.doc") {
+            if let copyID { store.copyForAgent(copyID) }
+        }
+        .help(Store.copyForAgentTip)
+        .keyboardShortcut("c", modifiers: [.command, .shift])
+        .disabled(copyID == nil)
         // No ⌫ here: a menu key equivalent would take Delete from text fields; phase 2B's list handles it (onDeleteCommand).
         Button("Delete") { store.delete(ids) }.disabled(selected.isEmpty)
     }

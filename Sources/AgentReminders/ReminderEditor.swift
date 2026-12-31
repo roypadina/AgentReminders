@@ -346,6 +346,19 @@ struct ReminderEditorView: View {
                 .disabled(draft != opened || store.launching.contains(original.id) || store.fileProblem != nil)
                 .pdButton(tip: draft != opened ? "Save or undo your changes first" : original.context)
             }
+            if let original {
+                let copied = store.copiedForAgent == original.id && store.copyFeedback == .editor
+                Button {
+                    store.copyForAgent(original.id, feedback: .editor)
+                } label: {
+                    Label(Store.copyForAgentTitle, systemImage: "doc.on.doc")
+                        .hidden()
+                        .overlay { Label(copied ? "Copied" : Store.copyForAgentTitle, systemImage: copied ? "checkmark" : "doc.on.doc") }
+                }
+                .accessibilityLabel(copied ? "Copied" : Store.copyForAgentTitle)
+                .pdButton(tip: Store.copyForAgentTip)
+                .disabled(!store.canCopyForAgent(original.id))
+            }
             if let refusal = refusal ?? store.fileProblem { Text(verbatim: refusal).font(PDType.meta).foregroundStyle(Look.theme.tone(.fix).ink).lineLimit(5) }
             Spacer()
             if readOnly, let original {

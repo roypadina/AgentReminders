@@ -713,8 +713,13 @@ struct AlertContent: View {
         n.actions += [off(PDNoticeAction("Snooze", symbol: "moon.zzz", display: .title, tip: "Snooze for \(option.title.lowercased())", inMenu: true) { store.snooze([r.id], option) }),
                       off(PDNoticeAction("Snooze Options", symbol: "moon.zzz", display: .icon, tip: "Snooze until another time", menu: SnoozeMenu.items(store, r.id)))]
         if run.action != .remind { n.actions.append(done) }
-        // An icon where Start New Session takes the room for its word.
-        n.actions.append(PDNoticeAction("Details", symbol: "info.circle", display: failure?.error?.offersNewSession == true ? .icon : .title, tip: "Show the reminder and its full prompt") { MainWindow.shared.show(select: r.id) })
+        // An icon on Hairline and when Start New Session needs the room.
+        n.actions.append(PDNoticeAction("Details", symbol: "info.circle", display: state.style == .hairline || failure?.error?.offersNewSession == true ? .icon : .title, tip: "Show the reminder and its full prompt") { MainWindow.shared.show(select: r.id) })
+        let copied = store.copiedForAgent == r.id && store.copyFeedback == .popup
+        var copy = PDNoticeAction(copied ? "Copied" : Store.copyForAgentTitle, symbol: copied ? "checkmark" : "doc.on.doc",
+                                  display: .icon, tip: Store.copyForAgentTip) { store.copyForAgent(r.id, feedback: .popup) }
+        copy.disabled = !store.canCopyForAgent(r.id)
+        n.actions.append(copy)
         n.close = off(PDNoticeAction("Dismiss Reminder", symbol: "xmark", tip: "Dismiss Reminder: it will not happen") { store.close([r.id], .dismissed) }, busy)
         return n
     }

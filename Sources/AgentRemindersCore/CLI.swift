@@ -24,7 +24,7 @@ public enum CLI {
               [--session-name <text>] [--subject <text>] [--session-id <id>]   name, subject required inside an agent
           list [--state due|upcoming|snoozed|done|dismissed|expired|active|all]   default active
                [--session <id>|self] [--agent claude|codex] [--cwd <dir>] [--json]
-          show <id> [--plan] [--json]       --plan: what a click or an automatic run would do; starts nothing
+          show <id> [--plan] [--json]       changes nothing; --plan shows what a click or automatic run would do
           edit <id> [add options but --by, --session-id] [--remind-only] [--no-close-when-done] [--no-auto] [--clear-late-rules]
                [--no-repeat] [--json]          --until/--times on a repeating one change its end
           snooze <id> (--in <duration> | --at <when>) [--json]    only a due reminder
@@ -286,6 +286,7 @@ public enum CLI {
             lines.append("phone: \(r.push == true ? "on" : "off") (\(settings().pushes(r) ? "sent to the phone" : "not sent"))")
             if let cwd = r.cwd { lines.append("folder: \(cwd)") }
             if let name = r.sessionName { lines.append("session: \(name)") }
+            if r.action == .resume, let id = r.sessionID, id != r.originSessionID { lines.append("resume session id: \(id)") }
             if let subject = r.subject { lines.append("subject: \(subject)") }
             if let id = r.originSessionID { lines.append("session id: \(id)" + (r.originAgent.map { " (\($0.title))" } ?? "")) }
             if let origin = r.originCwd { lines.append("set in folder: \(origin)") }

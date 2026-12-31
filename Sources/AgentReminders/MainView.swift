@@ -117,6 +117,14 @@ struct MainView: View {
             content
                 .disabled(store.fileProblem != nil)
                 .safeAreaInset(edge: .top, spacing: 0) { if store.fileProblem != nil { FileProblemBanner(store: store).padding(10) } }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if store.copiedForAgent != nil, store.copyFeedback == .menu {
+                        PDDone(Store.copyForAgentConfirmation)
+                            .padding(10)
+                            .frame(maxWidth: .infinity)
+                            .background(Look.theme.window)
+                    }
+                }
                 .background(Look.theme.window)
         }
         .navigationTitle(current.title)

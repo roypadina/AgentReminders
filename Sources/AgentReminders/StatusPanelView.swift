@@ -115,6 +115,8 @@ struct StatusPanelView: View {
                 }
                 PDUndo(closed.text, tip: "It stays in the window, under Done or Dismissed", undo: undo)
                     .background { Button("Undo", action: undo).keyboardShortcut("z").opacity(0).accessibilityHidden(true) }
+            } else if store.copiedForAgent != nil, store.copyFeedback == .menu {
+                PDDone(Store.copyForAgentConfirmation)
             } else {
                 HStack(spacing: PDSpace.gap) {
                     Button("Open Agent Reminders") { MainWindow.shared.show() }.pdButton(tip: "Open the window with every reminder")
@@ -189,7 +191,7 @@ private struct DueRow: View {
     }
 
     private var action: PDAction {
-        let r = reminder, run = r.effective, menu = PDAction.Menu("More actions for \(r.title)", tip: "Snooze, Mark as Done, Dismiss, Show Details") { StatusItem.reminderMenu(store, r, primary: false) }
+        let r = reminder, run = r.effective, menu = PDAction.Menu("More actions for \(r.title)", tip: "Snooze, Mark as Done, Dismiss, Copy for Agent, Show Details") { StatusItem.reminderMenu(store, r, primary: false) }
         if run.action == .remind { return PDAction("Done", symbol: "checkmark", tip: "Mark as Done: it happened", menu: menu) { close(.done) } }
         let busy = store.launching.contains(r.id), command = run.action == .command, again = command ? "Run Again" : "Try Again"
         var action = PDAction(failure == nil ? run.primaryTitle : again, short: failure == nil ? run.shortTitle : again, symbol: failure == nil ? run.primarySymbol : "arrow.clockwise",

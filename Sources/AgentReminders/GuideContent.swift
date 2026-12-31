@@ -97,6 +97,10 @@ enum GuideApp {
                   title: "Move your reminder pop-ups",
                   text: "Drag a reminder pop-up to put it where you want. Choose Snooze to bring the reminder back later if it is still due.",
                   picture: "A reminder pop-up with the Snooze menu open.", art: .snooze, guide: "snooze-done-dismiss"),
+        GuidePage(news: "copy-for-agent", introduced: "NEXT",
+                  title: "Copy for Agent",
+                  text: "The last button on a reminder pop-up copies a short prompt. Paste it into an agent session you already have open, and the agent reads the reminder. Copy for Agent is also in the right-click menu and the editor.",
+                  picture: "An open reminder pop-up with the Copy for Agent button after Details.", art: .copyForAgent),
         GuidePage(news: "fixes", introduced: "0.3.1", updated: "0.6.2", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
                   text: "A report or a request you typed but did not send is back when you open its window again, also after a quit, an update or a crash.",
@@ -105,7 +109,7 @@ enum GuideApp {
 }
 
 /// One picture per page; a What's New page adds its case here and its view in `GuidePicture`.
-enum GuideArt: CaseIterable { case updates, agentsSet, menuBar, resume, snooze, ladder, add, agents, automatic, phone, agentMarks, popupShow, repeats }
+enum GuideArt: CaseIterable { case updates, agentsSet, menuBar, resume, snooze, ladder, add, agents, automatic, phone, agentMarks, popupShow, repeats, copyForAgent }
 
 /// One page's picture: the app's own views with made-up, fixed data (stable renders), inert, fits 512 × 250.
 struct GuidePicture: View {
@@ -131,6 +135,8 @@ struct GuidePicture: View {
                 .scaleEffect(0.42, anchor: .top)
                 .frame(width: StatusPanelView.width * 0.42, height: 250, alignment: .top)
                 .clipped()
+        case .copyForAgent:
+            Self.popup("1a2b3c4d", .capsule, open: true).frame(width: PDNoticeStyle.width, height: 180, alignment: .top)
         case .resume:
             Self.popup("1a2b3c4d", .capsule, open: true).frame(width: PDNoticeStyle.width, height: 160, alignment: .top)
         case .snooze:

@@ -42,6 +42,16 @@ struct LaunchFailure: Equatable {
         case fixture
     }
 
+    enum CopyFeedback { case menu, popup, editor }
+
+    static let copyForAgentTitle = "Copy for Agent"
+    static let copyForAgentTip = "Copy a prompt for an agent session that is already running"
+    static let copyForAgentConfirmation = "Copied. Paste it into an agent's session."
+    private(set) var copiedForAgent: String?
+    private(set) var copyFeedback: CopyFeedback?
+    @ObservationIgnored private var copyReset: Task<Void, Never>?
+    @ObservationIgnored var writeCopiedPrompt: ((String) -> Void)?
+
     static let log = Logger(subsystem: "com.padina.agentreminders", category: "store")
     @ObservationIgnored let file: ReminderStore
     @ObservationIgnored let mode: Mode
@@ -156,6 +166,32 @@ struct LaunchFailure: Equatable {
     // MARK: Derived
 
     func reminder(_ id: String) -> Reminder? { reminders.first { $0.id == id } }
+
+    func canCopyForAgent(_ id: String) -> Bool {
+        reminder(id) != nil && CopyForAgent.accepts(id)
+    }
+
+    func copyForAgent(_ id: String, feedback: CopyFeedback = .menu) {
+        guard let r = reminder(id), let binary = Bundle.main.executablePath,
+              let prompt = CopyForAgent.prompt(r, now: now, binary: binary) else { return }
+        if let writeCopiedPrompt {
+            writeCopiedPrompt(prompt)
+        } else if mode != .fixture {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(prompt, forType: .string)
+        }
+        (copiedForAgent, copyFeedback) = (id, feedback)
+        if mode != .fixture, let app = NSApp {
+            NSAccessibility.post(element: app, notification: .announcementRequested,
+                                 userInfo: [.announcement: "Copied", .priority: NSAccessibilityPriorityLevel.medium.rawValue])
+        }
+        copyReset?.cancel()
+        copyReset = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            self?.copiedForAgent = nil
+            self?.copyFeedback = nil
+        }
+    }
 
     /// Due now, oldest first: the panels' order.
     var due: [Reminder] {

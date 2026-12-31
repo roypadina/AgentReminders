@@ -126,6 +126,9 @@ click; the menu beside it has the others. **Done** means it happened, **Dismiss*
 panel of what is due and what comes next: a click on a due reminder shows its other actions, and **Undo** brings back one you just closed there; right-click it for the menu. **Open Agent Reminders** lists every reminder,
 grouped by session, agent or folder, with search (`session:` and `folder:` narrow it).
 
+**Copy for Agent** (pop-ups, menus, editor) hands a reminder to an agent session you already have open: it copies a short
+prompt for you to paste there, and changes nothing on the reminder.
+
 A reminder set to run automatically (with the switch on) runs without a pop-up, then a quiet Capsule (or a row,
 when others are showing) says **Ran automatically** (with **Show Output** for a command). A failed run (a non-zero exit, the 10-minute limit, a launch
 error) is a full card with **Run Again** and **Show Output**. A reminder handled late says how late and which rule

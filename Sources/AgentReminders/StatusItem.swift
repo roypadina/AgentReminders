@@ -176,6 +176,11 @@ final class StatusItem: NSObject, NSPopoverDelegate {
         menu.addItem(ClosureMenuItem(title: "Mark as Done") { store.close([r.id], .done) })
         menu.addItem(ClosureMenuItem(title: "Dismiss") { store.close([r.id], .dismissed) })
         if store.fileProblem != nil { menu.items.forEach { $0.isEnabled = false } }  // changes are off (`Store.fileProblem`)
+        let copy = ClosureMenuItem(title: Store.copyForAgentTitle) { store.copyForAgent(r.id) }
+        copy.image = NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: nil)
+        copy.toolTip = Store.copyForAgentTip
+        copy.isEnabled = store.canCopyForAgent(r.id)
+        menu.addItem(copy)
         menu.addItem(ClosureMenuItem(title: "Show Details") { MainWindow.shared.show(select: r.id) })
         menu.autoenablesItems = false
         return menu

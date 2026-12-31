@@ -27,6 +27,62 @@ final class ScreenshotRenderTests: XCTestCase {
         PDApp.name = "Agent Reminders"
     }
 
+    func test_renderCopyForAgent() throws {
+        guard let path = ProcessInfo.processInfo.environment["RENDER_COPY_FOR_AGENT"] else { throw XCTSkip("set RENDER_COPY_FOR_AGENT to render") }
+        let dir = URL(fileURLWithPath: path)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        for dark in [false, true] {
+            func save(_ name: String, _ view: some View, _ size: NSSize) throws {
+                try render(view, size: size, dark: dark, to: dir.appendingPathComponent("\(name)-\(dark ? "dark" : "light").png"))
+            }
+            for copied in [false, true] {
+                let suffix = copied ? "-copied" : ""
+                for style in PopupStyle.allCases {
+                    let store = Fixtures.sampleStore()
+                    let id = "1a2b3c4d"
+                    if copied { store.copyForAgent(id, feedback: .popup) }
+                    let panel = popup(store, .reminder(id), style: style, open: true)
+                    try save("\(style.rawValue)\(suffix)", panel.view, panel.size)
+
+                    // Exercise the worst case: both recovery actions are present.
+                    let failed = "4d5e6f70"
+                    store.failures[failed]?.output = dir.appendingPathComponent("sample-output.log")
+                    if copied { store.copyForAgent(failed, feedback: .popup) }
+                    let failure = popup(store, .reminder(failed), style: style, open: true)
+                    try save("\(style.rawValue)-failed\(suffix)", failure.view, NSSize(width: failure.size.width, height: 320))
+                }
+                let store = Fixtures.groupStore(count: 3)
+                if copied { store.copyForAgent("9a000001", feedback: .popup) }
+                let block = PDNoticeBlock(compact: true)
+                block.expanded = "reminder-9a000001"
+                let group = AlertBlock(store: store, items: (1...3).map { .reminder("9a00000\($0)") }, note: nil,
+                                       block: block, state: PopupState(.hairline)) { _ in }
+                try save("group\(suffix)", group.padding(.top, 20), NSSize(width: Self.popupWidth, height: 330))
+
+                let editor = Fixtures.sampleStore()
+                if copied { editor.copyForAgent("1a2b3c4d", feedback: .editor) }
+                try save("editor\(suffix)", ReminderEditorView(store: editor, request: EditorRequest(reminderID: "1a2b3c4d"),
+                                                               home: dir.path, recent: { [] }), NSSize(width: 480, height: 730))
+            }
+
+            let store = Fixtures.sampleStore()
+            store.failures["4d5e6f70"]?.output = dir.appendingPathComponent("sample-output.log")
+            let group = AlertBlock(store: store, items: [.reminder("4d5e6f70"), .reminder("1a2b3c4d")], note: nil,
+                                   block: PDNoticeBlock(compact: true), state: PopupState(.hairline)) { _ in }
+            try save("group-failed", group.padding(.top, 20), NSSize(width: Self.popupWidth, height: 380))
+
+            store.copyForAgent("1a2b3c4d")
+            try save("status-panel-copied", StatusPanelView(store: store), NSSize(width: StatusPanelView.width, height: 684))
+            store.copyForAgent("1a2b3c4d")
+            try save("main-window-copied", MainView(store: store, filter: .all, group: .session, sidebarHighlight: false),
+                     NSSize(width: 820, height: 640))
+
+            let model = GuideModel(pages: GuideApp.news, labels: GuideApp.news.map { GuidePageLabel(badge: GuideSchedule.badge($0, seen: "0").text) }, isNews: true)
+            model.page = try XCTUnwrap(GuideApp.news.firstIndex { $0.id == "copy-for-agent" })
+            try save("whats-new", GuideView(model: model, close: {}), NSSize(width: 560, height: 520))
+        }
+    }
+
     func test_renderPanels() throws {
         guard let dir = ProcessInfo.processInfo.environment["RENDER_DIR"] else { throw XCTSkip("set RENDER_DIR=<dir> to render") }
         try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)

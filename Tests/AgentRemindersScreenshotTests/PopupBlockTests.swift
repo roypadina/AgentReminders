@@ -23,7 +23,7 @@ final class PopupBlockTests: XCTestCase {
     func test_everyActionIsThere() throws {
         let store = Fixtures.sampleStore()
         let resume = notice(store, .reminder("1a2b3c4d"))
-        XCTAssertEqual(titles(resume), ["Resume Session", "Snooze", "Snooze Options", "Done", "Details"])
+        XCTAssertEqual(titles(resume), ["Resume Session", "Snooze", "Snooze Options", "Done", "Details", "Copy for Agent"])
         XCTAssertEqual(resume.primary?.short, "Resume")
         XCTAssertEqual(resume.primary?.prominent, true)
         XCTAssertEqual(resume.actions[1].menu?.count, Remind.Option.snooze.count + 2, "every time, a divider and Custom…")
@@ -33,15 +33,15 @@ final class PopupBlockTests: XCTestCase {
         XCTAssertEqual([capsule.title, capsule.subtitle], ["Resume Claude session 0f3c… · ~/Code/app", "now · deploy-soak"], "an open Capsule says what a click runs, when and for which session")
         XCTAssertEqual(resume.close?.title, "Dismiss Reminder", "✕ says that it will not happen")
         let remind = notice(store, .reminder("3c4d5e6f"))
-        XCTAssertEqual(titles(remind), ["Done", "Snooze", "Snooze Options", "Details"])
+        XCTAssertEqual(titles(remind), ["Done", "Snooze", "Snooze Options", "Details", "Copy for Agent"])
         XCTAssertEqual(remind.quote, "It expires on Friday; the renewal steps are in the team wiki.")
         let failed = notice(store, .reminder("4d5e6f70"), row: true)
-        XCTAssertEqual(titles(failed), ["Try Again", "Start New Session", "Snooze", "Snooze Options", "Done", "Details"])
+        XCTAssertEqual(titles(failed), ["Try Again", "Start New Session", "Snooze", "Snooze Options", "Done", "Details", "Copy for Agent"])
         XCTAssertEqual(failed.role, .fix)
         XCTAssertEqual(failed.quote, store.failures["4d5e6f70"]?.message)
         XCTAssertEqual(failed.title, store.reminder("4d5e6f70")?.title)
         let automation = Fixtures.automationStore()
-        XCTAssertEqual(titles(notice(automation, .reminder("c0de0002"))), ["Run Again", "Show Output", "Snooze", "Snooze Options", "Done", "Details"])
+        XCTAssertEqual(titles(notice(automation, .reminder("c0de0002"))), ["Run Again", "Show Output", "Snooze", "Snooze Options", "Done", "Details", "Copy for Agent"])
         XCTAssertEqual(titles(notice(automation, .ran("c0de0005"))), ["Show Output", "Details"])
     }
 
