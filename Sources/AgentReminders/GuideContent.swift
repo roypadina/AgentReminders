@@ -47,7 +47,7 @@ enum GuideApp {
                   picture: "A due reminder's Capsule, open, with Resume Session, Snooze, Done and Details.", art: .resume),
         GuidePage(tour: "snooze-done-dismiss", introduced: "0.1.0",
                   title: "Snooze, done or dismiss",
-                  text: "Snooze moves it, Done means it happened, Dismiss means it will not. Everything is also in the window and the menus, and agents can do the same with the agent-reminders command.",
+                  text: "Snooze brings it back later, Done means it happened, and Dismiss means it will not. Everything is also in the window and the menus, and agents can do the same with the agent-reminders command.",
                   picture: "A reminder-only panel with Done, Snooze and Details, and the Snooze choices.", art: .snooze),
         GuidePage(tour: "popup-styles", introduced: "0.1.0",
                   title: "Choose how reminders look",
@@ -89,6 +89,14 @@ enum GuideApp {
                   title: "A new look",
                   text: "The panel says how many reminders need you, and each due one is a card. Click a card for its other actions. Done or Dismiss on a card can be taken back with Undo.",
                   picture: "The Agent Reminders panel with due reminders and the upcoming ones.", art: .menuBar),
+        GuidePage(news: "update-choice", introduced: "NEXT",
+                  title: "Choose when to hear about updates",
+                  text: "In Settings › General › Updates, choose Right away, Once a week, Quietly, or Never check. You can still check any time with Check for Updates.",
+                  picture: "The Updates settings with Quietly selected and a new version ready.", art: .updates),
+        GuidePage(news: "move-reminders", introduced: "NEXT",
+                  title: "Move your reminder pop-ups",
+                  text: "Drag a reminder pop-up to put it where you want. Choose Snooze to bring the reminder back later if it is still due.",
+                  picture: "A reminder pop-up with the Snooze menu open.", art: .snooze, guide: "snooze-done-dismiss"),
         GuidePage(news: "fixes", introduced: "0.3.1", updated: "0.6.2", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
                   text: "A report or a request you typed but did not send is back when you open its window again, also after a quit, an update or a crash.",
@@ -97,7 +105,7 @@ enum GuideApp {
 }
 
 /// One picture per page; a What's New page adds its case here and its view in `GuidePicture`.
-enum GuideArt: CaseIterable { case agentsSet, menuBar, resume, snooze, ladder, add, agents, automatic, phone, agentMarks, popupShow, repeats }
+enum GuideArt: CaseIterable { case updates, agentsSet, menuBar, resume, snooze, ladder, add, agents, automatic, phone, agentMarks, popupShow, repeats }
 
 /// One page's picture: the app's own views with made-up, fixed data (stable renders), inert, fits 512 × 250.
 struct GuidePicture: View {
@@ -106,6 +114,10 @@ struct GuidePicture: View {
 
     var body: some View {
         switch art {
+        case .updates:
+            UpdateSettingsRows(choice: .constant(.quiet), quietPopUp: .constant(false), automaticInstall: false,
+                               version: "2.7.0", canCheck: true, showWhatsNew: {}, check: {})
+                .frame(width: 440)
         case .agentsSet:
             VStack(alignment: .leading, spacing: 6) {
                 Text(verbatim: "$ agent-reminders add --title \"Check the deploy soak\" --in 3d \\\n    --resume-self --session-name deploy-soak \\\n    --subject \"Watching the deploy\" --prompt-file - <<'EOF'")

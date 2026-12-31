@@ -42,7 +42,7 @@ struct AboutView: View {
                 Text("Version \(version)")
                     .font(.callout)
                     .foregroundStyle(Look.theme.secondaryInk)
-                Button("Check for Updates…") { Updates.check() }.pdButton(tip: "Look for a newer version").padding(.top, 4)
+                Button("Check for Updates…") { Updates.check() }.disabled(!Updates.notice.canCheck).pdButton(tip: "Look for a newer version").padding(.top, 4)
             }
 
             VStack(spacing: 8) {

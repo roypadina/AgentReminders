@@ -73,7 +73,7 @@ enum PopupCase: String, CaseIterable {
 /// Custom chrome on purpose (§5): a reminder must not take focus or activate the app, and `UNUserNotificationCenter` would
 /// need a permission prompt. Never key (no `canBecomeKey` override), so typing in another app can never act on a panel;
 /// every action also lives in the status menu (MBX-22). No keyboard shortcuts on the panel.
-private final class AlertNSPanel: NSPanel {}
+private final class AlertNSPanel: PopupMovePanel {}
 
 /// One pop-up window top-right: one item alone takes its case's style (`PopupCase`); two or more (due reminders, then
 /// automatic-run notices, then a file note) are one group block (`AlertBlock`) whose rows open on a click, or are always
@@ -91,6 +91,8 @@ final class AlertPanels {
     }
 
     private var entry: Entry?
+    private var move = PopupMove()
+    private var replacingPanel = false
     /// What should show, in order (without the preview).
     private var items: [AlertItem] = []
     /// The block's rows; held under the pointer like a restyle (`target`).
@@ -112,7 +114,12 @@ final class AlertPanels {
 
     var isEmpty: Bool { entry == nil }
 
-    private init() {}
+    private init() {
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
+                                               object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.place() }
+        }
+    }
 
     /// `due`: oldest first, empty while alerts are paused.
     func sync(_ due: [Reminder], store: Store) {
@@ -202,7 +209,7 @@ final class AlertPanels {
     }
 
     private func apply() {
-        guard let store else { return }
+        guard !replacingPanel, let store else { return }
         let shown = preview.map { [AlertItem.preview($0)] } ?? items
         let target = Self.target(shown, current: entry?.item, held: entry?.state.pointerInside == true)
         rows = target == .block ? shown : []
@@ -210,8 +217,11 @@ final class AlertPanels {
         if let expanded = block.expanded, !keys.contains(expanded) { block.expanded = nil }
         if !block.closed.isSubset(of: keys) { block.closed.formIntersection(keys) }
         if entry?.item != target {
+            replacingPanel = true
             if let entry { remove(entry) }
+            if target == nil { move = PopupMove() }
             entry = target.flatMap { add($0, store: store) }
+            replacingPanel = false
         } else if let entry, let host = entry.panel.contentView as? PDFirstMouseHostingView<AnyView> {
             host.rootView = root(entry.item, store: store, state: entry.state)  // the rows, a newer note
         }
@@ -265,12 +275,11 @@ final class AlertPanels {
     }
 
     private func add(_ item: AlertItem, store: Store) -> Entry? {
-        SupportPrompt.shared.makeWay()  // a new panel comes first: a support card on screen counts as a snooze
         guard let screen = Self.screenUnderMouse() else { return nil }
         let resolved = Self.resolve(item, store: store, styles: PopupCase.saved)
         let state = PopupState(resolved.style)
         state.forced = resolved.forced
-        let panel = AlertNSPanel(contentRect: PopupLayout.frame(Self.shape(item, state), in: screen.visibleFrame),
+        let panel = AlertNSPanel(contentRect: Self.placedFrame(for: item, state, in: screen.visibleFrame, move: move, block: block),
                                  styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
         panel.isReleasedWhenClosed = false  // owned by `entry`; avoids AppKit double release on close()
         panel.isFloatingPanel = true
@@ -280,13 +289,18 @@ final class AlertPanels {
         panel.hasShadow = false  // the card draws its own, inside the window's transparent edge
         panel.backgroundColor = .clear
         panel.isOpaque = false
-        block.room = panel.frame.height - PDNoticeStyle.group.inset
         let host = PDFirstMouseHostingView(rootView: root(item, store: store, state: state))
         host.sizingOptions = []
         panel.contentView = host
         state.onStyleChange = { [weak self] in self?.place() }
         state.onPointerLeft = { [weak self] in self?.apply() }  // a held change to or from the block
+        panel.popupMove = move
+        move.attach(to: panel, card: { size in Self.card(for: item, state, width: size.width) }, onDragChange: { [weak self] dragging in
+            state.dragging = dragging
+            if !dragging { self?.place() }
+        })
         let entry = Entry(item: item, panel: panel, state: state)
+        SupportPrompt.shared.makeWay()
         panel.alphaValue = 0
         panel.orderFrontRegardless()
         floats.attach(panel) { [weak state] in state?.onMenu = $0 }
@@ -298,6 +312,7 @@ final class AlertPanels {
     }
 
     private func remove(_ entry: Entry) {
+        move.detach()
         floats.detach(entry.panel)
         NSAnimationContext.runAnimationGroup({ ctx in
             ctx.duration = 0.15
@@ -314,11 +329,29 @@ final class AlertPanels {
     /// The window where its style's goes; the card opens and closes inside it, so nothing here follows the content.
     // shortcut: follows the screen under the mouse now; per-screen placement if it matters.
     private func place() {
-        guard let entry, let screen = Self.screenUnderMouse() else { return }
-        let frame = PopupLayout.frame(Self.shape(entry.item, entry.state), in: screen.visibleFrame)
-        let room = frame.height - PDNoticeStyle.group.inset
-        if entry.item == .block, block.room != room { block.room = room }
-        if frame != entry.panel.frame { entry.panel.setFrame(frame, display: true) }
+        guard !replacingPanel, let entry, let screen = Self.screenUnderMouse() else { return }
+        let frame = Self.placedFrame(for: entry.item, entry.state, in: screen.visibleFrame, move: move, block: block)
+        if frame != entry.panel.frame { move.setFrame(frame, on: entry.panel) }
+    }
+
+    static func placedFrame(for item: AlertItem, _ state: PopupState, in visible: NSRect, move: PopupMove, block: PDNoticeBlock) -> NSRect {
+        let style = Self.shape(item, state)
+        let fallback = PopupLayout.frame(style, in: visible)
+        let card = Self.card(for: item, state, width: fallback.width)
+        if item == .block {
+            let defaultRoom = fallback.height - style.inset
+            let room = min(defaultRoom, move.roomBelow(defaultRoom, card: card, bottomMargin: PopupLayout.margin))
+            if block.room != room { block.room = room }
+        }
+        return move.placed(fallback, card: card)
+    }
+
+    static func card(for item: AlertItem, _ state: PopupState, width: CGFloat) -> PopupMove.Card {
+        let inset = shape(item, state).inset
+        if case .mark = item {
+            return PopupMove.Card(width: MarkToast.width, leftInset: width - inset - MarkToast.width)
+        }
+        return PopupMove.Card(width: PDNoticeStyle.width, leftInset: inset)
     }
 
     /// "Glass", once per reminder per fire, at most once per 5 s; Settings › General can turn it off.

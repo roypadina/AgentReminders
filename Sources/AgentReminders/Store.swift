@@ -280,7 +280,6 @@ struct LaunchFailure: Equatable {
             "groupRows": GroupRows.saved.rawValue,
             "scheduled": UsageData.bucket(reminders.filter { $0.status == .scheduled }.count),
             "launchAtLogin": String(SMAppService.mainApp.status == .enabled),
-            "autoUpdateChecks": String(d.object(forKey: "SUEnableAutomaticChecks") as? Bool ?? true),
             "popupDue": String(popupPrefs.all(.due)),
             "popupRan": String(popupPrefs.all(.ran)),
             "popupMarks": String(popupPrefs.all(.marks)),

@@ -96,8 +96,7 @@ Agent Reminders never adds itself to Login Items silently.
 
 ### Updating
 
-Agent Reminders checks for a new version once a day and asks before installing it (**Check for Updates…** in the menu checks
-now). Homebrew users can also run `brew upgrade --cask agent-reminders`.
+In **Settings → General → Updates**, pick **Right away**, **Once a week**, **Quietly**, or **Never check**. **Check for Updates…** checks now. Homebrew users can also run `brew upgrade --cask agent-reminders`.
 
 ### Build from source
 
@@ -121,7 +120,7 @@ The menu-bar icon shows a dot and a count, and a pop-up appears in the corner of
 with **Resume** that opens when you point at it (its pin keeps it open), or a full card when the reminder is back
 from a snooze or still due after 10 minutes (**Settings → Pop-ups** picks the style for each). Two or more due: one
 card, "N reminders due", a row each (the 5 oldest, then "+N more"); a click opens a row in place, or set **Reminders in
-a group** to **Always expanded**. The header has **Dismiss All** (it dismisses every reminder, also those under "+N more", and closes any note) and each row has its own ✕ that dismisses that reminder without opening it. A row that came back or failed starts open. Pointing at the shared card never opens or moves anything. **Resume Session** or
+a group** to **Always expanded**. The header has **Dismiss All** (it dismisses every reminder, also those under "+N more", and closes any note) and each row has its own ✕ that dismisses that reminder without opening it. A row that came back or failed starts open. Drag the pop-up to move it. **Resume Session** or
 **Start Session** opens the terminal you picked in **Settings → Sessions**. **Snooze** takes your default time with a
 click; the menu beside it has the others. **Done** means it happened, **Dismiss** means it will not. Click the icon for the
 panel of what is due and what comes next: a click on a due reminder shows its other actions, and **Undo** brings back one you just closed there; right-click it for the menu. **Open Agent Reminders** lists every reminder,
@@ -265,7 +264,7 @@ any reminder, your ntfy server or topic, or anything that identifies you. It hol
   automatic runs, phone push and Open at Login are on, whether sessions open shown or not, whether a custom command is set (never the command), the default
   snooze, the pop-up style per case, which pop-up kinds are on for all agents (due, ran, marks) and how many per-agent overrides, the main window's filter and grouping, and how many reminders are scheduled ([the full list](Sources/AgentReminders/Store.swift),
   `usageSettings()`);
-- how Agent Reminders was installed (Homebrew, downloaded into Applications, or elsewhere; found from Homebrew's folder names and links, no file is read) and Sparkle's update settings (automatic install on/off, whether you skipped a version);
+- how Agent Reminders was installed (Homebrew, downloaded into Applications, or elsewhere; found from Homebrew's folder names and links, no file is read) and your update choice, whether automatic installation is on, and whether you skipped a version;
 - counts since the last report: launches, launches after a run that did not quit normally (a crash, force quit or power loss), Settings, the Guide and What's New opened by you, reminders created in the app, reminders run (a session or a command) by you or automatically, reminders
   marked done, dismissed or snoozed, phone pushes sent, and which button you chose on the feedback and Ko-fi cards.
 

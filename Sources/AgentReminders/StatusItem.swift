@@ -245,7 +245,9 @@ final class StatusItem: NSObject, NSPopoverDelegate {
             menu.addItem(news)
         }
         menu.addItem(ClosureMenuItem(title: "Settings…", key: ",") { SettingsWindow.shared.show() })
-        menu.addItem(ClosureMenuItem(title: Updates.menuTitle) { Updates.check() })
+        let update = ClosureMenuItem(title: Updates.menuTitle) { Updates.menuAction() }
+        if !Updates.notice.canCheck { update.action = nil }
+        menu.addItem(update)
         let bug = ClosureMenuItem(title: FeedbackKind.bug.menuTitle) { FeedbackWindow.show(.bug) }
         bug.keyEquivalentModifierMask = []  // no modifier, so ⌥ swaps in the alternate below
         menu.addItem(bug)

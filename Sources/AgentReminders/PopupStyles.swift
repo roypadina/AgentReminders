@@ -22,8 +22,9 @@ enum PopupStyle: String, CaseIterable {
     /// A Capsule's pin.
     var pinned = false
     /// The pointer is on the card (until 0.3 s after it leaves) or on its open menu.
-    @ObservationIgnored var onCard = false { didSet { pointerInside = onCard || onMenu } }
-    @ObservationIgnored var onMenu = false { didSet { pointerInside = onCard || onMenu } }
+    @ObservationIgnored var onCard = false { didSet { pointerInside = onCard || onMenu || dragging } }
+    @ObservationIgnored var onMenu = false { didSet { pointerInside = onCard || onMenu || dragging } }
+    @ObservationIgnored var dragging = false { didSet { pointerInside = onCard || onMenu || dragging } }
     /// Holds a restyle, and a change to or from the group block.
     private(set) var pointerInside = false {
         didSet {

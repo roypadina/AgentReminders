@@ -33,7 +33,9 @@ final class ReminderTests: XCTestCase {
         XCTAssertEqual(r.snoozed(until: due.addingTimeInterval(7200), now: t0), .failure(.notDue))
         let snoozed = try r.snoozed(until: due.addingTimeInterval(600), now: due).get()
         XCTAssertEqual(snoozed.snoozedUntil, due.addingTimeInterval(600))
-        XCTAssertEqual(snoozed.state(now: due.addingTimeInterval(1)), .snoozed)
+        XCTAssertEqual(snoozed.state(now: due.addingTimeInterval(599)), .snoozed)
+        XCTAssertEqual(snoozed.state(now: due.addingTimeInterval(600)), .due)
+        XCTAssertEqual(try snoozed.closed(.done, by: "user", now: due.addingTimeInterval(30)).get().state(now: due.addingTimeInterval(600)), .done)
         let closed = try r.closed(.done, by: "user", now: t0).get()
         XCTAssertEqual(closed.snoozed(until: due, now: due), .failure(.notScheduled(.done)))
     }

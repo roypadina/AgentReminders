@@ -12,8 +12,6 @@ struct GeneralTab: View {
     var loginStatus: SMAppService.Status?
     @AppStorage(DefaultsKey.playSound) private var playSound = true
     @AppStorage(DefaultsKey.defaultSnooze) private var defaultSnooze = Remind.Option.hour1
-    // Sparkle's own key; read here so opening Settings never starts the updater (renders, tests).
-    @State private var autoChecks = UserDefaults.standard.object(forKey: "SUEnableAutomaticChecks") as? Bool ?? true
     @State private var usageData = UsageData.enabled
 
     var body: some View {
@@ -32,11 +30,7 @@ struct GeneralTab: View {
                         .pdButton(small: true, tip: "A short tour: reminders from agents, the panel, one-click resume, and setting up your agents")
                 }
             }
-            PDGroup("Updates") {
-                PDToggle("Check for updates automatically", isOn: $autoChecks)
-                    .onChange(of: autoChecks) { Updates.controller.updater.automaticallyChecksForUpdates = autoChecks }
-                PDBlock { Button("Check for Updates…") { Updates.check() }.pdButton(small: true, tip: "Look for a newer version") }
-            }
+            UpdateSettingsGroup(notice: Updates.notice)
             if !UsageData.endpoint().isEmpty {  // builds without a relay send nothing, so no switch either
                 PDGroup("Usage Data", caption: "Once a day: app version, macOS version, how the app was installed, its update settings, which settings are on and counts such as reminders created, run or snoozed, launches and Settings opened, with a random ID that isn't tied to you or your Mac. Never reminder text, session names, ids, folders, commands or your ntfy topic. Turning this off deletes the ID.") {
                     PDToggle("Share anonymous usage data", isOn: $usageData)
