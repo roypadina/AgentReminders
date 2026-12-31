@@ -26,6 +26,7 @@ enum AboutWindow {
 }
 
 struct AboutView: View {
+    @ObservedObject private var notice = Updates.notice
     /// The app's own; renders pass the repo's icon and a fixed version (under XCTest both are the test runner's).
     var icon: NSImage = NSApp.applicationIconImage
     var version = "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))"
@@ -42,7 +43,7 @@ struct AboutView: View {
                 Text("Version \(version)")
                     .font(.callout)
                     .foregroundStyle(Look.theme.secondaryInk)
-                Button("Check for Updates…") { Updates.check() }.disabled(!Updates.notice.canCheck).pdButton(tip: "Look for a newer version").padding(.top, 4)
+                Button("Check for Updates…") { Updates.check() }.disabled(!notice.canCheck).pdButton(tip: "Look for a newer version").padding(.top, 4)
             }
 
             VStack(spacing: 8) {

@@ -86,12 +86,13 @@ final class AlertPanels {
     private struct Entry {
         /// An item alone, or `.block`.
         let item: AlertItem
-        let panel: NSPanel
+        let panel: AlertNSPanel
         let state: PopupState
     }
 
     private var entry: Entry?
     private var move = PopupMove()
+    private var previewMove = PopupMove()
     private var replacingPanel = false
     /// What should show, in order (without the preview).
     private var items: [AlertItem] = []
@@ -114,7 +115,7 @@ final class AlertPanels {
 
     var isEmpty: Bool { entry == nil }
 
-    private init() {
+    init() {
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
                                                object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.place() }
@@ -219,12 +220,13 @@ final class AlertPanels {
         if entry?.item != target {
             replacingPanel = true
             if let entry { remove(entry) }
-            if target == nil { move = PopupMove() }
+            if case .preview = entry?.item, preview == nil { previewMove = PopupMove() }
             entry = target.flatMap { add($0, store: store) }
             replacingPanel = false
         } else if let entry, let host = entry.panel.contentView as? PDFirstMouseHostingView<AnyView> {
             host.rootView = root(entry.item, store: store, state: entry.state)  // the rows, a newer note
         }
+        if items.isEmpty, move.hasPlacement { move = PopupMove() }
         refit()
     }
 
@@ -274,11 +276,17 @@ final class AlertPanels {
         entry.state.forced = forced
     }
 
+    func mover(for item: AlertItem) -> PopupMove {
+        if case .preview = item { return previewMove }
+        return move
+    }
+
     private func add(_ item: AlertItem, store: Store) -> Entry? {
         guard let screen = Self.screenUnderMouse() else { return nil }
         let resolved = Self.resolve(item, store: store, styles: PopupCase.saved)
         let state = PopupState(resolved.style)
         state.forced = resolved.forced
+        let move = mover(for: item)
         let panel = AlertNSPanel(contentRect: Self.placedFrame(for: item, state, in: screen.visibleFrame, move: move, block: block),
                                  styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
         panel.isReleasedWhenClosed = false  // owned by `entry`; avoids AppKit double release on close()
@@ -312,7 +320,8 @@ final class AlertPanels {
     }
 
     private func remove(_ entry: Entry) {
-        move.detach()
+        entry.panel.popupMove?.detach()
+        entry.panel.popupMove = nil
         floats.detach(entry.panel)
         NSAnimationContext.runAnimationGroup({ ctx in
             ctx.duration = 0.15
@@ -329,7 +338,7 @@ final class AlertPanels {
     /// The window where its style's goes; the card opens and closes inside it, so nothing here follows the content.
     // shortcut: follows the screen under the mouse now; per-screen placement if it matters.
     private func place() {
-        guard !replacingPanel, let entry, let screen = Self.screenUnderMouse() else { return }
+        guard !replacingPanel, let entry, let move = entry.panel.popupMove, let screen = Self.screenUnderMouse() else { return }
         let frame = Self.placedFrame(for: entry.item, entry.state, in: screen.visibleFrame, move: move, block: block)
         if frame != entry.panel.frame { move.setFrame(frame, on: entry.panel) }
     }

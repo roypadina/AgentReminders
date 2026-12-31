@@ -6,6 +6,13 @@ import XCTest
 
 @MainActor
 final class UpdateRenderTests: XCTestCase {
+    func testAboutObservesUpdateAvailability() throws {
+        _ = NSApplication.shared
+        let observer = try XCTUnwrap(Mirror(reflecting: AboutView()).children
+            .compactMap { $0.value as? ObservedObject<UpdateNotice> }.first)
+        XCTAssertTrue(observer.wrappedValue === Updates.notice)
+    }
+
     func testOffscreenRenders() throws {
         guard let folder = ProcessInfo.processInfo.environment["RENDER_KIT"] else { return }
         let directory = URL(fileURLWithPath: folder, isDirectory: true)
