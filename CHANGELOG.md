@@ -6,6 +6,8 @@ All notable changes to Agent Reminders are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-31
+
 ### Added
 - Choose when a pop-up tells you about a new version: when it is out, once a week or never. The menu and Settings always show it, with the changes of every version you missed.
 - See the news of every release you missed together in What’s New.
