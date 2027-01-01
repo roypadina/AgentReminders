@@ -94,6 +94,9 @@ final class PatientUndoManager: UndoManager {
     private(set) var launching: Set<String> = []
     /// The commands among them, as they were started: a quit ends them (`stopCommands`).
     @ObservationIgnored private var commands: [String: (notice: Reminder, automatic: Bool)] = [:]
+    /// What runs now, as it was started, and the planned times that had their run since the app started (`ReminderNotices.id`).
+    @ObservationIgnored private var running: [String: Reminder] = [:]
+    @ObservationIgnored private var hadRun: Set<UUID> = []
     /// Automatic runs in flight (a subset of `launching` once started): no panel while they run.
     private(set) var runningAutomatically: Set<String> = []
     /// Automatic ones past a pass's cap (`Reminder.automaticRunsPerPass`): left to their panel, which says why.
@@ -519,14 +522,14 @@ final class PatientUndoManager: UndoManager {
         }
     }
 
-    /// At the start: the automatic runs that were waiting or running when the app ended. They never run again by themselves, for
+    /// At the start: the runs that were waiting or running when the app ended. They never run again by themselves, for
     /// nobody knows how far they came; their pop-up says so, and a click runs them.
     func markInterrupted() {
         guard !markedInterrupted else { return }
         var cut: [Reminder] = []
         let saved = change(nil, resync: false, by: .clock) { list in
             cut = []
-            for i in list.indices where list[i].status == .scheduled && (list[i].claim == .waiting || list[i].claim == .running) && !runningAutomatically.contains(list[i].id) {
+            for i in list.indices where list[i].status == .scheduled && (list[i].claim == .waiting || list[i].claim == .running) && !runningAutomatically.contains(list[i].id) && !launching.contains(list[i].id) {
                 list[i].claim = list[i].claim == .waiting ? .missed : .unknown
                 cut.append(list[i])
             }
@@ -622,7 +625,7 @@ final class PatientUndoManager: UndoManager {
         let cut = commands
         commands = [:]
         change(nil, resync: false, by: .clock) { list in
-            for i in list.indices where list[i].state(now: date()) == .due && cut[list[i].id].map({ ReminderNotices.Fire($0.notice) == ReminderNotices.Fire(list[i]) }) == true {
+            for i in list.indices where list[i].status == .scheduled && cut[list[i].id].map({ ReminderNotices.Fire($0.notice) == ReminderNotices.Fire(list[i]) }) == true {
                 list[i].claim = .unknown
             }
         }
@@ -636,6 +639,22 @@ final class PatientUndoManager: UndoManager {
     private func settle(_ r: inout Reminder) {
         r.claim = nil
         if r.needsHandling(now: date()) { r.handledAt = r.fireAt }  // its repeat still goes on: a new time is not handled
+    }
+
+    /// Before a run by hand starts. If the app ends meanwhile, its planned time must not run again by itself: that needs the mark,
+    /// so without it nothing starts.
+    private func markStarted(_ notice: Reminder) -> Bool {
+        if change(nil, resync: false, by: .clock, { list in
+            if let i = list.firstIndex(where: { $0.id == notice.id && $0.status == .scheduled }) { list[i].claim = .running }
+        }) { return true }
+        if file.isBusy { notify(Self.busyTitle, Self.busyText) }  // else the banner has the file's problem
+        return false
+    }
+
+    /// One run for one planned time: what was edited into it while it ran waits for a click.
+    private func countRun(_ notice: Reminder, in list: inout [Reminder]) {
+        guard let i = list.firstIndex(where: { ReminderNotices.Fire($0) == ReminderNotices.Fire(notice) && $0.status == .scheduled }) else { return }
+        if list[i].handledAt.map({ $0 < list[i].fireAt }) ?? true { list[i].handledAt = list[i].fireAt }
     }
 
     /// An automatic run ended: its panel comes back on a failure; a success shows "Ran automatically". Either goes to the
@@ -848,9 +867,17 @@ final class PatientUndoManager: UndoManager {
                 for i in file.reminders.indices {
                     guard case let old?? = records[file.reminders[i].id], let claim = old.claim, !claim.isInterrupted else { continue }
                     let id = file.reminders[i].id
-                    if store.runningAutomatically.contains(id) { file.reminders[i].claim = claim }
+                    if store.runningAutomatically.contains(id) || store.running[id].map(ReminderNotices.id) == ReminderNotices.id(old) { file.reminders[i].claim = claim }
                     else if claim == .waiting, (expecting[id] ?? nil)?.claim != .waiting { (file.reminders[i].handledAt, file.reminders[i].claim) = (nil, nil) }
                     else { file.reminders[i].claim = nil }
+                }
+                // A planned time that had its run comes back for a click. Only its words changed: it stays as it is.
+                for i in file.reminders.indices {
+                    let r = file.reminders[i], time = ReminderNotices.id(r)
+                    guard records[r.id] != nil, r.status == .scheduled, r.handledAt.map({ $0 < r.fireAt }) ?? true,
+                          store.hadRun.contains(time) || store.running[r.id].map(ReminderNotices.id) == time,
+                          !before.contains(where: { $0.status == .scheduled && ReminderNotices.Fire($0) == ReminderNotices.Fire(r) && $0.runsTheSame(as: r) }) else { continue }
+                    file.reminders[i].handledAt = r.fireAt
                 }
                 after = Reminder.changes(from: file.reminders, to: before)
                 changes = ReminderNotices.steps(from: before, to: file.reminders, by: .undo, now: Date())
@@ -1066,16 +1093,22 @@ final class PatientUndoManager: UndoManager {
     }
 
     private func launchSession(_ r: Reminder, notice: Reminder, automatic: Bool, historyDue: String?,
-                               sessionID: String?, perform: @escaping () async -> String?) -> Task<String?, Never> {
+                               sessionID: String?, perform: @escaping () async -> String?) -> Task<String?, Never>? {
         let id = r.id
         let fromClosed = historyDue != nil && notice.canRunFromHistory
+        guard automatic || fromClosed || markStarted(notice) else { return nil }
         launching.insert(id)
+        running[id] = notice
         return Task {
             let error = await perform()
+            if error == nil { hadRun.insert(ReminderNotices.id(notice)) }
             var committedTarget = false
             _ = await changeWhenFree(by: .launch(notice, action: r.action, automatic: automatic)) { list in
                 committedTarget = false
-                guard let i = list.firstIndex(where: { sameRunTarget($0, as: notice, historyDue: historyDue) }) else { return }
+                guard let i = list.firstIndex(where: { sameRunTarget($0, as: notice, historyDue: historyDue) }) else {
+                    if error == nil { countRun(notice, in: &list) }
+                    return
+                }
                 if error != nil {
                     settle(&list[i])
                 } else if case .success(let done) = list[i].launched(sessionID: sessionID, now: date(), automatic: automatic, fromClosed: fromClosed, before: notice) {
@@ -1084,6 +1117,7 @@ final class PatientUndoManager: UndoManager {
                 }
             }
             launching.remove(id)
+            running[id] = nil
             let same = reminder(id).map { committedTarget || sameRunTarget($0, as: notice, historyDue: historyDue) }
             let changed = same == false && historyDue == nil
             defer { if !automatic { sync() } }
@@ -1144,7 +1178,9 @@ final class PatientUndoManager: UndoManager {
             finishAutomatic(id, notice: notice)
             return nil
         }
+        guard automatic || fromClosed || markStarted(notice) else { return nil }
         launching.insert(id)
+        running[id] = notice
         commands[id] = (notice, automatic)
         AgentLauncher.log.info("running the command of \(id, privacy: .public)\(automatic ? " automatically" : "", privacy: .public)")
         return Task { [home, runsDir] in
@@ -1166,6 +1202,7 @@ final class PatientUndoManager: UndoManager {
             var savedOutcome = false
             switch result {
             case .success(let ran):
+                hadRun.insert(ReminderNotices.id(notice))
                 error = ran.timedOut ? CommandRunner.timeoutMessage : ran.status == 0 ? nil : "The command exited with status \(ran.status)"
                 if !fromClosed || error == nil {
                     _ = await changeWhenFree(by: .launch(notice, action: .command, automatic: automatic, timedOut: ran.timedOut)) { list in
@@ -1174,6 +1211,8 @@ final class PatientUndoManager: UndoManager {
                             list[i] = list[i].ranCommand(status: ran.status, startedAt: start, now: date(), fromClosed: fromClosed, before: notice)
                             settle(&list[i])
                             savedOutcome = true
+                        } else {
+                            countRun(notice, in: &list)
                         }
                     }
                 }
@@ -1185,6 +1224,7 @@ final class PatientUndoManager: UndoManager {
                 recordLaunchFailure(notice, automatic: automatic, error: failure as? LaunchError)
             }
             launching.remove(id)
+            running[id] = nil
             commands[id] = nil
             if case .success(let ran) = result, ran.outputLost {
                 notify("Output Is Not Complete", "The output of “\(notice.title)” could not be written to the disk, which may be full. The command itself was not stopped.")
