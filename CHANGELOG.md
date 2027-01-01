@@ -12,6 +12,23 @@ All notable changes to Agent Reminders are documented here. The format follows
 
 ### Changed
 - The guide for agents (`agent-reminders setup guide`, the Claude Code skill and the Codex note) is one text for macOS and Windows.
+- A command that fails now counts as one of its `--times`, once per time. `--every 1h --times 3` with a command that always fails ends after three times; the last one stays due until you run or close it.
+- Quitting, also to install an update, asks first when a reminder is still running or the editor has unsaved changes.
+
+### Fixed
+- **Automatic runs after a quit:** a run that was waiting or not finished when Agent Reminders closed now says so in its pop-up, and only a click runs it again. Before, it looked like an ordinary due reminder.
+- Quitting stops a running command and everything it started. Before, it went on without its 10-minute limit and its result was lost.
+- A run that waits behind another one checks again when its turn comes: it does not start when you have turned off automatic runs, and a late rule such as “expire” applies.
+- A reminder you or an agent change while its session is starting stays scheduled with the change, and a note tells what became of the run. Before, it was marked done although the new prompt had never run.
+- A session whose agent is missing or ends at once is no longer marked done. Its pop-up shows the exit status.
+- Saving in the editor keeps what an agent changed in the meantime, and Run Now no longer runs a prompt the editor does not show. Turning on “Run automatically” is refused when the action has changed since you opened the editor.
+- Undo no longer brings back a reminder that an agent has deleted, or takes back a newer change.
+- `agent-reminders edit --prompt-file -` no longer freezes the app and other commands while it waits for its text.
+- The ntfy access token is sent only to the server you entered it for. After you change the server, enter the token for the new one.
+- Removing the Claude Code skill leaves other files in its folder, and the Codex note is refused, not guessed, when its markers in `AGENTS.md` are damaged.
+- Every damaged reminders file is kept. Before, a second one replaced the copy of the first.
+- Pop-ups: the next one no longer appears under your pointer in the place of the one you just closed, rows no longer open by themselves under it, and the sound plays when the reminder is really on screen.
+- An agent’s “seen” or “done” mark that waits below the visible rows stays long enough to be seen, and a problem note is no longer hidden behind a preview.
 
 ## [0.7.0] - 2026-12-31
 
