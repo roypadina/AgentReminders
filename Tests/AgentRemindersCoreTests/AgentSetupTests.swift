@@ -83,6 +83,46 @@ final class AgentSetupTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: config.appendingPathComponent("skills/other").path))
     }
 
+    func testRemovingClaudeSkillKeepsOtherFilesInItsFolder() throws {
+        let config = home.url.appendingPathComponent("claude")
+        let folder = AgentSetup.skillFolder(config)
+        let fm = FileManager.default
+        try fm.createDirectory(at: config, withIntermediateDirectories: true)
+        try AgentSetup.installClaude(config: config)
+        let extra = folder.appendingPathComponent("other.txt")
+        let hidden = folder.appendingPathComponent(".other")
+        try Data("keep".utf8).write(to: extra)
+        try Data("keep too".utf8).write(to: hidden)
+        try AgentSetup.uninstallClaude(config: config)
+        XCTAssertFalse(AgentSetup.isClaudeInstalled(config: config))
+        XCTAssertEqual(try Data(contentsOf: extra), Data("keep".utf8))
+        XCTAssertEqual(try Data(contentsOf: hidden), Data("keep too".utf8))
+        try fm.removeItem(at: extra)
+        try fm.removeItem(at: hidden)
+        try AgentSetup.uninstallClaude(config: config)
+        XCTAssertFalse(fm.fileExists(atPath: folder.path))
+    }
+
+    func testCodexRefusesInvalidMarkersWithoutChangingTheFile() throws {
+        let codex = home.url.appendingPathComponent("codex")
+        let file = codex.appendingPathComponent("AGENTS.md")
+        try FileManager.default.createDirectory(at: codex, withIntermediateDirectories: true)
+        let start = AgentSetup.codexStart, end = AgentSetup.codexEnd
+        let cases = [[start], [end], [end, start], [start, start, end], [start, end, end], [start, end, start, end]]
+        for markers in cases {
+            for command in ["install", "uninstall"] {
+                let before = Data(("# My rules\r\n" + markers.joined(separator: "\r\n") + "\r\nKeep this café text.\r\n").utf8)
+                try before.write(to: file)
+                let result = CLI.run(["setup", command, "--codex"], store: ReminderStore(url: nil),
+                                     env: ["HOME": home.path, "CODEX_HOME": codex.path], now: t0)
+                XCTAssertEqual(result.status, 1, "\(markers)")
+                XCTAssertTrue(result.error.contains("markers; nothing was changed"), result.error)
+                XCTAssertFalse(AgentSetup.isCodexInstalled(home: codex))
+                XCTAssertEqual(try Data(contentsOf: file), before, "\(markers)")
+            }
+        }
+    }
+
     func testClaudeConfigFollowsEnvAndSymlinks() throws {
         XCTAssertEqual(AgentSetup.claudeConfig(env: ["HOME": "/h"]).path, "/h/.claude")
         XCTAssertEqual(AgentSetup.claudeConfig(env: ["HOME": "/h", "CLAUDE_CONFIG_DIR": "/p"]).path, "/p")

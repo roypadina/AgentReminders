@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 /// How agents learn `agent-reminders` (`agent-reminders setup …`, Settings › Agents). The guide is compiled in, so the copy an agent reads
@@ -225,15 +226,22 @@ An `<id>` is the 8-character id `add` printed, or a unique prefix of at least 4 
         try Data(skill.utf8).write(to: folder.appendingPathComponent("SKILL.md"), options: .atomic)
     }
 
-    /// Removes the `agent-reminders` skill folder; nothing to remove is fine.
+    /// Removes the app's skill file and its folder if empty.
     public static func uninstallClaude(config: URL) throws {
         let folder = skillFolder(config)
-        guard FileManager.default.fileExists(atPath: folder.path) else { return }
-        try FileManager.default.removeItem(at: folder)
+        let skillFile = folder.appendingPathComponent("SKILL.md")
+        // Neither operation is recursive, even if another file arrives during removal.
+        if unlink(skillFile.path) != 0, errno != ENOENT {
+            throw SetupError(message: "The Claude Code skill in \(folder.path) could not be removed")
+        }
+        if rmdir(folder.path) != 0, ![ENOENT, ENOTEMPTY, EEXIST, ENOTDIR].contains(errno) {
+            throw SetupError(message: "The Claude Code skill folder \(folder.path) could not be removed")
+        }
     }
 
     public static func isCodexInstalled(home: URL) -> Bool {
-        ((try? String(contentsOf: agentsFile(home), encoding: .utf8)) ?? "").contains(codexStart)
+        let file = agentsFile(home)
+        return (try? blockRange(readAgents(file), file: file)) != nil
     }
 
     /// Appends the block, or replaces an existing one in place; the rest of the file is kept byte for byte. A symlinked
@@ -246,9 +254,10 @@ An `<id>` is the 8-character id `add` printed, or a unique prefix of at least 4 
             throw SetupError(message: "\(file.path) is a symlink to a missing file; nothing was changed")
         }
         let text = try readAgents(file)
+        let existing = try blockRange(text, file: file)
         try requireWritable(file)
         let updated: String
-        if let range = blockRange(text) {
+        if let range = existing {
             updated = text.replacingCharacters(in: range, with: codexBlock)
         } else {
             updated = text + (text.isEmpty || text.hasSuffix("\n\n") ? "" : text.hasSuffix("\n") ? "\n" : "\n\n") + codexBlock + "\n"
@@ -261,7 +270,7 @@ An `<id>` is the 8-character id `add` printed, or a unique prefix of at least 4 
     public static func uninstallCodex(home: URL) throws {
         let file = agentsFile(home).resolvingSymlinksInPath()
         let text = try readAgents(file)
-        guard var range = blockRange(text) else { return }
+        guard var range = try blockRange(text, file: file) else { return }
         try requireWritable(file)
         if range.upperBound < text.endIndex, text[range.upperBound] == "\n" { range = range.lowerBound..<text.index(after: range.upperBound) }
         if text[..<range.lowerBound].hasSuffix("\n\n") { range = text.index(before: range.lowerBound)..<range.upperBound }
@@ -284,8 +293,15 @@ An `<id>` is the 8-character id `add` printed, or a unique prefix of at least 4 
         }
     }
 
-    static func blockRange(_ text: String) -> Range<String.Index>? {
-        guard let start = text.range(of: codexStart), let end = text.range(of: codexEnd, range: start.upperBound..<text.endIndex) else { return nil }
+    private static func blockRange(_ text: String, file: URL) throws -> Range<String.Index>? {
+        let start = text.range(of: codexStart, options: .literal)
+        let end = text.range(of: codexEnd, options: .literal)
+        if start == nil, end == nil { return nil }
+        guard let start, let end, start.upperBound <= end.lowerBound,
+              start == text.range(of: codexStart, options: [.literal, .backwards]),
+              end == text.range(of: codexEnd, options: [.literal, .backwards]) else {
+            throw SetupError(message: "\(file.path) has incomplete, duplicate or out-of-order Agent Reminders markers; nothing was changed")
+        }
         return start.lowerBound..<end.upperBound
     }
 
