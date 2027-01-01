@@ -24,6 +24,9 @@ public struct PopupPrefs: Equatable, Sendable {
     /// How long a small pop-up stays (held longer while the pointer is over it).
     public static let markSeconds: TimeInterval = 5
 
+    /// A mark waiting for a visible row stops being fresh after two minutes (also the file reader's freshness window).
+    public static let undrawnMarkSeconds: TimeInterval = 120
+
     public var values: [String: Bool]
 
     public init(_ values: [String: Bool] = [:]) { self.values = values }

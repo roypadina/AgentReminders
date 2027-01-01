@@ -104,8 +104,8 @@ final class PopupBlockTests: XCTestCase {
         XCTAssertEqual(AlertPanels.target([a, b], current: a, held: true), a, "a second one waits for the pointer to leave")
         XCTAssertEqual(AlertPanels.target([b], current: .block, held: true), .block, "Done on one of two keeps the card")
         XCTAssertEqual(AlertPanels.target([b], current: .block, held: false), b)
-        XCTAssertEqual(AlertPanels.target([b, .note], current: a, held: true), .block, "the one under the pointer is gone")
-        XCTAssertEqual(AlertPanels.target([b], current: a, held: true), b)
+        XCTAssertNil(AlertPanels.target([b, .note], current: a, held: true), "the one under the pointer is gone")
+        XCTAssertNil(AlertPanels.target([b], current: a, held: true))
         XCTAssertEqual(AlertPanels.target([.preview(.due)], current: .block, held: true), .preview(.due))
         // A Preview over the block takes the window; closing it brings the block back.
         XCTAssertEqual(AlertPanels.target([.preview(.due)], current: .block, held: false), .preview(.due))

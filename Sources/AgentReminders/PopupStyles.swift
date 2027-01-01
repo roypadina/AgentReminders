@@ -33,6 +33,14 @@ enum PopupStyle: String, CaseIterable {
             if !pointerInside { onPointerLeft() }
         }
     }
+    @ObservationIgnored private var displayedUrgency: [AlertItem: Bool] = [:]
+
+    /// Keep existing rows at their current height until the pointer leaves. User toggles still go through the block.
+    func rowUrgency(_ wanted: [AlertItem: Bool]) -> [AlertItem: Bool] {
+        displayedUrgency = pointerInside ? Dictionary(uniqueKeysWithValues: wanted.map { ($0.key, displayedUrgency[$0.key] ?? $0.value) }) : wanted
+        return displayedUrgency
+    }
+
     private(set) var style: PopupStyle
     @ObservationIgnored var onStyleChange: () -> Void = {}
     /// A change held while the pointer was over the pop-up can apply now.
@@ -48,6 +56,21 @@ enum PopupStyle: String, CaseIterable {
         style = target
         pinned = false
         onStyleChange()
+    }
+}
+
+/// The closed window's footprint protects the next card from the rest of a click.
+struct PopupReplacementHold: Equatable {
+    let frame: NSRect
+    let until: ContinuousClock.Instant
+
+    init(frame: NSRect, closedAt: ContinuousClock.Instant) {
+        self.frame = frame
+        until = closedAt.advanced(by: .seconds(1))
+    }
+
+    func isHolding(pointer: NSPoint, now: ContinuousClock.Instant) -> Bool {
+        now < until && frame.contains(pointer)
     }
 }
 

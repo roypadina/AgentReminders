@@ -102,6 +102,8 @@ final class AlertPanels {
     private var move = PopupMove()
     private var previewMove = PopupMove()
     private var replacingPanel = false
+    private var revision = 0
+    private var drawn: [AlertItem] = []
     /// What should show, in order (without the preview).
     private var items: [AlertItem] = []
     /// The block's rows; held under the pointer like a restyle (`target`).
@@ -109,26 +111,33 @@ final class AlertPanels {
     private var note: (title: String, text: String)?
     /// Reminders that ran automatically, oldest first, until closed.
     private var ran: [String] = []
-    /// Agent marks shown now (reminder id → the mark and when it showed), oldest first; each goes after a few seconds.
-    private(set) var marks: [(id: String, mark: Reminder.AgentMark, at: Date)] = []
+    /// Oldest first. A mark may wait beyond the visible rows of the group.
+    private var markQueue: [(id: String, mark: Reminder.AgentMark, at: Date, shownAt: Date?)] = []
+    var marks: [(id: String, mark: Reminder.AgentMark, at: Date)] { markQueue.map { ($0.id, $0.mark, $0.at) } }
+    private var markTimer: Task<Void, Never>?
+    private var replacementHold: PopupReplacementHold?
     private var preview: PopupCase?
     private weak var store: Store?
     let block = PDNoticeBlock(compact: true)
     /// The tooltips and the Snooze menu of the pop-up on screen.
     private let floats = PDFloatPanels(theme: Look.theme)
     /// Reminder id → the `fireAt` its sound played for: once per reminder per fire.
-    private var sounded: [String: Date] = [:]
+    private(set) var sounded: [String: Date] = [:]
     private var lastSound = Date.distantPast
     private var nextAnnouncement = Date.distantPast
 
     var isEmpty: Bool { entry == nil }
 
     func isShowing(_ r: Reminder) -> Bool {
-        guard let item = entry?.item else { return false }
-        return item == .block ? rows.contains(.reminder(r.id)) : item == .reminder(r.id)
+        drawn.contains(.reminder(r.id))
     }
 
-    init() {
+    private let screen: () -> NSScreen?
+    private let playChime: () -> Void
+
+    init(screen: (() -> NSScreen?)? = nil, playChime: (() -> Void)? = nil) {
+        self.screen = screen ?? Self.screenUnderMouse
+        self.playChime = playChime ?? { NSSound(named: "Glass")?.play() }
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
                                                object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.place() }
@@ -141,10 +150,9 @@ final class AlertPanels {
         // Deleted since it ran, or its agent answered while the app was writing (a mark no read saw).
         ran.removeAll { id in store.reminder(id).map { $0.seenAt != nil || $0.agentDoneAt != nil } ?? true }
         receipts = receipts.filter { ran.contains($0.key) }
-        marks.removeAll { store.reminder($0.id) == nil }
+        markQueue.removeAll { store.reminder($0.id) == nil }
         let new = due.filter { !items.contains(.reminder($0.id)) }
-        items = due.map { AlertItem.reminder($0.id) } + ran.map { .ran($0) } + marks.map { .mark($0.id) } + (note == nil ? [] : [.note])
-        new.forEach(chime)
+        items = due.map { AlertItem.reminder($0.id) } + ran.map { .ran($0) } + markQueue.map { .mark($0.id) } + (note == nil ? [] : [.note])
         if !new.isEmpty { preview = nil }  // a made-up pop-up never hides a real one
         if let first = new.first { announce(due.count == 1 ? "Reminder due: \(first.title)" : "\(due.count) reminders due") }
         apply()
@@ -163,6 +171,7 @@ final class AlertPanels {
     /// Store: nothing is saved, launched or sounded.
     func showPreview(_ popupCase: PopupCase, store: Store) {
         self.store = store
+        replacementHold = nil
         preview = popupCase
         apply()
     }
@@ -188,29 +197,50 @@ final class AlertPanels {
         ran.removeAll { $0 == id }
         receipts.removeValue(forKey: id)
         guard open || (!store.isPaused && store.popupPrefs.shows(.marks, for: r)) else { return apply() }
-        marks.removeAll { $0.id == id }
-        marks.append((id, mark, Date()))
+        let markedAt: Date?
+        switch mark {
+        case .seen: markedAt = r.seenAt
+        case .done: markedAt = r.agentDoneAt
+        case .dismissed: markedAt = r.closedAt
+        }
+        markQueue.removeAll { $0.id == id }
+        markQueue.append((id, mark, markedAt ?? Date(), nil))
         self.store = store
         sync(store.isPaused ? [] : store.panelDue, store: store)
         announce("\(AlertContent.markWord(mark)): \(r.title)")
-        expireMarks(after: PopupPrefs.markSeconds)
     }
 
-    /// Drops the marks past their time; one under the pointer waits until it leaves.
-    private func expireMarks(after delay: TimeInterval) {
-        Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(delay))
-            guard let self, !marks.isEmpty else { return }
-            let held = entry?.state.pointerInside == true
-            let before = marks.count
-            marks.removeAll { PopupPrefs.markExpired(shownAt: $0.at, now: Date(), held: held) }
-            if marks.count != before, let store { sync(store.isPaused ? [] : store.panelDue, store: store) }
-            if !marks.isEmpty { expireMarks(after: 1) }
+    private func scheduleMarkExpiry() {
+        markTimer?.cancel()
+        let held = entry?.state.pointerInside == true
+        let deadlines = markQueue.compactMap { mark -> Date? in
+            if let shownAt = mark.shownAt {
+                return held ? nil : shownAt.addingTimeInterval(PopupPrefs.markSeconds)
+            }
+            return mark.at.addingTimeInterval(PopupPrefs.undrawnMarkSeconds)
+        }
+        guard let next = deadlines.min() else { markTimer = nil; return }
+        markTimer = Task { @MainActor [weak self] in
+            do { try await Task.sleep(for: .seconds(max(0, next.timeIntervalSinceNow))) } catch { return }
+            self?.apply()
+        }
+    }
+
+    func removeExpiredMarks(now: Date, held: Bool) {
+        markQueue.removeAll { mark in
+            if let shownAt = mark.shownAt { return PopupPrefs.markExpired(shownAt: shownAt, now: now, held: held) }
+            return now.timeIntervalSince(mark.at) >= PopupPrefs.undrawnMarkSeconds
+        }
+        let remaining = Set(markQueue.map(\.id))
+        items.removeAll {
+            if case .mark(let id) = $0 { return !remaining.contains(id) }
+            return false
         }
     }
 
     /// A note (the unreadable file): stays until dismissed; a newer note replaces it.
     func showNote(title: String, text: String, store: Store) {
+        preview = nil
         note = (title, text)
         items.removeAll { $0 == .note }
         items.append(.note)
@@ -223,20 +253,36 @@ final class AlertPanels {
     /// into the block or back under the pointer (a restyle); it does once the pointer leaves.
     static func target(_ items: [AlertItem], current: AlertItem?, held: Bool) -> AlertItem? {
         let wanted: AlertItem? = items.count > 1 ? .block : items.first
-        guard held, let current, let wanted, (current == .block) != (wanted == .block) else { return wanted }
-        if current == .block { return items.contains { if case .preview = $0 { true } else { false } } ? wanted : .block }
-        return items.contains(current) ? current : wanted
+        guard held, let current, let wanted else { return wanted }
+        if case .preview = wanted { return wanted }
+        if case .preview = current { return wanted }
+        if current == .block || items.contains(current) { return current }
+        switch current {
+        case .reminder(let id), .ran(let id):
+            if items.contains(.mark(id)) { return .mark(id) }
+        default: break
+        }
+        return nil
     }
+
+    var presentationItems: [AlertItem] { preview.map { [AlertItem.preview($0)] } ?? items }
 
     private func apply() {
         guard !replacingPanel, let store else { return }
-        let shown = preview.map { [AlertItem.preview($0)] } ?? items
-        let target = Self.target(shown, current: entry?.item, held: entry?.state.pointerInside == true)
+        let held = entry?.state.pointerInside == true
+        removeExpiredMarks(now: Date(), held: held)
+        let shown = presentationItems
+        let target = preview == nil && isWaitingForPointer() ? nil : Self.target(shown, current: entry?.item, held: held)
+        if target == nil, held, let entry, entry.panel.frame.contains(NSEvent.mouseLocation) {
+            holdReplacement(in: entry.panel.frame)
+        }
         rows = target == .block ? shown : []
         let keys = Set(rows.map(\.key))
         if let expanded = block.expanded, !keys.contains(expanded) { block.expanded = nil }
         if !block.closed.isSubset(of: keys) { block.closed.formIntersection(keys) }
+        revision += 1
         if entry?.item != target {
+            drawn = []
             replacingPanel = true
             if let entry { remove(entry) }
             if case .preview = entry?.item, preview == nil { previewMove = PopupMove() }
@@ -245,9 +291,31 @@ final class AlertPanels {
         } else if let entry, let host = entry.panel.contentView as? PDFirstMouseHostingView<AnyView> {
             host.rootView = root(entry.item, store: store, state: entry.state)  // the rows, a newer note
         }
-        recordPresentations(store)
         if items.isEmpty, move.hasPlacement { move = PopupMove() }
         refit()
+        // Prune removed occurrences now. The view reports its drawn cards separately.
+        recordPresentations(store, onScreen: [])
+        scheduleMarkExpiry()
+    }
+
+    private func isWaitingForPointer() -> Bool {
+        guard replacementHold?.isHolding(pointer: NSEvent.mouseLocation, now: .now) == true else {
+            replacementHold = nil
+            return false
+        }
+        return true
+    }
+
+    private func holdReplacement(in frame: NSRect) {
+        let hold = PopupReplacementHold(frame: frame, closedAt: .now)
+        replacementHold = hold
+        Task { @MainActor [weak self] in
+            while self?.replacementHold == hold {
+                try? await Task.sleep(until: min(.now.advanced(by: .milliseconds(50)), hold.until), clock: .continuous)
+                guard let self, replacementHold == hold else { return }
+                if !isWaitingForPointer() { apply(); return }
+            }
+        }
     }
 
     /// Keep a card's identity while a preview masks it or the window is being replaced. Only an actual
@@ -258,7 +326,7 @@ final class AlertPanels {
         return (previous.intersection(wanted).union(visible), appeared)
     }
 
-    private func recordPresentations(_ store: Store) {
+    func recordPresentations(_ store: Store, onScreen: [AlertItem], now: Date = Date()) {
         func reminder(_ item: AlertItem) -> (Presentation, Reminder)? {
             switch item {
             case .reminder(let id): return store.reminder(id).map { (.due(ReminderNotices.Fire($0)), $0) }
@@ -267,15 +335,21 @@ final class AlertPanels {
             }
         }
         let wanted = Set(items.compactMap { reminder($0)?.0 })
-        let onScreen = entry.map { $0.item == .block ? rows : [$0.item] } ?? []
         let visible = onScreen.compactMap(reminder)
         let result = Self.presentations(previous: presented, wanted: wanted, visible: visible.map { $0.0 })
         presented = result.keeping
         for (key, r) in visible where result.appeared.contains(key) {
             switch key {
-            case .due: store.presentReminderNotice(r)
+            case .due:
+                store.presentReminderNotice(r)
+                chime(r, now: now)
             case .ran: store.history.step(ReminderNotices.id(r), NoticeStep(what: .shown, who: .app, code: "ran"))
             }
+        }
+        for index in markQueue.indices where markQueue[index].shownAt == nil {
+            let mark = markQueue[index]
+            guard onScreen.contains(.mark(mark.id)), now.timeIntervalSince(mark.at) < PopupPrefs.undrawnMarkSeconds else { continue }
+            markQueue[index].shownAt = now
         }
     }
 
@@ -291,19 +365,34 @@ final class AlertPanels {
             if let store { endReceipt(id, store: store, what: .closed, who: .you) }
             ran.removeAll { $0 == id }
             items.removeAll { $0 == item }
-        case .mark(let id): marks.removeAll { $0.id == id }; items.removeAll { $0 == item }
+        case .mark(let id): markQueue.removeAll { $0.id == id }; items.removeAll { $0 == item }
         case .note: note = nil; items.removeAll { $0 == .note }
         case .reminder, .block: return
         }
         apply()
     }
 
+    /// A later sync may replace this view before SwiftUI lays it out. Only the current view can report delivery.
     private func root(_ item: AlertItem, store: Store, state: PopupState) -> AnyView {
         let close: (AlertItem) -> Void = { [weak self] in self?.close($0) }
+        let revision = self.revision
+        let didDraw: ([AlertItem]) -> Void = { [weak self, weak state] visible in
+            Task { @MainActor [weak self, weak state] in
+                guard let self, let state, let store = self.store, self.revision == revision,
+                      let entry, entry.state === state, entry.panel.isVisible else { return }
+                drawn = visible
+                recordPresentations(store, onScreen: visible)
+                // One below the last drawn row still sounds: the card that counts it is there.
+                for case .reminder(let id) in rows { if let r = store.reminder(id) { chime(r, now: Date()) } }
+                scheduleMarkExpiry()
+            }
+        }
         let view = if item == .block {
-            AnyView(AlertBlock(store: store, items: rows, note: note, marks: marks, block: block, state: state, close: close))
+            AnyView(AlertBlock(store: store, items: rows, note: note, marks: marks, block: block, state: state,
+                               revision: revision, didDraw: didDraw, close: close))
         } else {
-            AnyView(AlertContent(store: store, item: item, note: note, state: state, marks: marks) { close(item) })
+            AnyView(AlertContent(store: store, item: item, note: note, state: state, marks: marks) { close(item) }
+                .onChange(of: revision, initial: true) { didDraw([item]) })
         }
         return AnyView(view.environment(\.pdFloats, floats.floats).environment(\.pdTheme, Look.theme))
     }
@@ -339,7 +428,7 @@ final class AlertPanels {
     }
 
     private func add(_ item: AlertItem, store: Store) -> Entry? {
-        guard let screen = Self.screenUnderMouse() else { return nil }
+        guard let screen = screen() else { return nil }
         let resolved = Self.resolve(item, store: store, styles: PopupCase.saved)
         let state = PopupState(resolved.style)
         state.forced = resolved.forced
@@ -395,7 +484,7 @@ final class AlertPanels {
     /// The window where its style's goes; the card opens and closes inside it, so nothing here follows the content.
     // shortcut: follows the screen under the mouse now; per-screen placement if it matters.
     private func place() {
-        guard !replacingPanel, let entry, let move = entry.panel.popupMove, let screen = Self.screenUnderMouse() else { return }
+        guard !replacingPanel, let entry, let move = entry.panel.popupMove, let screen = screen() else { return }
         let frame = Self.placedFrame(for: entry.item, entry.state, in: screen.visibleFrame, move: move, block: block)
         if frame != entry.panel.frame { move.setFrame(frame, on: entry.panel) }
     }
@@ -421,12 +510,12 @@ final class AlertPanels {
     }
 
     /// "Glass", once per reminder per fire, at most once per 5 s; Settings › General can turn it off.
-    private func chime(_ r: Reminder) {
+    private func chime(_ r: Reminder, now: Date) {
         guard sounded[r.id] != r.fireAt else { return }
         sounded[r.id] = r.fireAt
-        guard UserDefaults.standard.object(forKey: DefaultsKey.playSound) as? Bool ?? true, Date().timeIntervalSince(lastSound) >= 5 else { return }
-        lastSound = Date()
-        NSSound(named: "Glass")?.play()
+        guard UserDefaults.standard.object(forKey: DefaultsKey.playSound) as? Bool ?? true, now.timeIntervalSince(lastSound) >= 5 else { return }
+        lastSound = now
+        playChime()
     }
 
     /// The panel is never key and the app never active, so VoiceOver gets an announcement (A11Y-6), ≤ 1 per 0.5 s.
@@ -454,11 +543,23 @@ struct AlertBlock: View {
     var marks: [(id: String, mark: Reminder.AgentMark, at: Date)] = []
     let block: PDNoticeBlock
     let state: PopupState
+    var revision = 0
+    var didDraw: ([AlertItem]) -> Void = { _ in }
     let close: (AlertItem) -> Void
 
     var body: some View {
+        let notice = notice
+        let visible = visibleItems(for: notice)
         // "Dismiss All" runs every row's ✕ itself; the window goes with the last row (`AlertPanels.sync`).
         PDNoticeView(notice, style: .group, block: block, onDismiss: {}, onHover: { state.onCard = $0 })
+            .onChange(of: revision, initial: true) { didDraw(visible) }
+            .onChange(of: visible) { didDraw(visible) }
+    }
+
+    var visibleItems: [AlertItem] { visibleItems(for: notice) }
+
+    private func visibleItems(for notice: PDNotice) -> [AlertItem] {
+        Array(items.prefix(block.shown(notice.rows)))
     }
 
     var notice: PDNotice {
@@ -466,10 +567,13 @@ struct AlertBlock: View {
         let word = due == 0 ? "\(items.count) notices" : due == 1 ? "1 reminder due" : "\(due) reminders due"
         var group = PDNotice(word, role: due == 0 ? .news : .turn, symbol: "bell.badge")
         group.behavior = .alwaysOpen
+        let urgent = state.rowUrgency(Dictionary(items.map {
+            ($0, AlertPanels.resolve($0, store: store, styles: [:]).forced)
+        }, uniquingKeysWith: { first, _ in first }))
         group.rows = items.map { item in
             var row = AlertContent(store: store, item: item, note: note, state: state, marks: marks) { close(item) }.notice(row: true)
             row.id = item.key
-            row.urgent = AlertPanels.resolve(item, store: store, styles: [:]).forced
+            row.urgent = urgent[item] == true
             return row
         }
         group.primary = PDNoticeAction("Open Agent Reminders", symbol: "macwindow", prominent: true, tip: "Open the window with every reminder") { MainWindow.shared.show() }
@@ -678,6 +782,10 @@ struct AlertContent: View {
         case .note:
             var n = PDNotice("File problem", role: .fix, symbol: "exclamationmark.triangle")
             (n.title, n.place, n.quote, n.quoteLines) = (note?.title ?? "", "reminders.json", note?.text, 5)
+            if note?.title.hasPrefix("Reminders File") == false {  // news about a reminder (`Store.notify`), no file problem
+                n = PDNotice("Notice", role: .news, symbol: "info.circle")
+                (n.title, n.quote, n.quoteLines) = (note?.title ?? "", note?.text, 5)
+            }
             n.close = PDNoticeAction("Dismiss", symbol: "xmark", tip: "Dismiss this note", run: onClose)
             return n
         case .ran(let id):
