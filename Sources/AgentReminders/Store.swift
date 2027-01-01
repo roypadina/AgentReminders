@@ -700,7 +700,7 @@ struct LaunchFailure: Equatable {
     func change(_ undo: String?, resync: Bool = true, by origin: ReminderNotices.Origin = .app, deleting: Bool = false,
                 _ body: (inout [Reminder]) -> Void) -> Bool {
         guard fileProblem == nil else { return false }
-        var records: [String: Reminder?] = [:]
+        var records: [String: Reminder?] = [:], expected: [String: Reminder?] = [:]
         var changes: [ReminderNotices.Change] = []
         var deleted: Set<String> = []
         let done: Void? = file.attempt { file in
@@ -708,6 +708,7 @@ struct LaunchFailure: Equatable {
             body(&file.reminders)
             Reminder.followSeries(&file.reminders, now: date())  // a repeat closed: its next occurrence, in the same Undo
             records = Reminder.changes(from: before, to: file.reminders)
+            expected = Reminder.changes(from: file.reminders, to: before)
             changes = ReminderNotices.steps(from: before, to: file.reminders, by: origin, now: date())
             if deleting { deleted = Set(before.map(\.id)).subtracting(file.reminders.map(\.id)) }
             reminders = file.reminders
@@ -723,7 +724,7 @@ struct LaunchFailure: Equatable {
             let removed = removeHistory(deleted)
             deletedHistoryReminders.formUnion(deleted)
             if let undo, !records.isEmpty {
-                registerUndo(records, name: undo, deleting: deleted, restoring: removed)
+                registerUndo(records, expecting: expected, name: undo, deleting: deleted, restoring: removed)
             }
         } else {
             undoManager.removeAllActions()
@@ -749,16 +750,21 @@ struct LaunchFailure: Equatable {
         }
     }
 
-    private func registerUndo(_ records: [String: Reminder?], name: String, deleting: Set<String>, restoring: [NoticeEntry]) {
+    /// `expecting`: what the change left. One of them changed or deleted since then, by an agent mostly: nothing is undone.
+    private func registerUndo(_ records: [String: Reminder?], expecting: [String: Reminder?], name: String, deleting: Set<String>, restoring: [NoticeEntry]) {
         undoManager.registerUndo(withTarget: self) { store in
             guard store.fileProblem == nil else { return }
-            var redo: [String: Reminder?] = [:]
+            var redo: [String: Reminder?] = [:], after: [String: Reminder?] = [:]
+            var stale = false
             var changes: [ReminderNotices.Change] = []
             var removedIDs: Set<String> = []
             var restoredIDs: Set<String> = []
             let done: Void? = store.file.attempt { file in
                 let before = file.reminders
+                stale = !Reminder.isUnchanged(before, since: expecting)
+                guard !stale else { return store.reminders = before }
                 redo = Reminder.swap(&file.reminders, to: records)
+                after = Reminder.changes(from: file.reminders, to: before)
                 changes = ReminderNotices.steps(from: before, to: file.reminders, by: .undo, now: Date())
                 let oldIDs = Set(before.map(\.id)), newIDs = Set(file.reminders.map(\.id))
                 removedIDs = deleting.intersection(oldIDs.subtracting(newIDs))
@@ -768,7 +774,10 @@ struct LaunchFailure: Equatable {
             guard done != nil else { return store.notify(Self.busyTitle, Self.busyText) }
             store.modified = store.fileDate()
             store.fileProblem = store.file.failure
-            if store.fileProblem == nil {
+            if stale {
+                store.notify("Nothing Was Undone", "The reminder was changed or deleted after that, and the newer change stays.")
+                for case let r? in expecting.values { store.refused(r) }
+            } else if store.fileProblem == nil {
                 let removed = store.removeHistory(removedIDs)
                 store.deletedHistoryReminders.formUnion(removedIDs)
                 store.deletedHistoryReminders.subtract(restoredIDs)
@@ -781,11 +790,16 @@ struct LaunchFailure: Equatable {
                 for entry in restored where !changedIDs.contains(entry.id) {
                     store.history.step(entry.id, NoticeStep(what: .acted, who: .you, code: "undone"))
                 }
-                store.registerUndo(redo, name: name, deleting: deleting, restoring: removed)
+                store.registerUndo(redo, expecting: after, name: name, deleting: deleting, restoring: removed)
             }
             store.sync()
         }
         undoManager.setActionName(name)
+    }
+
+    /// The history of a click that did nothing, for the reminder was not what the button showed any more.
+    private func refused(_ r: Reminder) {
+        history.step(ReminderNotices.id(r), NoticeStep(at: date(), what: .interrupted, who: .you, code: "refused"))
     }
 
     /// `op` on each of `ids`; a refusal (not due, closed already) leaves that one as it is.

@@ -595,6 +595,17 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         return r
     }
 
+    /// Undo may go on: every reminder is as `expected` left it (nil = not there). Newer handling, runs and marks are fine, they
+    /// stay (`keepingRunState`); anything else is a newer change, or a deletion, that Undo must not take back.
+    public static func isUnchanged(_ reminders: [Reminder], since expected: [String: Reminder?]) -> Bool {
+        func stored(_ r: Reminder) -> Data? { try? ReminderStore.encoder.encode(r) }  // whole seconds, as the file keeps them
+        return expected.allSatisfy { id, old in
+            let current = reminders.first { $0.id == id }
+            guard let old, let current else { return old == nil && current == nil }
+            return stored(old.keepingRunState(of: current)) == stored(current)
+        }
+    }
+
     /// Puts `records` back by id (nil = remove; a missing one is appended) and returns what they replaced: the redo. A
     /// record put back keeps the newer handling and last run (`keepingRunState`).
     @discardableResult

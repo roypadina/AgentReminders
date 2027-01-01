@@ -192,6 +192,7 @@ public enum ReminderNotices {
             default: return nil
             }
         }
+        if step.what == .interrupted, step.code == "refused" { return "Your click did nothing: the reminder had changed" }
         guard step.what == .shown || step.what == .shownAgain else { return nil }
         switch step.code {
         case "due": return "Shown: it was due"
