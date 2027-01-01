@@ -347,13 +347,14 @@ struct ReminderEditorView: View {
                     let id = original.id
                     guard let record, store.isCurrent(record, runs: true) else { return refusal = Reminder.Draft.changedMeanwhile + "." }
                     running = true
+                    let launch = store.run(id)  // at once: a later turn could run what came after the check
                     Task {
                         defer { running = false }
-                        let error = if let launch = store.run(id) { await launch.value } else { store.failures[id]?.message }
+                        let error = if let launch { await launch.value } else { store.failures[id]?.message }
                         if let error { refusal = error } else { dismiss() }
                     }
                 }
-                .disabled(draft != opened || store.launching.contains(original.id) || store.fileProblem != nil)
+                .disabled(draft != opened || store.launching.contains(original.id) || store.runningAutomatically.contains(original.id) || store.fileProblem != nil)
                 .pdButton(tip: draft != opened ? "Save or undo your changes first" : original.context)
             }
             if let original {
@@ -373,7 +374,13 @@ struct ReminderEditorView: View {
             Spacer()
             if readOnly, let original {
                 Button("Duplicate…") { store.editing = EditorRequest(template: original) }.pdButton(tip: "Make a new reminder like this one").disabled(store.fileProblem != nil)
-                Button("Reopen") { store.reopen([original.id]); record = store.reminder(original.id) }.pdButton(tip: "Bring it back to the list").disabled(store.fileProblem != nil)
+                Button("Reopen") {
+                    store.reopen([original.id])
+                    guard let r = store.reminder(original.id) else { return }
+                    (record, draft) = (r, r)
+                    draft.cwd = r.cwd.map { ($0 as NSString).abbreviatingWithTildeInPath }
+                    opened = draft
+                }.pdButton(tip: "Bring it back to the list").disabled(store.fileProblem != nil)
                 Button("Close") { dismiss() }.keyboardShortcut(.defaultAction).pdButton(.filled, tip: "Close this (↩)")
             } else {
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction).pdButton(tip: "Close without saving (Esc)")

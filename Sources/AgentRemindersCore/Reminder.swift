@@ -504,11 +504,13 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         public init(record: Reminder, opened: Reminder, shown: Reminder) { (self.record, self.opened, self.shown) = (record, opened, shown) }
 
         /// The user's changes on the newest record: a field the user left alone keeps what an agent wrote meanwhile. `cleaned`:
-        /// `shown`, ready to be saved. Refused: turning automatic runs on for something the editor did not show.
+        /// `shown`, ready to be saved. Refused: automatic runs for something that the one who turned them on did not see, and two
+        /// changes of the late rules.
         public func merged(_ cleaned: Reminder, onto current: Reminder) -> Result<Reminder, Refusal> {
-            if shown.auto, !opened.auto, !record.runsTheSame(as: current) || record.lateRules != current.lateRules {
-                return .failure(.invalid(Self.changedMeanwhile))
-            }
+            let refused = Result<Reminder, Refusal>.failure(.invalid(Self.changedMeanwhile))
+            let newRules = record.lateRules != current.lateRules
+            if newRules, shown.lateRules != opened.lateRules { return refused }
+            if shown.auto, !opened.auto, newRules || record.notes != current.notes || !record.runsTheSame(as: current) { return refused }
             let newAction = shown.action != opened.action
             func pick<T: Equatable>(_ field: KeyPath<Reminder, T>) -> T {
                 if shown[keyPath: field] != opened[keyPath: field] { return cleaned[keyPath: field] }
@@ -521,6 +523,7 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
             (r.command, r.auto, r.lateRules, r.push) = (pick(\.command), pick(\.auto), pick(\.lateRules), pick(\.push))
             // The recorded config folder belongs to the session it was recorded for.
             if (r.action, r.agent, r.sessionID) != (current.action, current.agent, current.sessionID) { r.configDir = nil }
+            if r.auto, !shown.auto, r.lateRules != current.lateRules || !r.runsTheSame(as: current) { return refused }
             return .success(r)
         }
     }
@@ -536,7 +539,7 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
 
     /// The latest slot not after `now` becomes the new fire: one fire however long the Mac slept, handled anew. It is the
     /// same occurrence moved, so `--times` is not used up, unless its command ran for it (and failed): that was one of its times.
-    mutating func roll(now: Date, calendar: Calendar) {
+    public mutating func roll(now: Date, calendar: Calendar) {
         guard let latest = repeating?.latest(after: dueAt, notAfter: now, calendar: calendar), latest > fireAt else { return }
         if let left = repeating?.left, [lastRunAt, lastRunFor].contains(where: { $0.map { $0 >= dueAt } ?? false }) {
             guard left > 0 else { return repeating = nil }  // the last one failed: it stays due, for a click
@@ -631,14 +634,16 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         return r
     }
 
-    /// Undo may go on: every reminder is as `expected` left it (nil = not there). Newer handling, runs and marks are fine, they
-    /// stay (`keepingRunState`); anything else is a newer change, or a deletion, that Undo must not take back.
+    /// Undo may go on: every reminder is as `expected` left it (nil = not there). Newer handling and marks are fine, they stay
+    /// (`keepingRunState`); anything else is a newer run or change, or a deletion, that Undo must not take back.
     public static func isUnchanged(_ reminders: [Reminder], since expected: [String: Reminder?]) -> Bool {
         func stored(_ r: Reminder) -> Data? { try? ReminderStore.encoder.encode(r) }  // whole seconds, as the file keeps them
         return expected.allSatisfy { id, old in
             let current = reminders.first { $0.id == id }
             guard let old, let current else { return old == nil && current == nil }
-            return stored(old.keepingRunState(of: current)) == stored(current)
+            var same = old.keepingRunState(of: current)
+            (same.lastRunAt, same.lastRunFor, same.exitStatus) = (old.lastRunAt, old.lastRunFor, old.exitStatus)
+            return stored(same) == stored(current)
         }
     }
 

@@ -185,7 +185,7 @@ final class ScheduleTests: XCTestCase {
 
         // Snoozed and back: still only a click.
         store.snooze([waiting.id], .hour1)
-        clock = Date().addingTimeInterval(7200)
+        clock = noon.addingTimeInterval(7200)
         pass(store)
         XCTAssertEqual(after.started.count, 0)
         XCTAssertNotNil(store.failures[waiting.id])
@@ -278,6 +278,97 @@ final class ScheduleTests: XCTestCase {
                 XCTAssertEqual(launcher.started.count, 1, name)
             }
         }
+    }
+
+    /// Snoozed while it ran, and back before the run has ended: the snooze brings its own run.
+    func testASnoozeThatIsOverBeforeTheRunEndsStillRuns() async {
+        let launcher = Launcher()
+        let store = makeStore([session(1)], launcher)
+        pass(store)
+        await wait("the run") { launcher.started.count == 1 }
+        edit { $0[0] = try! $0[0].snoozed(until: self.clock.addingTimeInterval(60), now: self.clock).get() }
+        clock = noon.addingTimeInterval(90)
+        pass(store)
+        launcher.answer("aaaa0001")
+        await wait("the first result") { !store.isRunning }
+        pass(store)
+        await wait("the run after the snooze") { launcher.started.count == 2 }
+        launcher.answer("aaaa0001")
+        await wait("its result") { !store.isRunning }
+        XCTAssertEqual(saved("aaaa0001")?.status, .done)
+    }
+
+    /// A click just before its time that fails after it was that time's run, also when no tick saw the time come.
+    func testAFailedClickAcrossItsTimeIsNotRunAgain() async throws {
+        for interrupted in [false, true] {
+            let launcher = Launcher()
+            var r = session(1, due: interrupted ? 0 : 10)
+            if interrupted { r.claim = .unknown }  // snoozed and back: not handled, and only a click runs it
+            clock = noon
+            let store = makeStore([r], launcher)
+            store.tick()
+            let run = try XCTUnwrap(store.run(r.id))
+            await wait("the run") { launcher.started.count == 1 }
+            clock = noon.addingTimeInterval(20)
+            launcher.answer(r.id, "It did not start")
+            _ = await run.value
+            pass(store)
+            XCTAssertFalse(store.isRunning)
+            XCTAssertEqual(launcher.started.count, 1)
+            XCTAssertEqual(saved(r.id)?.status, .scheduled)
+        }
+    }
+
+    /// A repeat that waited past its next time runs once, for the newest one.
+    func testARepeatThatWaitedLongRunsOnce() async throws {
+        let launcher = Launcher()
+        var r = session(2)
+        r.repeating = Repeat(.cron(try Cron("* * * * *")), left: 5)
+        let store = makeStore([session(1, due: -1), r], launcher)
+        pass(store)
+        await wait("the first run") { launcher.started.count == 1 }
+        clock = noon.addingTimeInterval(125)
+        launcher.answer("aaaa0001")
+        await wait("its turn") { launcher.started.count == 2 }
+        XCTAssertEqual(launcher.started[1].dueAt, noon.addingTimeInterval(120))
+        launcher.answer(r.id, "It did not start")
+        await wait("the result") { !store.isRunning }
+        pass(store)
+        XCTAssertEqual(launcher.started.count, 2)
+    }
+
+    /// A click on one that waits for its turn starts no second run beside it.
+    func testAClickOnAWaitingRunWaitsToo() async {
+        let launcher = Launcher()
+        let store = makeStore([session(1), session(2)], launcher)
+        pass(store)
+        await wait("the first run") { launcher.started.count == 1 }
+        XCTAssertNil(store.run("aaaa0002"))
+        XCTAssertEqual(store.fixtureNotes.count, 1)
+        launcher.answer("aaaa0001")
+        await wait("its turn") { launcher.started.count == 2 }
+        launcher.answer("aaaa0002")
+        await wait("the results") { !store.isRunning }
+        XCTAssertEqual(launcher.started.count, 2)
+    }
+
+    /// Snoozed while it waited, and undone after its turn was gone: it is handled anew.
+    func testUndoOfASnoozeBringsAWaitingRunBack() async {
+        let launcher = Launcher()
+        let store = makeStore([session(1), session(2)], launcher)
+        store.undoManager.groupsByEvent = false
+        pass(store)
+        await wait("the first run") { launcher.started.count == 1 }
+        store.undoManager.beginUndoGrouping()
+        store.snooze(["aaaa0002"], .hour1)
+        store.undoManager.endUndoGrouping()
+        launcher.answer("aaaa0001")
+        await wait("the queue is empty") { !store.isRunning }
+        store.undoManager.undo()
+        pass(store)
+        await wait("the second run") { launcher.started.count == 2 }
+        launcher.answer("aaaa0002")
+        await wait("its result") { !store.isRunning }
     }
 
     /// A new title is no change of what ran.

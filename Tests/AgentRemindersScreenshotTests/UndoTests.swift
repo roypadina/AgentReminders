@@ -86,6 +86,16 @@ final class UndoTests: XCTestCase {
         XCTAssertEqual(store.fixtureNotes, [])
     }
 
+    /// A reminder that ran since is not what the change left.
+    func testUndoLeavesANewerRun() {
+        let store = makeStore()
+        rename(store, "New")
+        outside { ($0[0].lastRunAt, $0[0].exitStatus) = (self.due, 42) }
+        store.undoManager.undo()
+        XCTAssertEqual(saved.first?.title, "New")
+        XCTAssertEqual(saved.first?.exitStatus, 42)
+    }
+
     func testRedoLeavesANewerChangeToo() {
         let store = makeStore()
         rename(store, "New")

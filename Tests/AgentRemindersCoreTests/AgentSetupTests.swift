@@ -103,6 +103,19 @@ final class AgentSetupTests: XCTestCase {
         XCTAssertFalse(fm.fileExists(atPath: folder.path))
     }
 
+    func testRemovingALinkedClaudeSkillRemovesOnlyTheLink() throws {
+        let config = home.url.appendingPathComponent("claude"), own = home.url.appendingPathComponent("own")
+        let folder = AgentSetup.skillFolder(config)
+        let fm = FileManager.default
+        try fm.createDirectory(at: own, withIntermediateDirectories: true)
+        try fm.createDirectory(at: folder.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("mine".utf8).write(to: own.appendingPathComponent("SKILL.md"))
+        try fm.createSymbolicLink(at: folder, withDestinationURL: own)
+        try AgentSetup.uninstallClaude(config: config)
+        XCTAssertNil(try? fm.destinationOfSymbolicLink(atPath: folder.path))
+        XCTAssertEqual(try String(contentsOf: own.appendingPathComponent("SKILL.md"), encoding: .utf8), "mine")
+    }
+
     func testCodexRefusesInvalidMarkersWithoutChangingTheFile() throws {
         let codex = home.url.appendingPathComponent("codex")
         let file = codex.appendingPathComponent("AGENTS.md")

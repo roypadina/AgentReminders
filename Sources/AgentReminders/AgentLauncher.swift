@@ -107,10 +107,10 @@ enum AgentLauncher {
     private static func earlyExit(_ plan: LaunchPlan, _ watch: Watch) -> Int? {
         guard watched(plan) != plan.script else { return nil }  // VS Code: no agent in the script
         func wait<T>(_ seconds: TimeInterval, _ read: () -> T?) -> T? {
-            let end = Date().addingTimeInterval(seconds)
+            let end = DispatchTime.now() + seconds
             while true {
                 if let found = read() { return found }
-                guard Date() < end else { return nil }
+                guard DispatchTime.now() < end else { return nil }
                 usleep(50_000)
             }
         }
@@ -118,6 +118,9 @@ enum AgentLauncher {
         let status = wait(watch.agent) {
             (try? String(contentsOfFile: exitPath(plan), encoding: .utf8)).flatMap { Int($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
         }
+        // A launch line that waits for the agent comes back late: how long the agent ran counts.
+        func written(_ path: String) -> Date? { try? FileManager.default.attributesOfItem(atPath: path)[.modificationDate] as? Date }
+        if let from = written(startedPath(plan)), let to = written(exitPath(plan)), to.timeIntervalSince(from) > watch.agent { return nil }
         return status == 0 ? nil : status
     }
 
@@ -198,8 +201,9 @@ enum AgentLauncher {
     static func removeOldRuns(in runsDir: URL) {
         let fm = FileManager.default
         let cutoff = Date().addingTimeInterval(-keep)
-        for url in (try? fm.contentsOfDirectory(at: runsDir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [] {
-            if let date = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate, date < cutoff {
+        for url in (try? fm.contentsOfDirectory(at: runsDir, includingPropertiesForKeys: [.contentModificationDateKey, .isRegularFileKey])) ?? [] {
+            if let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .isRegularFileKey]), values.isRegularFile == true,
+               let date = values.contentModificationDate, date < cutoff {
                 try? fm.removeItem(at: url)
             }
         }

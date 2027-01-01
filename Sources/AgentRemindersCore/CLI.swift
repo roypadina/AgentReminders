@@ -365,9 +365,11 @@ public enum CLI {
             let o = try parse(args, values: addValues, flags: addFlags.union(["remind-only", "no-close-when-done", "no-auto", "clear-late-rules", "no-repeat"]),
                               positional: 1, pairs: addPairs)
             guard !o.values.isEmpty || !o.flags.subtracting(["json"]).isEmpty || !o.pairs.isEmpty else { throw Usage(message: "edit needs at least one option to change") }
+            var id = o.positional[0]
             let change = { (file: inout ReminderFile) throws -> Reminder in
-                let i = try index(o.positional[0], in: file)
+                let i = try index(id, in: file)
                 let r = file.reminders[i]
+                id = r.id  // the second time the same one, also when a short id fits another by then
                 guard r.status == .scheduled else { throw Failure(message: "\(r.id): \(Reminder.Refusal.notScheduled(r.status).localizedDescription)") }
                 var changed = r
                 try apply(o, to: &changed, adding: false)

@@ -39,14 +39,18 @@ public enum CommandRunner {
     /// The process groups that run now, for `endAll`.
     private static let running = NSLock()
     nonisolated(unsafe) private static var groups: Set<pid_t> = []
+    nonisolated(unsafe) private static var closed = false
 
     /// The app ends: every running command ends too, with what it started. Blocks for `grace` at most. Programs a finished
-    /// command left open stay.
-    public static func endAll(grace: TimeInterval = 2) {
-        let all = running.withLock { groups }
+    /// command left open stay. `closing`: none starts after this.
+    public static func endAll(closing: Bool, grace: TimeInterval = 2) {
+        let all = running.withLock {
+            closed = closing
+            return groups
+        }
         for group in all { kill(-group, SIGTERM) }
-        let end = Date().addingTimeInterval(grace)
-        while all.contains(where: { kill(-$0, 0) == 0 }), Date() < end { usleep(20_000) }
+        let end = DispatchTime.now() + grace
+        while all.contains(where: { kill(-$0, 0) == 0 }), DispatchTime.now() < end { usleep(20_000) }
         for group in all { kill(-group, SIGKILL) }
     }
 
@@ -88,10 +92,14 @@ public enum CommandRunner {
         let envp: [UnsafeMutablePointer<CChar>?] = LaunchPlanner.launchEnvironment(env).map { strdup("\($0.key)=\($0.value)") } + [nil]
         defer { (argv + envp).forEach { free($0) } }
         var pid: pid_t = 0
-        let spawned = posix_spawn(&pid, "/bin/zsh", &actions, &attr, argv, envp)
+        let spawned: Int32 = running.withLock {
+            guard !closed else { return ECANCELED }
+            let result = posix_spawn(&pid, "/bin/zsh", &actions, &attr, argv, envp)
+            if result == 0 { groups.insert(pid) }
+            return result
+        }
         close(fds[1])
         guard spawned == 0 else { throw POSIXError(POSIXErrorCode(rawValue: spawned) ?? .EIO) }
-        running.withLock { _ = groups.insert(pid) }
         didStart()
 
         // Drained as it comes (a full pipe would stall the command), kept up to `outputMax`.

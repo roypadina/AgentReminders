@@ -229,6 +229,8 @@ An `<id>` is the 8-character id `add` printed, or a unique prefix of at least 4 
     /// Removes the app's skill file and its folder if empty.
     public static func uninstallClaude(config: URL) throws {
         let folder = skillFolder(config)
+        // The folder is a link to the user's own place: only the link goes.
+        if (try? FileManager.default.destinationOfSymbolicLink(atPath: folder.path)) != nil { return try FileManager.default.removeItem(at: folder) }
         let skillFile = folder.appendingPathComponent("SKILL.md")
         // Neither operation is recursive, even if another file arrives during removal.
         if unlink(skillFile.path) != 0, errno != ENOENT {

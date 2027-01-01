@@ -25,6 +25,19 @@ final class FileLockTests: XCTestCase {
         XCTAssertEqual(saved.title, "Changed meanwhile")
     }
 
+    /// A short id that fits another reminder by the time the input has been read.
+    func testEditKeepsToTheReminderItBeganWith() {
+        let url = file
+        ReminderStore(url: url).mutate { $0.reminders = [reminder("aaaa0001", action: .new, cwd: home.app)] }
+        let other = reminder("aaaa0002", action: .new, cwd: home.app)
+        let result = CLI.run(["edit", "aaaa", "--prompt-file", "-"], store: ReminderStore(url: url, repair: false), env: home.env, now: t0, stdin: {
+            ReminderStore(url: url).mutate { $0.reminders = [other] }
+            return Data("For the first one".utf8)
+        })
+        XCTAssertEqual(result.status, 1)
+        XCTAssertEqual(ReminderStore(url: url).load().reminders, [other])
+    }
+
     func testEditRefusesBeforeItReadsItsInput() {
         ReminderStore(url: file).mutate { $0.reminders = [reminder(action: .new, cwd: home.app)] }
         let result = CLI.run(["edit", "bbbb0001", "--prompt-file", "-"], store: ReminderStore(url: file, repair: false), env: home.env, now: t0, stdin: {

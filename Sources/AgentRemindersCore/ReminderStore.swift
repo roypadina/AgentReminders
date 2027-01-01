@@ -83,9 +83,9 @@ public final class ReminderStore: @unchecked Sendable {
         defer { if fd >= 0 { flock(fd, LOCK_UN); close(fd) } }
         if fd < 0 { Self.log.error("reminders.lock could not be opened; going on without the lock") }
         else if let patience {
-            let end = Date().addingTimeInterval(patience)
+            let end = DispatchTime.now() + patience
             while flock(fd, LOCK_EX | LOCK_NB) != 0, errno == EWOULDBLOCK || errno == EINTR {
-                guard Date() < end else { isBusy = true; return nil }
+                guard DispatchTime.now() < end else { isBusy = true; return nil }
                 usleep(10_000)
             }
         } else { flock(fd, LOCK_EX) }

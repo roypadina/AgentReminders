@@ -131,16 +131,17 @@ struct LaunchFailure: Equatable {
     /// Settings › Phone's secrets: the login keychain in the app only; memory in the demo, renders and tests.
     /// The access token belongs to the server it was typed for: another server neither shows nor gets it.
     var ntfyToken: String {
-        get { storedToken.server == phoneSettings.ntfyServer ? storedToken.token : "" }
+        get { token(for: phoneSettings) }
         set {
             guard newValue != ntfyToken else { return }
             storedToken = (newValue, phoneSettings.ntfyServer)
             guard mode == .app else { return }
-            UserDefaults.standard.set(storedToken.server, forKey: DefaultsKey.ntfyTokenServer)
-            Keychain.set(Keychain.ntfyTokenService, newValue)
+            // The server last: after a failed keychain write the old token still belongs to the old server.
+            if Keychain.set(Keychain.ntfyTokenService, newValue) { UserDefaults.standard.set(storedToken.server, forKey: DefaultsKey.ntfyTokenServer) }
         }
     }
     private var storedToken = (token: "", server: "")
+    private func token(for settings: LaunchSettings) -> String { storedToken.server == settings.ntfyServer ? storedToken.token : "" }
     var ntfyFallbackURL = "" { didSet { if mode == .app { Keychain.set(Keychain.ntfyFallbackService, ntfyFallbackURL) } } }
 
     init(file: ReminderStore, mode: Mode) {
@@ -154,7 +155,7 @@ struct LaunchFailure: Equatable {
             // Saved before the server was kept with it: it is the current server's.
             let server = UserDefaults.standard.string(forKey: DefaultsKey.ntfyTokenServer) ?? phoneSettings.ntfyServer
             storedToken = (Keychain.get(Keychain.ntfyTokenService), server)
-            if !storedToken.token.isEmpty { UserDefaults.standard.set(server, forKey: DefaultsKey.ntfyTokenServer) }
+            UserDefaults.standard.set(server, forKey: DefaultsKey.ntfyTokenServer)
             ntfyFallbackURL = Keychain.get(Keychain.ntfyFallbackService)
         }
         load()
@@ -471,9 +472,10 @@ struct LaunchFailure: Equatable {
     /// on the tick): marked, then expired by a rule, run automatically, or left to its panel. Alerts paused: it still runs.
     func handleDue() {
         let at = now, allowed = allowsAutomaticRuns
-        // A repeat moves on to its next time only when its run is over. One that a quit cut off waits for a click until then.
+        // While one runs or waits for its turn, its next time (a repeat, a snooze, an edit) waits too. One that a quit cut off
+        // waits for a click until its repeat goes on.
         let leftAlone: (Reminder) -> Bool = { [launching, runningAutomatically] r in
-            r.needsRoll(now: at) ? launching.contains(r.id) || runningAutomatically.contains(r.id) : r.claim?.isInterrupted == true
+            launching.contains(r.id) || runningAutomatically.contains(r.id) || (r.claim?.isInterrupted == true && !r.needsRoll(now: at))
         }
         let isPending: (Reminder) -> Bool = { !leftAlone($0) && ($0.needsHandling(now: at) || $0.needsRoll(now: at)) }
         guard mode == .app || fixtureRun != nil, fileProblem == nil, reminders.contains(where: isPending) else { return }
@@ -525,7 +527,7 @@ struct LaunchFailure: Equatable {
     func showInterrupted() {
         for r in reminders where r.state(now: now) == .due && failures[r.id] == nil && !launching.contains(r.id) {
             guard let claim = r.claim, claim.isInterrupted else { continue }
-            failures[r.id] = LaunchFailure(message: claim == .missed ? "Agent Reminders closed before this could run" : "Agent Reminders closed before the result was known", automatic: true)
+            failures[r.id] = LaunchFailure(message: claim == .missed ? "Agent Reminders closed before this could run" : "Agent Reminders closed before the result was known", automatic: r.auto)
         }
     }
 
@@ -557,6 +559,8 @@ struct LaunchFailure: Equatable {
                 (list[i].handledAt, list[i].claim) = (nil, nil)
                 return
             }
+            // It waited past its next time: one run for both.
+            if list[i].needsRoll(now: now) { list[i].roll(now: now, calendar: .current) }
             let handling = list[i].handling(lateness: now.timeIntervalSince(list[i].fireAt), allowed: allowsAutomaticRuns)
             list[i].handledAt = now
             if handling == .run, !waitsForClick(list[i]) {
@@ -588,16 +592,18 @@ struct LaunchFailure: Equatable {
 
     /// What a quit, also one for an update, should ask first; nil = nothing would be lost.
     var quitWarning: (title: String, text: String)? {
-        if hasUnsavedEditor { return ("Quit Without Saving?", "The reminder in the editor has changes that are not saved.") }
-        guard isRunning else { return nil }
+        let unsaved = "The reminder in the editor has changes that are not saved."
+        guard isRunning else { return hasUnsavedEditor ? ("Quit Without Saving?", unsaved) : nil }
         let titles = reminders.filter { launching.contains($0.id) || runningAutomatically.contains($0.id) }.map { "“\($0.title)”" }
-        return ("Quit While a Reminder Runs?", "Not finished: \(titles.joined(separator: ", ")). Quitting stops a running command and loses its result, and what still waits for its turn will not run by itself.")
+        return ("Quit While a Reminder Runs?", (titles.isEmpty ? "" : "Not finished: \(titles.joined(separator: ", ")). ")
+                + "Quitting stops a running command and loses its result, and what still waits for its turn will not run by itself."
+                + (hasUnsavedEditor ? " " + unsaved : ""))
     }
 
     /// The app ends, and its commands with it: nothing would stop them after 10 minutes or write down their result.
     func stopCommands() {
         guard !commands.isEmpty else { return }
-        CommandRunner.endAll()
+        CommandRunner.endAll(closing: mode == .app)
         let cut = commands
         commands = [:]
         change(nil, resync: false, by: .clock) { list in
@@ -605,10 +611,16 @@ struct LaunchFailure: Equatable {
                 list[i].claim = .unknown
             }
         }
-        for (notice, automatic) in cut.values {
+        for (notice, automatic) in cut.values where reminder(notice.id) != nil {
             let step = NoticeStep(at: date(), what: .runFailed, who: automatic ? .rule : .you, code: Reminder.AutomaticClaim.unknown.rawValue)
             history.record([.init(notice, step, startsEntry: automatic)], synchronously: true)
         }
+    }
+
+    /// It ran for its current time, whatever came of it: that time is handled and not run again by itself.
+    private func settle(_ r: inout Reminder) {
+        r.claim = nil
+        if r.needsHandling(now: date()), !r.needsRoll(now: date()) { r.handledAt = r.fireAt }
     }
 
     /// An automatic run ended: its panel comes back on a failure; a success shows "Ran automatically". Either goes to the
@@ -617,12 +629,17 @@ struct LaunchFailure: Equatable {
         let wasAutomatic = runningAutomatically.remove(id) != nil
         if reminder(id)?.claim != nil {
             let release: (inout [Reminder]) -> Void = { [unowned self] list in
-                if let i = list.firstIndex(where: { $0.id == id }), !runningAutomatically.contains(id) { list[i].claim = nil }
+                if let i = list.firstIndex(where: { $0.id == id }), !runningAutomatically.contains(id) {
+                    if changed { list[i].claim = nil } else { settle(&list[i]) }  // a changed one can be due for its new time already
+                }
             }
             if !change(nil, resync: false, release), file.isBusy { Task { _ = await changeWhenFree(by: .app, release) } }
         }
         guard wasAutomatic else { return }
-        if changed, let notice { push(notice, ran ? .ran : .failed) }
+        if changed, var notice {
+            notice.push = reminder(id)?.push  // the user can have turned it off since
+            push(notice, ran ? .ran : .failed)
+        }
         if ran, !changed, !isPaused, mode != .fixture, let r = reminder(id), popupPrefs.shows(.ran, for: r) { AlertPanels.shared.showRan(id, store: self, notice: notice ?? r) }
         if !changed, let r = reminder(id), ran || failures[id] != nil { push(r, ran ? .ran : .failed, notice: notice) }
         sync()
@@ -713,7 +730,7 @@ struct LaunchFailure: Equatable {
     var phoneSettings: LaunchSettings { mode == .app ? LaunchSettings.saved() : fixturePhone }
 
     func ntfyConfig(_ settings: LaunchSettings) -> NtfyConfig {
-        NtfyConfig(server: settings.ntfyServer, topic: settings.ntfyTopic, token: ntfyToken, fallbackURL: ntfyFallbackURL)
+        NtfyConfig(server: settings.ntfyServer, topic: settings.ntfyTopic, token: token(for: settings), fallbackURL: ntfyFallbackURL)
     }
 
     /// Sends this reminder's event to the phone when it is set to send (its own flag only), not while
@@ -811,6 +828,14 @@ struct LaunchFailure: Equatable {
                 stale = !Reminder.isUnchanged(before, since: expecting)
                 guard !stale else { return store.reminders = before }
                 redo = Reminder.swap(&file.reminders, to: records)
+                // One that waited for its turn: it still does, or it is handled anew.
+                for i in file.reminders.indices {
+                    guard case let old?? = records[file.reminders[i].id], let claim = old.claim, !claim.isInterrupted else { continue }
+                    let id = file.reminders[i].id
+                    if store.runningAutomatically.contains(id) { file.reminders[i].claim = claim }
+                    else if claim == .waiting { (file.reminders[i].handledAt, file.reminders[i].claim) = (nil, nil) }
+                    else { file.reminders[i].claim = nil }
+                }
                 after = Reminder.changes(from: file.reminders, to: before)
                 changes = ReminderNotices.steps(from: before, to: file.reminders, by: .undo, now: Date())
                 let oldIDs = Set(before.map(\.id)), newIDs = Set(file.reminders.map(\.id))
@@ -818,7 +843,13 @@ struct LaunchFailure: Equatable {
                 restoredIDs = deleting.intersection(newIDs.subtracting(oldIDs))
                 store.reminders = file.reminders
             }
-            guard done != nil else { return store.notify(Self.busyTitle, Self.busyText) }
+            guard done != nil else {
+                // The step is used up: put it back, so Undo can be tried again.
+                if store.undoManager.isUndoing {
+                    DispatchQueue.main.async { store.registerUndo(records, expecting: expecting, name: name, deleting: deleting, restoring: restoring) }
+                }
+                return store.notify(Self.busyTitle, Self.busyText)
+            }
             store.modified = store.fileDate()
             store.fileProblem = store.file.failure
             if stale {
@@ -860,8 +891,8 @@ struct LaunchFailure: Equatable {
     }
 
     func snooze(_ ids: some Collection<String>, _ option: Remind.Option, dueAt: Date? = nil) {
-        let at = option.date(from: Date())
-        guard apply(ids, "Snooze", dueAt: dueAt, { $0.snoozed(until: at, now: Date()) }) else { return }
+        let at = option.date(from: date())
+        guard apply(ids, "Snooze", dueAt: dueAt, { $0.snoozed(until: at, now: date()) }) else { return }
         UsageData.count("snoozed")
     }
 
@@ -874,7 +905,7 @@ struct LaunchFailure: Equatable {
     @discardableResult
     func close(_ ids: some Collection<String>, _ status: ReminderStatus, dueAt: Date? = nil) -> Bool {
         let failed = ids.contains { failures[$0] != nil }  // read first: apply() prunes the failures of reminders no longer due
-        guard apply(ids, status == .done ? "Mark as Done" : "Dismiss", dueAt: dueAt, { $0.closed(status, by: "user", now: Date()) }) else { return false }
+        guard apply(ids, status == .done ? "Mark as Done" : "Dismiss", dueAt: dueAt, { $0.closed(status, by: "user", now: date()) }) else { return false }
         UsageData.count(status == .done ? "done" : "dismissed")
         // Done on a reminder whose launch failed counts but never arms the Ko-fi card (a stressful moment).
         if status == .done { countActed(automatic: failed) }
@@ -938,7 +969,12 @@ struct LaunchFailure: Equatable {
     /// changed it since, so the file is read first. false = the click must do nothing, which the history says.
     func isCurrent(_ shown: Reminder, runs: Bool = false) -> Bool {
         refreshHistoryReminders()
-        if let r = reminder(shown.id), r.status == shown.status, ReminderNotices.Fire(r) == ReminderNotices.Fire(shown), !runs || r.runsTheSame(as: shown) { return true }
+        guard fileDate() == modified else {  // not read: another command holds the file
+            notify(Self.busyTitle, Self.busyText)
+            return false
+        }
+        if let r = reminder(shown.id), r.status == shown.status, ReminderNotices.Fire(r) == ReminderNotices.Fire(shown),
+           !runs || (r.runsTheSame(as: shown) && (r.title, r.notes) == (shown.title, shown.notes)) { return true }  // the prompt has title and notes
         refused(shown)
         return false
     }
@@ -963,6 +999,10 @@ struct LaunchFailure: Equatable {
         guard fileProblem == nil, let notice = reminder(id), !launching.contains(id),
               historyDue.map({ !automatic && $0 == String(ReminderNotices.seconds(notice.dueAt)) }) ?? true else {
             if automatic { finishAutomatic(id) }
+            return nil
+        }
+        if !automatic, runningAutomatically.contains(id) {
+            notify("It Runs by Itself", "“\(notice.title)” waits for the run before it to end, and starts then.")
             return nil
         }
         let fromClosed = historyDue != nil && notice.canRunFromHistory
@@ -1024,7 +1064,7 @@ struct LaunchFailure: Equatable {
                 committedTarget = false
                 guard let i = list.firstIndex(where: { sameRunTarget($0, as: notice, historyDue: historyDue) }) else { return }
                 if error != nil {
-                    list[i].claim = nil
+                    settle(&list[i])
                 } else if case .success(let done) = list[i].launched(sessionID: sessionID, now: date(), automatic: automatic, fromClosed: fromClosed, before: notice) {
                     list[i] = done
                     committedTarget = true
@@ -1062,8 +1102,10 @@ struct LaunchFailure: Equatable {
 
     /// The reminder was changed while it ran: it stays as it is now, and a note tells what became of the run.
     private func earlierRunEnded(_ notice: Reminder, error: String?) {
+        guard !isPaused else { return }  // the history has it
+        let scheduled = reminder(notice.id)?.status == .scheduled
         notify("Earlier Run Finished", error.map { "“\(notice.title)” failed, and the reminder was changed meanwhile. \($0)" }
-               ?? "“\(notice.title)” ran as it was before the reminder was changed. The changed one is still scheduled.")
+               ?? "“\(notice.title)” ran as it was before the reminder was changed.\(scheduled ? " The changed one is still scheduled." : "")")
     }
 
     private var home: String { fixtureHome ?? NSHomeDirectory() }
@@ -1117,6 +1159,7 @@ struct LaunchFailure: Equatable {
                         savedOutcome = false
                         if let i = list.firstIndex(where: { sameRunTarget($0, as: notice, historyDue: historyDue) }) {
                             list[i] = list[i].ranCommand(status: ran.status, startedAt: start, now: date(), fromClosed: fromClosed, before: notice)
+                            settle(&list[i])
                             savedOutcome = true
                         }
                     }

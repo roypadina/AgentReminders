@@ -240,6 +240,8 @@ final class AlertPanels {
 
     /// A note (the unreadable file): stays until dismissed; a newer note replaces it.
     func showNote(title: String, text: String, store: Store) {
+        func isFileNote(_ title: String) -> Bool { title.hasPrefix("Reminders File") }
+        if let note, isFileNote(note.title), !isFileNote(title) { return }  // news about a run never covers a file problem
         preview = nil
         note = (title, text)
         items.removeAll { $0 == .note }
@@ -272,9 +274,10 @@ final class AlertPanels {
         let held = entry?.state.pointerInside == true
         removeExpiredMarks(now: Date(), held: held)
         let shown = presentationItems
-        let target = preview == nil && isWaitingForPointer() ? nil : Self.target(shown, current: entry?.item, held: held)
-        if target == nil, held, let entry, entry.panel.frame.contains(NSEvent.mouseLocation) {
-            holdReplacement(in: entry.panel.frame)
+        var target = preview == nil && isWaitingForPointer() ? nil : Self.target(shown, current: entry?.item, held: held)
+        if target == nil, held, let entry {
+            if entry.panel.frame.contains(NSEvent.mouseLocation) { holdReplacement(in: entry.panel.frame) }
+            else { target = Self.target(shown, current: entry.item, held: false) }  // the pointer has left already
         }
         rows = target == .block ? shown : []
         let keys = Set(rows.map(\.key))

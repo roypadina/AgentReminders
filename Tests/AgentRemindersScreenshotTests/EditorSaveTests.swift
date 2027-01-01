@@ -77,6 +77,35 @@ final class EditorSaveTests: XCTestCase {
         XCTAssertTrue(saved.auto)
     }
 
+    /// An agent turned automatic runs on for the old command, the user typed a new one: nobody allowed that one.
+    func testANewCommandIsNotMadeAutomaticByAnotherChange() {
+        let store = makeStore(auto: false)
+        XCTAssertEqual(save(store, agent: { $0.auto = true }, typed: { $0.prompt = "A new prompt" }), Reminder.Draft.changedMeanwhile)
+        XCTAssertEqual(saved.prompt, "The old prompt")
+    }
+
+    func testTwoChangesOfTheLateRulesAreRefused() {
+        let store = makeStore()
+        let rule = { LateRule(after: $0, then: .remind) }
+        XCTAssertEqual(save(store, agent: { $0.lateRules = [rule(120)] }, typed: { $0.lateRules = [rule(60)] }), Reminder.Draft.changedMeanwhile)
+        XCTAssertEqual(saved.lateRules, [rule(120)])
+    }
+
+    /// What could not be read is not taken for unchanged.
+    func testAClickDuringABusyFileDoesNothing() {
+        let store = Store(file: ReminderStore(url: url, patience: 0.05), mode: .fixture)
+        var r = Reminder(id: id, title: "Check", dueAt: Date(), createdAt: Date(), createdBy: "user")
+        (r.action, r.cwd, r.prompt) = (.new, NSTemporaryDirectory(), "The old prompt")
+        store.change(nil) { $0 = [r] }
+        let shown = store.reminder(id)!
+        Thread.sleep(forTimeInterval: 0.01)
+        outside { $0.prompt = "Something else" }
+        let lock = open(folder.appendingPathComponent("reminders.lock").path, O_RDWR)
+        defer { close(lock) }
+        flock(lock, LOCK_EX)
+        XCTAssertFalse(store.isCurrent(shown, runs: true))
+    }
+
     func testAGoneReminderIsSaidSo() {
         let store = makeStore()
         let r = store.reminder(id)!
@@ -130,6 +159,9 @@ final class EditorSaveTests: XCTestCase {
         let run = store.run(id)
         XCTAssertEqual(store.quitWarning?.title, "Quit While a Reminder Runs?")
         XCTAssertEqual(store.quitWarning?.text.contains("“Check”"), true)
+        store.hasUnsavedEditor = true
+        XCTAssertEqual(store.quitWarning?.text.contains("not saved"), true, "both losses are named")
+        store.hasUnsavedEditor = false
         _ = await run?.value
         XCTAssertNil(store.quitWarning)
     }
