@@ -66,6 +66,17 @@ agent-reminders add --title "Check the deploy soak" --in 3d --resume-self --sess
 - `--new-session --cwd <dir>`: start a fresh session in that folder instead. No action option: just remind the user.
 - `--notes <text>`: a short note for the user.
 
+## Codex
+
+Codex's usual sandbox lets a command write only inside the workspace, and `agent-reminders` saves outside it: in
+`~/Library/Application Support/Agent Reminders` on a Mac, in `%LOCALAPPDATA%\AgentReminders` on Windows. Unless your
+permissions already allow it, ask the user for access to that folder, or for approval to run the command outside the
+sandbox each time it changes something, and say why. After a `could not save` or an `access denied` nothing was changed:
+ask, then run the command again. Never change the sandbox settings or Codex's configuration yourself.
+
+To come back to this same session, use `--resume "$CODEX_THREAD_ID" --agent codex` (your own thread id; in PowerShell
+`"$env:CODEX_THREAD_ID"`), not `--resume-self`, which works only in Claude Code, and not `--new-session`.
+
 ## Run a command, run automatically, if late
 
 Run a shell command instead of a session: `--run` uses `/bin/zsh -l -c` on a Mac and PowerShell on Windows.

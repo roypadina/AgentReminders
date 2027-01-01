@@ -50,7 +50,36 @@ final class AgentSetupTests: XCTestCase {
         XCTAssertFalse(AgentSetup.guide.contains("agent-reminders run"), "there is no run command")
         XCTAssertTrue(AgentSetup.skill.hasPrefix("---\nname: agent-reminders\ndescription: "))
         XCTAssertTrue(AgentSetup.skill.hasSuffix(AgentSetup.guide + "\n"))
-        XCTAssertEqual(AgentSetup.codexBlock.split(separator: "\n").count, 6)
+        XCTAssertEqual(AgentSetup.codexBlock.split(separator: "\n").count, 11)
+    }
+
+    /// Codex may write only in its workspace, and only Claude Code has `--resume-self`.
+    func testCodexIsToldToAskForAccessAndToResumeItsOwnThread() {
+        for text in [AgentSetup.guide, AgentSetup.skill, AgentSetup.codexBlock] {
+            let text = text.replacingOccurrences(of: "\n", with: " ")
+            XCTAssertTrue(text.contains("~/Library/Application Support/Agent Reminders"))
+            XCTAssertTrue(text.contains(#"%LOCALAPPDATA%\AgentReminders"#))
+            XCTAssertTrue(text.contains("ask the user for access to that folder"))
+            XCTAssertTrue(text.contains("Never change the sandbox settings"))
+            XCTAssertTrue(text.contains("CODEX_THREAD_ID"))
+            XCTAssertTrue(text.contains("works only in Claude Code"))
+        }
+    }
+
+    /// The note made the file, so it goes with it. A link and its target stay.
+    func testCodexUninstallLeavesNoEmptyFile() throws {
+        let codex = home.url.appendingPathComponent(".codex"), agents = codex.appendingPathComponent("AGENTS.md")
+        try FileManager.default.createDirectory(at: codex, withIntermediateDirectories: true)
+        try AgentSetup.installCodex(home: codex)
+        try AgentSetup.uninstallCodex(home: codex)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: agents.path))
+        let shared = home.url.appendingPathComponent("shared-AGENTS.md")
+        try Data().write(to: shared)
+        try FileManager.default.createSymbolicLink(at: agents, withDestinationURL: shared)
+        try AgentSetup.installCodex(home: codex)
+        try AgentSetup.uninstallCodex(home: codex)
+        XCTAssertNotNil(try? FileManager.default.destinationOfSymbolicLink(atPath: agents.path))
+        XCTAssertEqual(try Data(contentsOf: shared), Data())
     }
 
     func testGuideAndSetupTextsNameBothSystems() {

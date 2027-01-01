@@ -77,6 +77,10 @@ public enum CLI {
     public static let automaticOffWarning = "Automatic runs are off in the Agent Reminders app: until the user turns on Settings > Agents > Allow automatic runs, this reminder shows a panel instead of running by itself. Only the user can turn it on."
     public static let phoneOffWarning = "Phone pushes are not set up in the Agent Reminders app: until the user adds an ntfy topic in Settings > Phone, nothing goes to the phone. Only the user can set it up."
 
+    private static func deniedAdvice(folder: String) -> String {
+        " Nothing was changed. If you are an agent in a sandbox, do not try again and do not change the sandbox settings: ask the user for access to the folder \(folder), or for approval to run this command outside the sandbox"
+    }
+
     /// The binary is both the app and `agent-reminders`: run as `agent-reminders`, always the CLI. Run as `AgentReminders`, no arguments or a
     /// first argument macOS passes an app (`-psn_…`, `-NS…`, `-Apple…`) launch the app; anything else is a command (an
     /// unknown option exits 2), never a second app instance.
@@ -104,7 +108,8 @@ public enum CLI {
         } catch {
             result = ("", "agent-reminders: \(error.localizedDescription)", 1)
         }
-        return store.failure.map { ("", "agent-reminders: \($0)", 1) } ?? result
+        let advice = store.isDenied ? store.url.map { deniedAdvice(folder: $0.deletingLastPathComponent().path) } ?? "" : ""
+        return store.failure.map { ("", "agent-reminders: \($0)\(advice)", 1) } ?? result
     }
 
     // MARK: Options

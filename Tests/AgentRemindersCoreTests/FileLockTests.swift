@@ -25,6 +25,28 @@ final class FileLockTests: XCTestCase {
         XCTAssertEqual(saved.title, "Changed meanwhile")
     }
 
+    /// An agent's sandbox: reading works, writing does not. The command says what to ask for; the exit code stays.
+    func testAFolderItMayNotWriteToTellsAnAgentToAsk() throws {
+        let fm = FileManager.default, folder = file.deletingLastPathComponent()
+        ReminderStore(url: file).mutate { $0.reminders = [reminder(action: .new, cwd: home.app)] }
+        func run(_ args: String...) -> (output: String, error: String, status: Int32) {
+            CLI.run(args, store: ReminderStore(url: file, repair: false), env: home.env, now: t0)
+        }
+        try fm.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+        defer { try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path) }
+        let refused = run("dismiss", "aaaa0001")
+        XCTAssertEqual(refused.status, 1)
+        for part in ["could not save", "Nothing was changed. If you are an agent in a sandbox", "ask the user for access to the folder \(folder.path)", "do not change the sandbox settings"] {
+            XCTAssertTrue(refused.error.contains(part), "\(part): \(refused.error)")
+        }
+        XCTAssertEqual(run("show", "aaaa0001").status, 0)
+        let inside = ReminderStore(url: folder.appendingPathComponent("new/reminders.json"), repair: false)
+        let first = CLI.run(["add", "--title", "x", "--in", "1h"], store: inside, env: home.env, now: t0)
+        XCTAssertTrue(first.error.contains("ask the user for access to the folder \(folder.path)/new"), "not made yet: \(first.error)")
+        try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+        XCTAssertEqual(run("dismiss", "aaaa0001").status, 0)
+    }
+
     /// A short id that fits another reminder by the time the input has been read.
     func testEditKeepsToTheReminderItBeganWith() {
         let url = file

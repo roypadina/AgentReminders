@@ -22,6 +22,8 @@ public final class ReminderStore: @unchecked Sendable {
     /// The first file left alone (unreadable without `repair`, a read error, a newer version) or failed save; the CLI
     /// reports it and exits 1, the app shows it in a note.
     public private(set) var failure: String?
+    /// The failed save had no right to write in the folder (an agent's sandbox).
+    public private(set) var isDenied = false
     /// The app: the unreadable file was moved aside (`repairedName`; it shows a note). Cleared by the caller.
     public var repaired: Bool { get { repairedName != nil } set { if !newValue { repairedName = nil } } }
     /// `reminders.broken.json`, then `reminders.broken-2.json`…
@@ -136,6 +138,8 @@ public final class ReminderStore: @unchecked Sendable {
             try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
         } catch {
             Self.log.error("reminders save failed: \(error.localizedDescription, privacy: .public)")
+            // No such file: the folder could not be made either.
+            isDenied = [.fileWriteNoPermission, .fileNoSuchFile].contains((error as? CocoaError)?.code)
             failure = failure ?? "could not save \(url.path): \(error.localizedDescription)"
         }
     }

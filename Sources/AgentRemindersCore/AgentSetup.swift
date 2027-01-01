@@ -79,6 +79,17 @@ agent-reminders add --title "Check the deploy soak" --in 3d --resume-self --sess
 - `--new-session --cwd <dir>`: start a fresh session in that folder instead. No action option: just remind the user.
 - `--notes <text>`: a short note for the user.
 
+## Codex
+
+Codex's usual sandbox lets a command write only inside the workspace, and `agent-reminders` saves outside it: in
+`~/Library/Application Support/Agent Reminders` on a Mac, in `%LOCALAPPDATA%\AgentReminders` on Windows. Unless your
+permissions already allow it, ask the user for access to that folder, or for approval to run the command outside the
+sandbox each time it changes something, and say why. After a `could not save` or an `access denied` nothing was changed:
+ask, then run the command again. Never change the sandbox settings or Codex's configuration yourself.
+
+To come back to this same session, use `--resume "$CODEX_THREAD_ID" --agent codex` (your own thread id; in PowerShell
+`"$env:CODEX_THREAD_ID"`), not `--resume-self`, which works only in Claude Code, and not `--new-session`.
+
 ## Run a command, run automatically, if late
 
 Run a shell command instead of a session: `--run` uses `/bin/zsh -l -c` on a Mac and PowerShell on Windows.
@@ -193,6 +204,11 @@ An `<id>` is the 8-character id `add` printed, or a unique prefix of at least 4 
         When the user asks you to come back to something later (remind me, check again in N days, follow up on), use the
         `agent-reminders` command: run `agent-reminders setup guide` first and follow it. Never set a reminder the user did not ask for.
         If `agent-reminders` is not on the PATH, use /Applications/AgentReminders.app/Contents/MacOS/AgentReminders on a Mac or %LOCALAPPDATA%\Programs\AgentReminders\bin\agent-reminders.exe on Windows.
+        It saves outside the workspace (~/Library/Application Support/Agent Reminders on a Mac, %LOCALAPPDATA%\AgentReminders on Windows):
+        unless you may write there, ask the user for access to that folder, or for approval to run it outside the sandbox, when it
+        changes a reminder. Never change the sandbox settings yourself.
+        To come back to this session in Codex, use `--resume` with your own thread id (`CODEX_THREAD_ID`) and `--agent codex`;
+        `--resume-self` works only in Claude Code.
         \#(codexEnd)
         """#
 
@@ -267,8 +283,8 @@ An `<id>` is the 8-character id `add` printed, or a unique prefix of at least 4 
         try Data(updated.utf8).write(to: file, options: .atomic)
     }
 
-    /// Removes exactly the block (and the line break after it, and the blank line `installCodex` put before it); a file
-    /// without one is left alone.
+    /// Removes exactly the block (and the line break after it, and the blank line `installCodex` put before it), and the
+    /// file when nothing else is in it; a file without one is left alone.
     public static func uninstallCodex(home: URL) throws {
         let file = agentsFile(home).resolvingSymlinksInPath()
         let text = try readAgents(file)
@@ -276,7 +292,12 @@ An `<id>` is the 8-character id `add` printed, or a unique prefix of at least 4 
         try requireWritable(file)
         if range.upperBound < text.endIndex, text[range.upperBound] == "\n" { range = range.lowerBound..<text.index(after: range.upperBound) }
         if text[..<range.lowerBound].hasSuffix("\n\n") { range = text.index(before: range.lowerBound)..<range.upperBound }
-        try Data(text.replacingCharacters(in: range, with: "").utf8).write(to: file, options: .atomic)
+        let rest = text.replacingCharacters(in: range, with: "")
+        // Nothing else in it: it was made for this note. A link and its target stay.
+        if rest.isEmpty, (try? FileManager.default.destinationOfSymbolicLink(atPath: agentsFile(home).path)) == nil {
+            return try FileManager.default.removeItem(at: file)
+        }
+        try Data(rest.utf8).write(to: file, options: .atomic)
     }
 
     /// `AGENTS.md`'s text; "" when there is none. One that exists but can't be read as UTF-8 is refused, never overwritten.
