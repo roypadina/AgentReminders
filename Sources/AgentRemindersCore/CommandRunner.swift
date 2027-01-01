@@ -33,6 +33,20 @@ public enum CommandRunner {
         }
     }
 
+    /// The process groups that run now, for `endAll`.
+    private static let running = NSLock()
+    nonisolated(unsafe) private static var groups: Set<pid_t> = []
+
+    /// The app ends: every running command ends too, with what it started. Blocks for `grace` at most. Programs a finished
+    /// command left open stay.
+    public static func endAll(grace: TimeInterval = 2) {
+        let all = running.withLock { groups }
+        for group in all { kill(-group, SIGTERM) }
+        let end = Date().addingTimeInterval(grace)
+        while all.contains(where: { kill(-$0, 0) == 0 }), Date() < end { usleep(20_000) }
+        for group in all { kill(-group, SIGKILL) }
+    }
+
     private final class Exit: @unchecked Sendable {
         var status: Int32 = 0
         let done = DispatchSemaphore(value: 0)
@@ -73,6 +87,7 @@ public enum CommandRunner {
         let spawned = posix_spawn(&pid, "/bin/zsh", &actions, &attr, argv, envp)
         close(fds[1])
         guard spawned == 0 else { throw POSIXError(POSIXErrorCode(rawValue: spawned) ?? .EIO) }
+        running.withLock { _ = groups.insert(pid) }
         didStart()
 
         // Drained as it comes (a full pipe would stall the command), kept up to `outputMax`.
@@ -90,6 +105,7 @@ public enum CommandRunner {
         Thread.detachNewThread {
             var status: Int32 = 0
             while waitpid(pid, &status, 0) == -1, errno == EINTR {}
+            running.withLock { _ = groups.remove(pid) }
             exit.status = status
             exit.done.signal()
         }

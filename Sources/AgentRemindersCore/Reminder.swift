@@ -55,6 +55,15 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
     /// When the app first handled the current fire (on time, or catching up after sleep or a closed app): one handling,
     /// one automatic run per fire. Its lateness picks the late rule (`appliedRule`).
     public var handledAt: Date?
+    /// An automatic run that is not over yet. A quit or a crash leaves it in the file, so the next start knows of it.
+    public enum AutomaticClaim: String, Codable, Sendable {
+        case waiting, running
+        /// Cut off before it could run, or with its result unknown: only a click runs this time again.
+        case missed, unknown
+
+        public var isInterrupted: Bool { self == .missed || self == .unknown }
+    }
+    public var claim: AutomaticClaim?
     /// What to do instead when the app handles it late; the largest `after` not over the lateness wins.
     public var lateRules: [LateRule] = []
     /// The last command run: when it started (its log's name, `logName`) and its exit status (128 + signal when killed).
@@ -117,6 +126,7 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         command = try c.decodeIfPresent(String.self, forKey: .command) ?? ""
         auto = try c.decodeIfPresent(Bool.self, forKey: .auto) ?? false
         handledAt = try c.decodeIfPresent(Date.self, forKey: .handledAt)
+        claim = try? c.decodeIfPresent(AutomaticClaim.self, forKey: .claim)
         lateRules = try c.decodeIfPresent([LateRule].self, forKey: .lateRules) ?? []
         lastRunAt = try c.decodeIfPresent(Date.self, forKey: .lastRunAt)
         exitStatus = try c.decodeIfPresent(Int.self, forKey: .exitStatus)
@@ -272,6 +282,7 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         var r = self
         r.snoozedUntil = date
         r.handledAt = nil  // a new fire; also after the clock was set back past the last handling
+        if r.claim == .waiting { r.claim = nil }
         return .success(r)
     }
 
@@ -338,7 +349,9 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
     }
 
     /// A successful Resume / Start Session: done, by "launch". `sessionID`: the resumed or the new Claude session's id.
-    public func launched(sessionID: String?, now: Date, automatic: Bool = false, fromClosed: Bool = false) -> Result<Reminder, Refusal> {
+    /// `before`: the reminder as it was launched. Marks the agent made since then, while the launcher was still busy, are this launch's.
+    public func launched(sessionID: String?, now: Date, automatic: Bool = false, fromClosed: Bool = false, before: Reminder? = nil) -> Result<Reminder, Refusal> {
+        let marked = before.map { ($0.seenAt, $0.agentDoneAt, $0.agentBy, $0.agentNote) != (seenAt, agentDoneAt, agentBy, agentNote) } ?? false
         var r = self
         if fromClosed {
             guard !automatic, canRunFromHistory else { return .failure(.notScheduled(status)) }
@@ -346,7 +359,6 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
             r.closedAt = now
             r.closedBy = "launch"
             r.repeating = nil  // a closed occurrence can run once without reviving its series
-            r.exitStatus = nil
         } else {
             switch closed(.done, by: "launch", now: now) {
             case .success(let done): r = done
@@ -355,7 +367,9 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         }
         r.launchedAt = now
         r.launchedSessionID = sessionID
-        r.clearAgentMarks()  // marks from an earlier fire (a seen due one, a Redo) are not this launch's
+        r.claim = nil
+        r.exitStatus = nil  // of an earlier run as a command: a session has none (`wasLaunched`)
+        if !marked { r.clearAgentMarks() }  // marks from an earlier fire (a seen due one, a Redo) are not this launch's
         r.automaticRunAt = automatic ? now : nil
         return .success(r)
     }
@@ -363,11 +377,12 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
     public var canRunFromHistory: Bool { status == .dismissed || status == .expired }
 
     /// A command run ended: its start and status are kept; status 0 marks it done by "launch" (when still eligible).
-    public func ranCommand(status: Int32, startedAt: Date, now: Date, fromClosed: Bool = false) -> Reminder {
+    public func ranCommand(status: Int32, startedAt: Date, now: Date, fromClosed: Bool = false, before: Reminder? = nil) -> Reminder {
         var r = self
-        if status == 0, case .success(let done) = r.launched(sessionID: nil, now: now, fromClosed: fromClosed) {
+        if status == 0, case .success(let done) = r.launched(sessionID: nil, now: now, fromClosed: fromClosed, before: before) {
             r = done
         }
+        r.claim = nil
         r.lastRunAt = startedAt
         r.exitStatus = Int(status)
         return r
@@ -435,12 +450,12 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
 
     /// The app's handling pass (each tick, at launch, on wake): every due fire not handled yet is marked handled now, then
     /// expired by its rule, or returned to run automatically; the rest keep their panel. Oldest fire first. `runs`: the ids
-    /// to run (at most `maxRuns`); `skipped`: automatic ones past the cap, left to their panel.
-    public static func handleDue(_ reminders: inout [Reminder], now: Date, allowed: Bool,
-                                 maxRuns: Int = automaticRunsPerPass, calendar: Calendar = .current) -> (runs: [String], skipped: [String]) {
+    /// to run (at most `maxRuns`); `skipped`: automatic ones past the cap, left to their panel. `except`: left alone.
+    public static func handleDue(_ reminders: inout [Reminder], now: Date, allowed: Bool, maxRuns: Int = automaticRunsPerPass,
+                                 calendar: Calendar = .current, except: (Reminder) -> Bool = { _ in false }) -> (runs: [String], skipped: [String]) {
         var runs: [String] = [], skipped: [String] = []
-        for i in reminders.indices where reminders[i].needsRoll(now: now, calendar: calendar) { reminders[i].roll(now: now, calendar: calendar) }
-        for i in reminders.indices.sorted(by: { reminders[$0].fireAt < reminders[$1].fireAt }) where reminders[i].needsHandling(now: now) {
+        for i in reminders.indices where !except(reminders[i]) && reminders[i].needsRoll(now: now, calendar: calendar) { reminders[i].roll(now: now, calendar: calendar) }
+        for i in reminders.indices.sorted(by: { reminders[$0].fireAt < reminders[$1].fireAt }) where !except(reminders[i]) && reminders[i].needsHandling(now: now) {
             let handling = reminders[i].handling(lateness: now.timeIntervalSince(reminders[i].fireAt), allowed: allowed)
             reminders[i].handledAt = now
             if handling == .expire, case .success(let expired) = reminders[i].closed(.expired, by: "rule", now: now) { reminders[i] = expired }
@@ -469,7 +484,7 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         guard status == .scheduled else { return .failure(.notScheduled(status)) }
         var r = self
         change(&r)
-        if r.dueAt != dueAt { (r.snoozedUntil, r.handledAt) = (nil, nil) }  // a new fire, handled anew
+        if r.dueAt != dueAt { (r.snoozedUntil, r.handledAt, r.claim) = (nil, nil, nil) }  // a new fire, handled anew
         if let problem = r.problems(now: r.dueAt != dueAt ? now : nil, home: home).first { return .failure(.invalid(problem.message)) }
         return .success(r)
     }
@@ -484,9 +499,13 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
     }
 
     /// The latest slot not after `now` becomes the new fire: one fire however long the Mac slept, handled anew. It is the
-    /// same occurrence moved, so `--times` is not used up.
+    /// same occurrence moved, so `--times` is not used up, unless its command ran and failed: that was one of its times.
     mutating func roll(now: Date, calendar: Calendar) {
         guard let latest = repeating?.latest(after: dueAt, notAfter: now, calendar: calendar), latest > fireAt else { return }
+        if let left = repeating?.left, let lastRunAt, lastRunAt >= dueAt {
+            guard left > 0 else { return repeating = nil }  // the last one failed: it stays due, for a click
+            repeating?.left = left - 1
+        }
         (dueAt, snoozedUntil, handledAt) = (latest, nil, nil)
         clearAgentMarks()
     }
@@ -528,7 +547,23 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
     }
 
     /// A new fire (Reopen, Duplicate): no automatic run and no agent marks.
-    public mutating func clearAgentMarks() { (automaticRunAt, seenAt, agentDoneAt, agentBy, agentNote) = (nil, nil, nil, nil, nil) }
+    public mutating func clearAgentMarks() { (automaticRunAt, seenAt, agentDoneAt, agentBy, agentNote, claim) = (nil, nil, nil, nil, nil, nil) }
+
+    /// What runs is the same, now and under the late rule that applies.
+    public func runsTheSame(as other: Reminder) -> Bool {
+        func same(_ a: Reminder, _ b: Reminder) -> Bool {
+            (a.action, a.agent, a.sessionID, a.cwd) == (b.action, b.agent, b.sessionID, b.cwd)
+                && (a.prompt, a.command, a.configDir, a.closeWhenDone) == (b.prompt, b.command, b.configDir, b.closeWhenDone)
+        }
+        /// As the file keeps it: the fraction of a second must not pick another late rule.
+        func ruled(_ r: Reminder) -> Reminder {
+            func whole(_ date: Date) -> Date { Date(timeIntervalSince1970: TimeInterval(ReminderNotices.seconds(date))) }
+            var r = r
+            (r.dueAt, r.snoozedUntil, r.handledAt) = (whole(r.dueAt), r.snoozedUntil.map(whole), r.handledAt.map(whole))
+            return r.effective
+        }
+        return same(self, other) && same(ruled(self), ruled(other))
+    }
 
     /// What the launched agent marked since `old` (the CLI wrote it): seen, done (also a scheduled one it closed) or dismissed.
     /// Marks older than `fresh` are dropped: a file read after a sleep must not pop up old news.
@@ -551,6 +586,7 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
     public func keepingRunState(of current: Reminder) -> Reminder {
         var r = self
         if let at = current.handledAt, r.handledAt.map({ $0 < at }) ?? true { r.handledAt = at }
+        r.claim = current.claim ?? (r.claim?.isInterrupted == true ? r.claim : nil)
         if let at = current.lastRunAt, r.lastRunAt.map({ $0 < at }) ?? true { (r.lastRunAt, r.exitStatus) = (at, current.exitStatus) }
         // The agent's marks (the CLI) are newer news too.
         if let at = [current.seenAt, current.agentDoneAt].compactMap({ $0 }).max(), [r.seenAt, r.agentDoneAt].compactMap({ $0 }).max().map({ $0 < at }) ?? true {

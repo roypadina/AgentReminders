@@ -185,6 +185,13 @@ public enum ReminderNotices {
             default: return "Ran automatically"
             }
         }
+        if step.what == .runFailed {
+            switch step.code.flatMap(Reminder.AutomaticClaim.init) {
+            case .missed: return "Agent Reminders closed before it could run"
+            case .unknown: return "Agent Reminders closed before the result was known"
+            default: return nil
+            }
+        }
         guard step.what == .shown || step.what == .shownAgain else { return nil }
         switch step.code {
         case "due": return "Shown: it was due"
