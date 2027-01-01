@@ -26,7 +26,7 @@ enum AgentLauncher {
     /// the timeout. `note` goes after the launcher's name in the run detail: " (focused running session)", " (not shown)".
     static func launch(_ plan: LaunchPlan) async -> (error: String?, note: String) {
         let result = await withCheckedContinuation { continuation in
-            DispatchQueue.global(qos: .userInitiated).async { continuation.resume(returning: run(plan, runsDir: runsDir, runner: processRunner(runsDir: runsDir))) }
+            DispatchQueue.global(qos: .userInitiated).async { continuation.resume(returning: run(plan, runsDir: runsDir, runner: processRunner(runsDir: runsDir), watch: Watch())) }
         }
         if let error = result.error {
             log.error("launch failed: \(plan.title, privacy: .private): \(error, privacy: .public)")
@@ -36,7 +36,13 @@ enum AgentLauncher {
         return result
     }
 
-    static func run(_ plan: LaunchPlan, runsDir: URL, runner: Runner) -> (error: String?, note: String) {
+    /// How long the launcher waits for the script to reach the agent, and then for an agent that ends at once (its program is
+    /// missing, the session can't be resumed). A script that never says it started counts as launched: a custom command may
+    /// open it later.
+    struct Watch { var start: TimeInterval = 10, agent: TimeInterval = 2 }
+
+    /// `watch` nil: only the launch line's own answer counts.
+    static func run(_ plan: LaunchPlan, runsDir: URL, runner: Runner, watch: Watch? = nil) -> (error: String?, note: String) {
         let fm = FileManager.default
         do {
             try fm.createDirectory(at: runsDir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
@@ -56,7 +62,7 @@ enum AgentLauncher {
         do {
             removeOldRuns(in: runsDir)
             if !plan.promptPath.isEmpty { try write(plan.promptText, to: plan.promptPath, mode: 0o600) }
-            try write(plan.script, to: plan.scriptPath, mode: 0o700)
+            try write(watch == nil ? plan.script : watched(plan), to: plan.scriptPath, mode: 0o700)
         } catch {
             return ("Couldn't write the run files: \(error.localizedDescription)", "")
         }
@@ -77,12 +83,42 @@ enum AgentLauncher {
             let tail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines).suffix(300)
             return ("The launcher exited with status \(status)" + (tail.isEmpty ? "" : ": \(tail)"), "")
         }
+        if let watch, let status = earlyExit(plan, watch) {
+            return ("The agent ended at once with status \(status). Its terminal window shows why", "")
+        }
         // Ghostex starts the new session off-screen: Open & Show brings it forward by the ref create-session printed (a miss is
         // no failure); Open Without Showing leaves it there.
         guard plan.needsGhostexProject else { return (nil, "") }
         guard plan.focus == .show else { return (nil, GhostexSessions.notShownNote) }
         let focused = GhostexSessions.globalRef(result.stdout).flatMap { ghostex(GhostexSessions.focus(globalRef: $0), environment: environment, runner: runner) }
         return (nil, focused != nil ? "" : " (not focused)")
+    }
+
+    private static func startedPath(_ plan: LaunchPlan) -> String { plan.scriptPath + ".started" }
+    private static func exitPath(_ plan: LaunchPlan) -> String { plan.scriptPath + ".exit" }
+
+    /// The plan's script with a mark before the agent and its exit status after it. Not in the plan: `show --plan` shows what runs.
+    private static func watched(_ plan: LaunchPlan) -> String {
+        let q = LaunchPlanner.shellQuote
+        return plan.script.replacingOccurrences(of: "\n\(plan.command)\n", with: "\nprint >| \(q(startedPath(plan)))\n\(plan.command)\nprint $? >| \(q(exitPath(plan)))\n")
+    }
+
+    /// The exit status of an agent that failed right after its start; nil = it runs, ended well, or nobody knows.
+    private static func earlyExit(_ plan: LaunchPlan, _ watch: Watch) -> Int? {
+        guard watched(plan) != plan.script else { return nil }  // VS Code: no agent in the script
+        func wait<T>(_ seconds: TimeInterval, _ read: () -> T?) -> T? {
+            let end = Date().addingTimeInterval(seconds)
+            while true {
+                if let found = read() { return found }
+                guard Date() < end else { return nil }
+                usleep(50_000)
+            }
+        }
+        guard wait(watch.start, { FileManager.default.fileExists(atPath: startedPath(plan)) ? true : nil }) != nil else { return nil }
+        let status = wait(watch.agent) {
+            (try? String(contentsOfFile: exitPath(plan), encoding: .utf8)).flatMap { Int($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+        }
+        return status == 0 ? nil : status
     }
 
     /// The session is open in Ghostex: writes the prompt (0600) and sends it the draft line. `ref`: its Ghostex ref from the
