@@ -257,6 +257,24 @@ extension VectorTests {
                             ["reminder": try stored(output), "logName": optional(output.lastLogName)])
                 }
             }
+            var failedBefore = sessionReminder
+            (failedBefore.lastRunAt, failedBefore.exitStatus) = (at(-300), 1)
+            try change("launched", "after a failed command", failedBefore, ["sessionID": session, "automatic": false],
+                       failedBefore.launched(sessionID: session, now: now))
+            let seenBefore = try sessionReminder.markedSeen(by: writer, note: "Checking", now: now).get()
+            for (name, before) in [("seen during the launch", sessionReminder), ("seen before the launch", seenBefore)] {
+                try change("launched", name, seenBefore, ["sessionID": session, "automatic": true, "beforeLaunch": try stored(before)],
+                           seenBefore.launched(sessionID: session, now: now, automatic: true, before: before))
+            }
+            for status: Int32 in [0, 1] {
+                for (name, start) in [("before its time", due.dueAt.addingTimeInterval(-60)), ("at its time", due.dueAt)] {
+                    var earlier = due
+                    earlier.lastRunFor = at(-9000)
+                    let output = earlier.ranCommand(status: status, startedAt: start, now: now)
+                    try add("ranCommand", "started \(name) exit \(status)", earlier, ["status": status, "startedAt": stamp(start)],
+                            ["reminder": try stored(output), "logName": optional(output.lastLogName)])
+                }
+            }
             var snoozed = try due.snoozed(until: at(900), now: now).get()
             snoozed.handledAt = at(-300)
             for (name, r, target) in [("move snoozed", snoozed, at(3600)), ("move to past", snoozed, at(-1)),
@@ -315,6 +333,18 @@ extension VectorTests {
                                     ["operation": "handleDue", "reminders": try stored(batch), "now": stamp(now), "allowed": allowed,
                                      "maxRuns": cap, "zone": utc],
                                     ["reminders": try stored(output), "runs": handled.runs, "skipped": handled.skipped]))
+            }
+            for (name, ran, ranFor) in [("ran and failed", at(-7100), nil), ("ran across its time", at(-7300), at(-7200)), ("ran for an earlier time", at(-9000), nil)] as [(String, Date, Date?)] {
+                for left in [2, 0] {
+                    var failed = rolling
+                    failed.repeating?.left = left
+                    (failed.lastRunAt, failed.lastRunFor, failed.exitStatus) = (ran, ranFor, 1)
+                    var output = [failed]
+                    let handled = Reminder.handleDue(&output, now: now, allowed: false, maxRuns: 5, calendar: calendar())
+                    cases.append(record("handleDue \(name) left \(left)",
+                                        ["operation": "handleDue", "reminders": try stored([failed]), "now": stamp(now), "allowed": false, "maxRuns": 5, "zone": utc],
+                                        ["reminders": try stored(output), "runs": handled.runs, "skipped": handled.skipped]))
+                }
             }
             for (status, left, until) in [(ReminderStatus.done, 3, nil), (.done, 0, nil), (.expired, 3, nil),
                                            (.dismissed, 3, nil), (.scheduled, 3, nil), (.done, 3, now)] {
@@ -727,6 +757,9 @@ extension VectorTests {
             try scene("add command from file with late alternatives", ["add", "--title", "Sample", "--in", "1h", "--run-file", home.path + "/command.txt", "--auto",
                                                                         "--if-late", "1h", "remind", "--if-late", "2h", "command=echo late", "--json"],
                       files: ["command.txt": "echo sample\n"], automatic: true)
+            try scene("add command with Windows line ends", ["add", "--title", "Sample", "--in", "1h", "--run-file", home.path + "/command.txt",
+                                                             "--if-late", "1h", "command=echo late\r\ntrue", "--json"], files: ["command.txt": "echo one\r\necho two\r\n"])
+            try scene("refuse a carriage return in a command", ["add", "--title", "Sample", "--in", "1h", "--run", "echo one\recho two"], status: 2)
             try scene("add command from stdin", ["add", "--title", "Sample", "--in", "1h", "--run-file", "-", "--json"], stdin: Data("echo sample\t\n".utf8))
             try scene("add push configured", ["add", "--title", "Sample", "--in", "1h", "--push", "on", "--json"], running: true, phone: true)
 

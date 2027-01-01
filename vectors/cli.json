@@ -1042,6 +1042,100 @@
     {
       "expected" : {
         "error" : "",
+        "file" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"command\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"echo one\\necho two\\n\",\n      \"createdAt\" : \"2027-01-15T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"cwd\" : \"{home}\\/work\",\n      \"dueAt\" : \"2027-01-15T09:00:00Z\",\n      \"id\" : \"{id}\",\n      \"lateRules\" : [\n        {\n          \"after\" : 3600,\n          \"text\" : \"echo late\\ntrue\",\n          \"then\" : \"command\"\n        }\n      ],\n      \"notes\" : \"\",\n      \"originCwd\" : \"{home}\\/work\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "output" : "{\n  \"action\" : \"command\",\n  \"agent\" : \"claude\",\n  \"app_running\" : false,\n  \"auto\" : false,\n  \"close_when_done\" : false,\n  \"created_at\" : \"2027-01-15T08:00:00Z\",\n  \"created_by\" : \"cli\",\n  \"cwd\" : \"{home}/work\",\n  \"due_at\" : \"2027-01-15T09:00:00Z\",\n  \"fires_in\" : \"1h\",\n  \"id\" : \"{id}\",\n  \"late_rules\" : [\n    {\n      \"after\" : \"1h\",\n      \"after_seconds\" : 3600,\n      \"then\" : \"command=echo late\\ntrue\"\n    }\n  ],\n  \"origin_cwd\" : \"{home}/work\",\n  \"push\" : false,\n  \"sends_to_phone\" : false,\n  \"state\" : \"upcoming\",\n  \"title\" : \"Sample\",\n  \"warning\" : \"Agent Reminders is not running: the reminder is saved and will alert once the app is open.\"\n}",
+        "status" : 0
+      },
+      "input" : {
+        "allowAutomaticRuns" : false,
+        "appRunning" : false,
+        "args" : [
+          "add",
+          "--title",
+          "Sample",
+          "--in",
+          "1h",
+          "--run-file",
+          "{home}/command.txt",
+          "--if-late",
+          "1h",
+          "command=echo late\r\ntrue",
+          "--json"
+        ],
+        "env" : {
+          "HOME" : "{home}",
+          "PWD" : "{home}/work"
+        },
+        "executableFiles" : [
+
+        ],
+        "file" : null,
+        "files" : {
+          "command.txt" : "echo one\r\necho two\r\n"
+        },
+        "folders" : [
+
+        ],
+        "installed" : true,
+        "launcher" : "terminal",
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "phoneReady" : false,
+        "stdin" : "",
+        "store" : "{home}/state/reminders.json",
+        "version" : "1.2.3",
+        "zone" : "UTC"
+      },
+      "name" : "add command with Windows line ends"
+    },
+    {
+      "expected" : {
+        "error" : "agent-reminders: the command contains a control or invisible formatting character (see agent-reminders --help)",
+        "file" : null,
+        "output" : "",
+        "status" : 2
+      },
+      "input" : {
+        "allowAutomaticRuns" : false,
+        "appRunning" : false,
+        "args" : [
+          "add",
+          "--title",
+          "Sample",
+          "--in",
+          "1h",
+          "--run",
+          "echo one\recho two"
+        ],
+        "env" : {
+          "HOME" : "{home}",
+          "PWD" : "{home}/work"
+        },
+        "executableFiles" : [
+
+        ],
+        "file" : null,
+        "files" : {
+
+        },
+        "folders" : [
+
+        ],
+        "installed" : true,
+        "launcher" : "terminal",
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "phoneReady" : false,
+        "stdin" : "",
+        "store" : "{home}/state/reminders.json",
+        "version" : "1.2.3",
+        "zone" : "UTC"
+      },
+      "name" : "refuse a carriage return in a command"
+    },
+    {
+      "expected" : {
+        "error" : "",
         "file" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"command\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"echo sample\\t\\n\",\n      \"createdAt\" : \"2027-01-15T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"cwd\" : \"{home}\\/work\",\n      \"dueAt\" : \"2027-01-15T09:00:00Z\",\n      \"id\" : \"{id}\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"originCwd\" : \"{home}\\/work\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Sample\"\n    }\n  ],\n  \"version\" : 1\n}",
         "output" : "{\n  \"action\" : \"command\",\n  \"agent\" : \"claude\",\n  \"app_running\" : false,\n  \"auto\" : false,\n  \"close_when_done\" : false,\n  \"created_at\" : \"2027-01-15T08:00:00Z\",\n  \"created_by\" : \"cli\",\n  \"cwd\" : \"{home}/work\",\n  \"due_at\" : \"2027-01-15T09:00:00Z\",\n  \"fires_in\" : \"1h\",\n  \"id\" : \"{id}\",\n  \"origin_cwd\" : \"{home}/work\",\n  \"push\" : false,\n  \"sends_to_phone\" : false,\n  \"state\" : \"upcoming\",\n  \"title\" : \"Sample\",\n  \"warning\" : \"Agent Reminders is not running: the reminder is saved and will alert once the app is open.\"\n}",
         "status" : 0

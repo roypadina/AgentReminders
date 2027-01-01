@@ -14,7 +14,7 @@ The Swift core generates these cases. The Windows core can replay the same input
 | `copy.json` | Copy for Agent prompts, with localized times, safe quoting and rejected ids. |
 | `ntfy.json` | Phone messages, publish payloads and fallback URL splitting. No requests are sent. |
 
-Each file has the form `{"cases":[{"name":"…","input":{},"expected":…}]}`. A case with `"machine":true` contains platform-specific text, a command, or a path convention. Windows supplies its corresponding wording for those parts. Dates are ISO 8601 in UTC and local calendars use the supplied IANA zone. A JSON null represents an absent result, field value or file where applicable.
+Each file has the form `{"cases":[{"name":"…","input":{},"expected":…}]}`. A case with `"machine":true` contains platform-specific text, a command, or a path convention. Windows supplies its corresponding wording for those parts. For `launched`, the optional parameter `beforeLaunch` is the reminder as it was when its launch began. Dates are ISO 8601 in UTC and local calendars use the supplied IANA zone. A JSON null represents an absent result, field value or file where applicable.
 
 Expand `{home}` to a synthetic home when replaying a case and normalize it again in the result. For CLI scenes, create the `work` folder from `PWD` and the listed files and folders relative to that home. CLI output, errors and store files are strings, including when they contain JSON. Compare them byte for byte after placeholder substitution, preserving the store's escaped slashes and line endings. Invalid UTF-8 is written as an object with a `base64` string. The fixtures call the Swift APIs directly, so CLI output has the line endings returned by `CLI.run` itself.
 
