@@ -876,7 +876,7 @@ final class PatientUndoManager: UndoManager {
                 stale = !Reminder.isUnchanged(before, since: expecting)
                 guard !stale else { return store.reminders = before }
                 redo = Reminder.swap(&file.reminders, to: records)
-                // One that waited for its turn: it still does, or, when this change had taken it out of the queue, it is handled anew.
+                // One that waited for its turn still does, unless this change had taken it out of the queue.
                 for i in file.reminders.indices {
                     guard case let old?? = records[file.reminders[i].id], let current = before.first(where: { $0.id == old.id }),
                           ReminderNotices.Fire(current) != ReminderNotices.Fire(old) else { continue }
@@ -886,14 +886,20 @@ final class PatientUndoManager: UndoManager {
                     guard case let old?? = records[file.reminders[i].id], let claim = old.claim, !claim.isInterrupted else { continue }
                     let id = file.reminders[i].id
                     if store.runningAutomatically.contains(id) { file.reminders[i].claim = claim }
-                    else if claim == .waiting, (expecting[id] ?? nil)?.claim != .waiting { (file.reminders[i].handledAt, file.reminders[i].claim) = (nil, nil) }
                     else { file.reminders[i].claim = nil }
                 }
-                // One that runs now goes on, and one that had its run comes back for a click.
+                // Undo and Redo start nothing. One that runs now goes on; one that had its run, or whose time has passed, comes back for a click.
+                let at = store.date()
                 for i in file.reminders.indices where records[file.reminders[i].id] != nil && file.reminders[i].status == .scheduled {
-                    let r = file.reminders[i], fire = ReminderNotices.Fire(r)
-                    if store.running[r.id].map(ReminderNotices.Fire.init) == fire { file.reminders[i].claim = .running }
-                    else if store.hadRun.contains(fire) { store.markRun(&file.reminders[i]) }
+                    var r = file.reminders[i]
+                    defer { file.reminders[i] = r }
+                    let fire = ReminderNotices.Fire(r)
+                    if store.running[r.id].map(ReminderNotices.Fire.init) == fire { r.claim = .running; continue }
+                    if store.hadRun.contains(fire) { store.markRun(&r) }
+                    // Only its words changed, its turn is still to come, or a quit had cut it off: as it is.
+                    if r.claim != nil || before.contains(where: { $0.status == .scheduled && ReminderNotices.Fire($0) == fire && $0.runsTheSame(as: r) }) { continue }
+                    if r.needsRoll(now: at) { r.roll(now: at, calendar: .current) }
+                    if r.needsHandling(now: at), r.handling(lateness: at.timeIntervalSince(r.fireAt), allowed: true) == .run { r.handledAt = at }
                 }
                 after = Reminder.changes(from: file.reminders, to: before)
                 changes = ReminderNotices.steps(from: before, to: file.reminders, by: .undo, now: Date())

@@ -352,23 +352,29 @@ final class ScheduleTests: XCTestCase {
         XCTAssertEqual(launcher.started.count, 2)
     }
 
-    /// Snoozed while it waited, and undone after its turn was gone: it is handled anew.
+    /// Snoozed while it waited, and undone: in time it keeps its turn, after that it waits for a click.
     func testUndoOfASnoozeBringsAWaitingRunBack() async {
-        let launcher = Launcher()
-        let store = makeStore([session(1), session(2)], launcher)
-        store.undoManager.groupsByEvent = false
-        pass(store)
-        await wait("the first run") { launcher.started.count == 1 }
-        store.undoManager.beginUndoGrouping()
-        store.snooze(["aaaa0002"], .hour1)
-        store.undoManager.endUndoGrouping()
-        launcher.answer("aaaa0001")
-        await wait("the queue is empty") { !store.isRunning }
-        store.undoManager.undo()
-        pass(store)
-        await wait("the second run") { launcher.started.count == 2 }
-        launcher.answer("aaaa0002")
-        await wait("its result") { !store.isRunning }
+        for inTime in [true, false] {
+            let launcher = Launcher()
+            let store = makeStore([session(1), session(2)], launcher)
+            store.undoManager.groupsByEvent = false
+            pass(store)
+            await wait("the first run") { launcher.started.count == 1 }
+            store.undoManager.beginUndoGrouping()
+            store.snooze(["aaaa0002"], .hour1)
+            store.undoManager.endUndoGrouping()
+            if inTime { store.undoManager.undo() }
+            launcher.answer("aaaa0001")
+            if inTime {
+                await wait("the second run") { launcher.started.count == 2 }
+                launcher.answer("aaaa0002")
+            }
+            await wait("the queue is empty") { !store.isRunning }
+            if !inTime { store.undoManager.undo() }
+            pass(store)
+            XCTAssertFalse(store.isRunning)
+            XCTAssertEqual(store.panelDue.map(\.id), inTime ? [] : ["aaaa0002"])
+        }
     }
 
     /// The only time of a repeat, run by a click that fails after that time and the next one have passed.

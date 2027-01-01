@@ -259,8 +259,53 @@ final class RunOnceTests: XCTestCase {
         launcher.answer(id, "It did not start")
         await settled()
         store.undoManager.undo()
+        XCTAssertNil(saved()?.lastRunFor)
         await pass(store)
-        XCTAssertEqual(launcher.started.map(\.dueAt), [at(5), at(2)])
+        XCTAssertEqual(launcher.started.map(\.dueAt), [at(5)], "its time has passed: a click runs it")
+        XCTAssertEqual(store.panelDue.map(\.id), [id])
+        await finish(launcher)
+    }
+
+    // MARK: Undo and Redo start nothing
+
+    /// Its time passed while it was gone: it comes back for a click. The next time of a repeat runs by itself again.
+    func testWhatUndoBringsBackOverdueWaitsForAClick() async {
+        for (name, repeats) in [("delete", false), ("dismiss", false), ("move", false), ("new", false), ("delete", true)] {
+            clock = noon
+            var r = row(id, due: 120)
+            if repeats { r.repeating = Repeat(.every(1, .h)) }
+            seed(name == "new" ? [] : [r])
+            let launcher = Launcher(), store = makeStore(launcher)
+            switch name {
+            case "delete": grouped(store) { store.delete([id]) }
+            case "dismiss": grouped(store) { store.close([id], .dismissed) }
+            case "move": edit(store) { $0.dueAt = self.at(600) }
+            default: grouped(store) { store.change("New Reminder") { $0.append(r) } }; store.undoManager.undo()
+            }
+            clock = at(repeats ? 125 : 3)
+            await pass(store)
+            if name == "new" { store.undoManager.redo() } else { store.undoManager.undo() }
+            await pass(store)
+            await pass(store)
+            XCTAssertEqual(launcher.started.count, 0, name)
+            XCTAssertEqual(store.panelDue.map(\.dueAt), [at(repeats ? 122 : 2)], name)
+            if repeats {
+                clock = at(182)
+                await pass(store)
+                XCTAssertEqual(launcher.started.map(\.dueAt), [at(182)])
+            }
+            await finish(launcher)
+        }
+    }
+
+    /// Back before its time, it runs by itself.
+    func testWhatUndoBringsBackInTimeStillRuns() async {
+        let (store, launcher) = begin()
+        grouped(store) { store.delete([id]) }
+        store.undoManager.undo()
+        clock = at(2)
+        await pass(store)
+        XCTAssertEqual(launcher.started.count, 1)
         await finish(launcher)
     }
 
@@ -401,7 +446,7 @@ final class RunOnceTests: XCTestCase {
         XCTAssertFalse(store.isRunning)
     }
 
-    /// Whatever happens in between, in any order. `RUN_ONCE_SEEDS`: more orders than the usual.
+    /// Whatever happens in between, in any order. `RUN_ONCE_SEEDS`: more orders than the usual, from `RUN_ONCE_FIRST` on.
     func testNoOrderOfActionsRunsAPlannedTimeTwice() async throws {
         struct What: Hashable { var due: Date, prompt: String }
         struct Random: RandomNumberGenerator {  // the same orders on each run
@@ -418,7 +463,8 @@ final class RunOnceTests: XCTestCase {
                      "end", "end", "end", "fail", "snooze", "wait", "wait", "wait", "wait", "restart", "end other", "auto", "auto"]
         let seeds = ProcessInfo.processInfo.environment["RUN_ONCE_SEEDS"].flatMap(UInt64.init) ?? 200
         var byItself = 0
-        for seed in 0..<seeds {
+        let first = ProcessInfo.processInfo.environment["RUN_ONCE_FIRST"].flatMap(UInt64.init) ?? 0
+        for seed in first..<first + seeds {
             var random = Random(state: seed)
             clock = noon
             self.seed([row(id, due: 60), row("bbbb0002", due: TimeInterval(Int.random(in: 20..<400, using: &random)))])
@@ -437,6 +483,7 @@ final class RunOnceTests: XCTestCase {
                 now = (what, false)
             }
             for step in 0..<40 where wrong == nil {
+                let before = byItself
                 let action = often.randomElement(using: &random)!
                 story.append(action)
                 switch action {
@@ -456,7 +503,10 @@ final class RunOnceTests: XCTestCase {
                     if action == "end", let now, !now.snoozed { had.insert(now.what) }
                     if now != nil { launcher.answer(id, action == "end" ? nil : "Example failure") }
                     now = nil
-                case "end other": launcher.answer("bbbb0002")
+                    await settled()  // what waited for this result starts in this step, not in the next one
+                case "end other":
+                    launcher.answer("bbbb0002")
+                    await settled()
                 case "snooze":
                     guard store.reminder(id)?.state(now: clock) == .due else { break }
                     let until = clock.addingTimeInterval(TimeInterval(Int.random(in: 10..<90, using: &random)))
@@ -473,11 +523,12 @@ final class RunOnceTests: XCTestCase {
                     launcher.pending = launcher.pending.map { ("gone", $0.answer) }
                 }
                 await pass(store)
+                if action == "undo" || action == "redo", byItself != before { wrong = "started by Undo" }
             }
             XCTAssertNil(wrong, "seed \(seed): \(story.joined(separator: ", "))")
             launcher.end()
             await settled()
         }
-        XCTAssertGreaterThan(byItself, Int(seeds) / 4, "too few automatic runs to say anything")
+        XCTAssertGreaterThan(byItself, Int(seeds) / 6, "too few automatic runs to say anything")
     }
 }
