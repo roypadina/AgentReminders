@@ -53,6 +53,20 @@ final class AgentSetupTests: XCTestCase {
         XCTAssertEqual(AgentSetup.codexBlock.split(separator: "\n").count, 6)
     }
 
+    func testGuideAndSetupTextsNameBothSystems() {
+        let mac = "/Applications/AgentReminders.app/Contents/MacOS/AgentReminders"
+        let windows = #"%LOCALAPPDATA%\Programs\AgentReminders\bin\agent-reminders.exe"#
+        for text in [AgentSetup.guide, AgentSetup.skill, AgentSetup.prompt, AgentSetup.codexBlock] {
+            XCTAssertTrue(text.contains(mac))
+            XCTAssertTrue(text.contains(windows))
+        }
+        let description = AgentSetup.skill.split(separator: "\n").first { $0.hasPrefix("description: ") }
+        XCTAssertTrue(description?.contains("Mac menu bar or the Windows system tray") == true)
+        XCTAssertTrue(AgentSetup.guide.contains("/bin/zsh -l -c` on a Mac and PowerShell on Windows"))
+        XCTAssertTrue(AgentSetup.guide.contains("PowerShell has no heredoc."))
+        XCTAssertTrue(AgentSetup.guide.contains("Windows PowerShell 5.1 drops double quotes inside arguments"))
+    }
+
     func testClaudeInstallIsIdempotentAndUninstallRemovesOnlyItsFolder() throws {
         let config = home.url.appendingPathComponent(".claude")
         XCTAssertThrowsError(try AgentSetup.installClaude(config: config), "no Claude Code folder: nothing is created")

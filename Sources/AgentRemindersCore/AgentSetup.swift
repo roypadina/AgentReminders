@@ -5,15 +5,14 @@ import Foundation
 /// equal and checks every command in it). Install is always the user's action, never automatic.
 public enum AgentSetup {
     /// Pasted into Claude Code or Codex.
-    public static let prompt = """
-        Run `agent-reminders setup guide` (or /Applications/AgentReminders.app/Contents/MacOS/AgentReminders setup guide) and use it when I ask \
-        you to come back to something later.
-        """
+    public static let prompt = #"""
+        Run `agent-reminders setup guide` and use it when I ask you to come back to something later. If the command is not on the PATH, use /Applications/AgentReminders.app/Contents/MacOS/AgentReminders on a Mac or %LOCALAPPDATA%\Programs\AgentReminders\bin\agent-reminders.exe on Windows, with the same arguments.
+        """#
 
     public static let guide = #"""
 # Agent Reminders: reminders for agent sessions
 
-Agent Reminders is a macOS menu-bar app. When the user asks you to come back to something later ("remind me", "check again
+Agent Reminders is an app in the Mac menu bar or the Windows system tray. When the user asks you to come back to something later ("remind me", "check again
 in 3 days", "follow up on this"), leave a reminder with the `agent-reminders` command. When it is due, the user sees a panel
 and one click resumes this session (or starts a new one) with the prompt you wrote. Nothing runs without that click,
 unless the reminder is set to run automatically and the user has allowed automatic runs.
@@ -50,16 +49,28 @@ prompt directs.
   recorded by themselves; `--session-id <id>` sets another id. `agent-reminders edit <id> --session-name <text> --subject <text>`
   changes the name or the subject later.
 
-If `agent-reminders --help` fails, `agent-reminders` is not on the PATH: use `/Applications/AgentReminders.app/Contents/MacOS/AgentReminders`.
+If `agent-reminders --help` fails, use the full path of the command:
+
+- Mac: `/Applications/AgentReminders.app/Contents/MacOS/AgentReminders`.
+- Windows: `%LOCALAPPDATA%\Programs\AgentReminders\bin\agent-reminders.exe` (in PowerShell, run
+  `& "$env:LOCALAPPDATA\Programs\AgentReminders\bin\agent-reminders.exe"`).
 
 ## Set a reminder
 
-Resume this Claude Code session in 3 days with a prompt (the heredoc keeps quotes and newlines intact):
+Resume this Claude Code session in 3 days with a prompt on a Mac (the heredoc keeps quotes and newlines intact):
 
 ```bash
 agent-reminders add --title "Check the deploy soak" --in 3d --resume-self --session-name deploy-soak --subject "Shipping the deploy and watching its soak" --close-when-done --json --prompt-file - <<'EOF'
 Check the error rate of the deploy we shipped today and report whether it is safe to remove the old version.
 EOF
+```
+
+PowerShell has no heredoc. Write the prompt to a UTF-8 file, then pass `--prompt-file` with that file's path.
+Windows PowerShell 5.1 drops double quotes inside arguments, so use the file to preserve quotes and newlines.
+For the multiline Bash examples below, put the arguments on one line in PowerShell and omit the trailing backslashes.
+
+```powershell
+agent-reminders add --title "Check the deploy soak" --in 3d --resume-self --session-name deploy-soak --subject "Shipping the deploy and watching its soak" --close-when-done --json --prompt-file .\reminder-prompt.txt
 ```
 
 - `--in 90m`, `--in 3h`, `--in 2d`, `--in 1w`, `--in 1d12h`; or `--at "2026-12-24 09:00"`, `--at 2026-12-24` (9:00) or `--at 14:30`.
@@ -69,10 +80,12 @@ EOF
 
 ## Run a command, run automatically, if late
 
-Run a shell command instead of a session: `/bin/zsh -l -c` in `--cwd` (default: this folder), without your session's
-variables, at most 8 KB, stopped after 10 minutes. Its output is kept for 7 days. Background jobs (`cmd &`) keep
+Run a shell command instead of a session: `--run` uses `/bin/zsh -l -c` on a Mac and PowerShell on Windows.
+It runs in `--cwd` (default: this folder), without your session's variables, at most 8 KB, and stops after 10 minutes.
+Its output is kept for 7 days. On a Mac, background jobs (`cmd &`) keep
 running after the command ends, but their later output is not kept and writing it can stop them: send it to a file
-(`cmd > log 2>&1 &`). A command (`--run`, `--run-file`, `--if-late`
+(`cmd > log 2>&1 &`). The backup example uses `rsync` on a Mac. On Windows, pass
+a PowerShell command or use `--run-file` to preserve the command's quotes. A command (`--run`, `--run-file`, `--if-late`
 `command=`) with control characters (other than newline and tab) or invisible characters is refused.
 
 ```bash
@@ -84,7 +97,7 @@ agent-reminders add --title "Back up the notes folder" --at 03:00 --run "rsync -
 - `--auto`: when it is due, Agent Reminders resumes the session, starts it or runs the command by itself, and shows the user
   that it ran. The session stays in the background unless the user chose otherwise in Settings > Sessions. Without the user's switch it shows a panel instead. Automatic runs go one at a time; when many were
   missed at once, at most 5 start and the rest show a panel.
-- A reminder missed while the Mac slept or Agent Reminders was closed fires as soon as the app can. `--if-late <duration> <then>`
+- A reminder missed while the computer slept or Agent Reminders was closed fires as soon as the app can. `--if-late <duration> <then>`
   (repeatable) changes what happens then: when it is handled at least that late, the rule with the largest duration
   applies. `<then>` is `run`, `remind` (a panel, never by itself), `expire` (no panel; it shows under
   `list --state expired`), `prompt=<text>` (a session reminder with this prompt instead) or `command=<text>`.
@@ -165,7 +178,7 @@ An `<id>` is the 8-character id `add` printed, or a unique prefix of at least 4 
     public static let skill = """
         ---
         name: agent-reminders
-        description: Set, list and close reminders that bring this agent session back later, with the agent-reminders command (the Agent Reminders menu-bar app). Use when the user says "remind me", "come back to this in N days", "check again later", "follow up on" something, asks what reminders this session left, or pastes a Copy for Agent prompt.
+        description: Set, list and close reminders that bring this agent session back later, with the agent-reminders command (the Agent Reminders app in the Mac menu bar or the Windows system tray). Use when the user says "remind me", "come back to this in N days", "check again later", "follow up on" something, asks what reminders this session left, or pastes a Copy for Agent prompt.
         ---
 
         """ + guide + "\n"
@@ -173,14 +186,14 @@ An `<id>` is the 8-character id `add` printed, or a unique prefix of at least 4 
     static let codexStart = "<!-- agent-reminders:start -->", codexEnd = "<!-- agent-reminders:end -->"
 
     /// `setup install --codex`: the marked block in `AGENTS.md`.
-    public static let codexBlock = """
-        \(codexStart)
+    public static let codexBlock = #"""
+        \#(codexStart)
         ## Agent Reminders reminders
         When the user asks you to come back to something later (remind me, check again in N days, follow up on), use the
         `agent-reminders` command: run `agent-reminders setup guide` first and follow it. Never set a reminder the user did not ask for.
-        If `agent-reminders` is not on the PATH, use /Applications/AgentReminders.app/Contents/MacOS/AgentReminders.
-        \(codexEnd)
-        """
+        If `agent-reminders` is not on the PATH, use /Applications/AgentReminders.app/Contents/MacOS/AgentReminders on a Mac or %LOCALAPPDATA%\Programs\AgentReminders\bin\agent-reminders.exe on Windows.
+        \#(codexEnd)
+        """#
 
     public struct SetupError: Error, LocalizedError {
         public let message: String

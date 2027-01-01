@@ -1,0 +1,731 @@
+{
+  "cases" : [
+    {
+      "expected" : "This is a reminder from Agent Reminders (a reminder app on this Mac). The user set it on 14 Jan 2027, 08:00\nfor 15 Jan 2027, 06:00. It is now 15 Jan 2027, 08:00.\n\nReminder: Check the sample\n\nWhat to do:\nInspect {title}.\nKeep \"quotes\" and `backticks`.\n\nFirst, as soon as you read this, run `agent-reminders seen abcd0001 --note \"<a few words on what you will do>\"`: the user sees that you have it. When the work is finished, run `agent-reminders done abcd0001 --note \"<one line on the result>\"`.\n\nIf this cannot be finished now, set a new reminder with `agent-reminders add` (see `agent-reminders setup guide`) instead of waiting, then run `agent-reminders done abcd0001`.\n",
+      "input" : {
+        "automatic" : false,
+        "closeInstruction" : "",
+        "launcher" : "terminal",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "promptText",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "user",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "Inspect {title}.\nKeep \"quotes\" and `backticks`.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "zone" : "UTC"
+      },
+      "machine" : true,
+      "name" : "user"
+    },
+    {
+      "expected" : "This is a reminder from Agent Reminders (a reminder app on this Mac). You (this session) set it on 14 Jan 2027, 08:00\nfor 15 Jan 2027, 06:00. It is now 15 Jan 2027, 08:00.\n\nReminder: Check the sample\n\nWhat to do:\nInspect {title}.\nKeep \"quotes\" and `backticks`.\n\nFirst, as soon as you read this, run `agent-reminders seen abcd0001 --note \"<a few words on what you will do>\"`: the user sees that you have it. When the work is finished, run `agent-reminders done abcd0001 --note \"<one line on the result>\"`.\n\nIf this cannot be finished now, set a new reminder with `agent-reminders add` (see `agent-reminders setup guide`) instead of waiting, then run `agent-reminders done abcd0001`.\n",
+      "input" : {
+        "automatic" : false,
+        "closeInstruction" : "",
+        "launcher" : "terminal",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "promptText",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-session-001",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "Inspect {title}.\nKeep \"quotes\" and `backticks`.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "zone" : "UTC"
+      },
+      "machine" : true,
+      "name" : "same session"
+    },
+    {
+      "expected" : "This is a reminder from Agent Reminders (a reminder app on this Mac). Agent session other-se… set it on 14 Jan 2027, 08:00\nfor 15 Jan 2027, 06:00. It is now 15 Jan 2027, 08:00.\n\nReminder: Check the sample\n\nWhat to do:\nInspect {title}.\nKeep \"quotes\" and `backticks`.\n\nFirst, as soon as you read this, run `agent-reminders seen abcd0001 --note \"<a few words on what you will do>\"`: the user sees that you have it. When the work is finished, run `agent-reminders done abcd0001 --note \"<one line on the result>\"`.\n\nIf this cannot be finished now, set a new reminder with `agent-reminders add` (see `agent-reminders setup guide`) instead of waiting, then run `agent-reminders done abcd0001`.\n",
+      "input" : {
+        "automatic" : false,
+        "closeInstruction" : "",
+        "launcher" : "terminal",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "promptText",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "other-session-456",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "Inspect {title}.\nKeep \"quotes\" and `backticks`.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "zone" : "UTC"
+      },
+      "machine" : true,
+      "name" : "other session"
+    },
+    {
+      "expected" : "This is a reminder from Agent Reminders (a reminder app on this Mac). An agent (ops) set it on 14 Jan 2027, 08:00\nfor 15 Jan 2027, 06:00. It is now 15 Jan 2027, 08:00.\n\nReminder: Check the sample\n\nWhat to do:\nInspect {title}.\nKeep \"quotes\" and `backticks`.\n\nFirst, as soon as you read this, run `agent-reminders seen abcd0001 --note \"<a few words on what you will do>\"`: the user sees that you have it. When the work is finished, run `agent-reminders done abcd0001 --note \"<one line on the result>\"`.\n\nIf this cannot be finished now, set a new reminder with `agent-reminders add` (see `agent-reminders setup guide`) instead of waiting, then run `agent-reminders done abcd0001`.\n",
+      "input" : {
+        "automatic" : false,
+        "closeInstruction" : "",
+        "launcher" : "terminal",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "promptText",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "ops",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "Inspect {title}.\nKeep \"quotes\" and `backticks`.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "zone" : "UTC"
+      },
+      "machine" : true,
+      "name" : "short byline"
+    },
+    {
+      "expected" : "This is a reminder from Agent Reminders (a reminder app on this Mac). An agent (sample operator) set it on 14 Jan 2027, 08:00\nfor 15 Jan 2027, 06:00. It is now 15 Jan 2027, 08:00.\n\nReminder: Check the sample\n\nWhat to do:\nInspect {title}.\nKeep \"quotes\" and `backticks`.\n\nFirst, as soon as you read this, run `agent-reminders seen abcd0001 --note \"<a few words on what you will do>\"`: the user sees that you have it. When the work is finished, run `agent-reminders done abcd0001 --note \"<one line on the result>\"`.\n\nIf this cannot be finished now, set a new reminder with `agent-reminders add` (see `agent-reminders setup guide`) instead of waiting, then run `agent-reminders done abcd0001`.\n",
+      "input" : {
+        "automatic" : false,
+        "closeInstruction" : "",
+        "launcher" : "terminal",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "promptText",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "sample operator",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "Inspect {title}.\nKeep \"quotes\" and `backticks`.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "zone" : "UTC"
+      },
+      "machine" : true,
+      "name" : "invalid session id"
+    },
+    {
+      "expected" : "This is a reminder from Agent Reminders (a reminder app on this Mac). An agent (sample operator) set it on 14 Jan 2027, 08:00\nfor 15 Jan 2027, 06:00. It is now 15 Jan 2027, 08:00.\n\nReminder: Check the sample\nFirst line\nSecond line {prompt}\n\nWhat to do:\nInspect {title}.\nKeep \"quotes\" and `backticks`.\n\nFirst, as soon as you read this, run `agent-reminders seen abcd0001 --note \"<a few words on what you will do>\"`: the user sees that you have it. When the work is finished, run `agent-reminders done abcd0001 --note \"<one line on the result>\"`.\n\nIf this cannot be finished now, set a new reminder with `agent-reminders add` (see `agent-reminders setup guide`) instead of waiting, then run `agent-reminders done abcd0001`.\n\nWhen you have finished, write a short summary of what you did, say that this window can be closed, and stop. Do not start other work.\n",
+      "input" : {
+        "automatic" : false,
+        "closeInstruction" : "",
+        "launcher" : "terminal",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "promptText",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : true,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "sample operator",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "First line\nSecond line {prompt}",
+          "prompt" : "Inspect {title}.\nKeep \"quotes\" and `backticks`.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "zone" : "UTC"
+      },
+      "machine" : true,
+      "name" : "close terminal"
+    },
+    {
+      "expected" : "This is a reminder from Agent Reminders (a reminder app on this Mac). An agent (sample operator) set it on 14 Jan 2027, 08:00\nfor 15 Jan 2027, 06:00. It is now 15 Jan 2027, 08:00.\n\nReminder: Check the sample\nFirst line\nSecond line {prompt}\n\nWhat to do:\nInspect {title}.\nKeep \"quotes\" and `backticks`.\n\nFirst, as soon as you read this, run `agent-reminders seen abcd0001 --note \"<a few words on what you will do>\"`: the user sees that you have it. When the work is finished, run `agent-reminders done abcd0001 --note \"<one line on the result>\"`.\n\nIf this cannot be finished now, set a new reminder with `agent-reminders add` (see `agent-reminders setup guide`) instead of waiting, then run `agent-reminders done abcd0001`.\n\nWhen you have finished, write a short summary of what you did, say that this window can be closed, and stop. Do not start other work.\n",
+      "input" : {
+        "automatic" : false,
+        "closeInstruction" : "",
+        "launcher" : "iterm2",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "promptText",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : true,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "sample operator",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "First line\nSecond line {prompt}",
+          "prompt" : "Inspect {title}.\nKeep \"quotes\" and `backticks`.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "zone" : "UTC"
+      },
+      "machine" : true,
+      "name" : "close iterm2"
+    },
+    {
+      "expected" : "This is a reminder from Agent Reminders (a reminder app on this Mac). An agent (sample operator) set it on 14 Jan 2027, 08:00\nfor 15 Jan 2027, 06:00. It is now 15 Jan 2027, 08:00.\n\nReminder: Check the sample\nFirst line\nSecond line {prompt}\n\nWhat to do:\nInspect {title}.\nKeep \"quotes\" and `backticks`.\n\nFirst, as soon as you read this, run `agent-reminders seen abcd0001 --note \"<a few words on what you will do>\"`: the user sees that you have it. When the work is finished, run `agent-reminders done abcd0001 --note \"<one line on the result>\"`.\n\nIf this cannot be finished now, set a new reminder with `agent-reminders add` (see `agent-reminders setup guide`) instead of waiting, then run `agent-reminders done abcd0001`.\n\nWhen you have finished, write a short summary of what you did, say that this window can be closed, and stop. Do not start other work.\n",
+      "input" : {
+        "automatic" : false,
+        "closeInstruction" : "",
+        "launcher" : "ghostty",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "promptText",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : true,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "sample operator",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "First line\nSecond line {prompt}",
+          "prompt" : "Inspect {title}.\nKeep \"quotes\" and `backticks`.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "zone" : "UTC"
+      },
+      "machine" : true,
+      "name" : "close ghostty"
+    },
+    {
+      "expected" : "This is a reminder from Agent Reminders (a reminder app on this Mac). An agent (sample operator) set it on 14 Jan 2027, 08:00\nfor 15 Jan 2027, 06:00. It is now 15 Jan 2027, 08:00.\n\nReminder: Check the sample\nFirst line\nSecond line {prompt}\n\nWhat to do:\nInspect {title}.\nKeep \"quotes\" and `backticks`.\n\nFirst, as soon as you read this, run `agent-reminders seen abcd0001 --note \"<a few words on what you will do>\"`: the user sees that you have it. When the work is finished, run `agent-reminders done abcd0001 --note \"<one line on the result>\"`.\n\nIf this cannot be finished now, set a new reminder with `agent-reminders add` (see `agent-reminders setup guide`) instead of waiting, then run `agent-reminders done abcd0001`.\n\nWhen you have finished, write a short summary of what you did, then close this session by running: `ghostex kill \"$GHOSTEX_GLOBAL_SESSION_REF\"`\n",
+      "input" : {
+        "automatic" : false,
+        "closeInstruction" : "",
+        "launcher" : "ghostex",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "promptText",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : true,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "sample operator",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "First line\nSecond line {prompt}",
+          "prompt" : "Inspect {title}.\nKeep \"quotes\" and `backticks`.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "zone" : "UTC"
+      },
+      "machine" : true,
+      "name" : "close ghostex"
+    },
+    {
+      "expected" : "This is a reminder from Agent Reminders (a reminder app on this Mac). An agent (sample operator) set it on 14 Jan 2027, 08:00\nfor 15 Jan 2027, 06:00. It is now 15 Jan 2027, 08:00.\n\nReminder: Check the sample\nFirst line\nSecond line {prompt}\n\nWhat to do:\nInspect {title}.\nKeep \"quotes\" and `backticks`.\n\nFirst, as soon as you read this, run `agent-reminders seen abcd0001 --note \"<a few words on what you will do>\"`: the user sees that you have it. When the work is finished, run `agent-reminders done abcd0001 --note \"<one line on the result>\"`.\n\nIf this cannot be finished now, set a new reminder with `agent-reminders add` (see `agent-reminders setup guide`) instead of waiting, then run `agent-reminders done abcd0001`.\n\nWhen you have finished, write a short summary of what you did, say that this window can be closed, and stop. Do not start other work.\n",
+      "input" : {
+        "automatic" : false,
+        "closeInstruction" : "",
+        "launcher" : "cmux",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "promptText",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : true,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "sample operator",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "First line\nSecond line {prompt}",
+          "prompt" : "Inspect {title}.\nKeep \"quotes\" and `backticks`.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "zone" : "UTC"
+      },
+      "machine" : true,
+      "name" : "close cmux"
+    },
+    {
+      "expected" : "This is a reminder from Agent Reminders (a reminder app on this Mac). An agent (sample operator) set it on 14 Jan 2027, 08:00\nfor 15 Jan 2027, 06:00. It is now 15 Jan 2027, 08:00.\n\nReminder: Check the sample\nFirst line\nSecond line {prompt}\n\nWhat to do:\nInspect {title}.\nKeep \"quotes\" and `backticks`.\n\nFirst, as soon as you read this, run `agent-reminders seen abcd0001 --note \"<a few words on what you will do>\"`: the user sees that you have it. When the work is finished, run `agent-reminders done abcd0001 --note \"<one line on the result>\"`.\n\nIf this cannot be finished now, set a new reminder with `agent-reminders add` (see `agent-reminders setup guide`) instead of waiting, then run `agent-reminders done abcd0001`.\n\nWhen you have finished, write a short summary of what you did, say that this window can be closed, and stop. Do not start other work.\n",
+      "input" : {
+        "automatic" : false,
+        "closeInstruction" : "",
+        "launcher" : "vscode",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "promptText",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : true,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "sample operator",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "First line\nSecond line {prompt}",
+          "prompt" : "Inspect {title}.\nKeep \"quotes\" and `backticks`.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "zone" : "UTC"
+      },
+      "machine" : true,
+      "name" : "close vscode"
+    },
+    {
+      "expected" : "This is a reminder from Agent Reminders (a reminder app on this Mac). An agent (sample operator) set it on 14 Jan 2027, 08:00\nfor 15 Jan 2027, 06:00. It is now 15 Jan 2027, 08:00.\n\nReminder: Check the sample\nFirst line\nSecond line {prompt}\n\nWhat to do:\nInspect {title}.\nKeep \"quotes\" and `backticks`.\n\nFirst, as soon as you read this, run `agent-reminders seen abcd0001 --note \"<a few words on what you will do>\"`: the user sees that you have it. When the work is finished, run `agent-reminders done abcd0001 --note \"<one line on the result>\"`.\n\nIf this cannot be finished now, set a new reminder with `agent-reminders add` (see `agent-reminders setup guide`) instead of waiting, then run `agent-reminders done abcd0001`.\n\nWhen you have finished, write a short summary of what you did, say that this window can be closed, and stop. Do not start other work.\n",
+      "input" : {
+        "automatic" : false,
+        "closeInstruction" : "",
+        "launcher" : "custom",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "promptText",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : true,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "sample operator",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "First line\nSecond line {prompt}",
+          "prompt" : "Inspect {title}.\nKeep \"quotes\" and `backticks`.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "zone" : "UTC"
+      },
+      "machine" : true,
+      "name" : "close custom"
+    },
+    {
+      "expected" : "This is a reminder from Agent Reminders (a reminder app on this Mac). An agent (sample operator) set it on 14 Jan 2027, 08:00\nfor 15 Jan 2027, 06:00. It is now 15 Jan 2027, 08:00.\n\nReminder: Check the sample\nFirst line\nSecond line {prompt}\n\nWhat to do:\nInspect {title}.\nKeep \"quotes\" and `backticks`.\n\nFirst, as soon as you read this, run `agent-reminders seen abcd0001 --note \"<a few words on what you will do>\"`: the user sees that you have it. When the work is finished, run `agent-reminders done abcd0001 --note \"<one line on the result>\"`.\n\nIf this cannot be finished now, set a new reminder with `agent-reminders add` (see `agent-reminders setup guide`) instead of waiting, then run `agent-reminders done abcd0001`.\n\nGive a summary and stop.\n",
+      "input" : {
+        "automatic" : false,
+        "closeInstruction" : " \n Give a summary and stop.  ",
+        "launcher" : "ghostex",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "promptText",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : true,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "sample operator",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "First line\nSecond line {prompt}",
+          "prompt" : "Inspect {title}.\nKeep \"quotes\" and `backticks`.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "zone" : "UTC"
+      },
+      "machine" : true,
+      "name" : "close custom text"
+    },
+    {
+      "expected" : "This is a reminder from Agent Reminders (a reminder app on this Mac). An agent (sample operator) set it on 14 Jan 2027, 08:00\nfor 15 Jan 2027, 06:00. It is now 15 Jan 2027, 08:00.\n\nReminder: Check the sample\nFirst line\nSecond line {prompt}\n\nWhat to do:\nInspect {title}.\nKeep \"quotes\" and `backticks`.\n\nFirst, as soon as you read this, run `agent-reminders seen abcd0001 --note \"<a few words on what you will do>\"`: the user sees that you have it. When the work is finished, run `agent-reminders done abcd0001 --note \"<one line on the result>\"`.\n\nIf this cannot be finished now, set a new reminder with `agent-reminders add` (see `agent-reminders setup guide`) instead of waiting, then run `agent-reminders done abcd0001`.\n\nWhen you have finished, write a short summary of what you did, say that this window can be closed, and stop. Do not start other work.\n",
+      "input" : {
+        "automatic" : false,
+        "closeInstruction" : " \n\t ",
+        "launcher" : "terminal",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "promptText",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : true,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "sample operator",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "First line\nSecond line {prompt}",
+          "prompt" : "Inspect {title}.\nKeep \"quotes\" and `backticks`.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "zone" : "UTC"
+      },
+      "machine" : true,
+      "name" : "close whitespace uses default"
+    },
+    {
+      "expected" : "This is a reminder from Agent Reminders (a reminder app on this Mac). An agent (sample operator) set it on 14 Jan 2027, 09:00\nfor 15 Jan 2027, 07:00. It is now 15 Jan 2027, 09:00.\nIt started by itself (set to run automatically): the user did not click it.\n\nReminder: Check the sample\nFirst line\nSecond line {prompt}\n\nWhat to do:\nInspect {title}.\nKeep \"quotes\" and `backticks`.\n\nFirst, as soon as you read this, run `agent-reminders seen abcd0001 --note \"<a few words on what you will do>\"`: the user sees that you have it. When the work is finished, run `agent-reminders done abcd0001 --note \"<one line on the result>\"`.\n\nIf this cannot be finished now, set a new reminder with `agent-reminders add` (see `agent-reminders setup guide`) instead of waiting, then run `agent-reminders done abcd0001`.\n\nWhen you have finished, write a short summary of what you did, say that this window can be closed, and stop. Do not start other work.\n",
+      "input" : {
+        "automatic" : true,
+        "closeInstruction" : "",
+        "launcher" : "terminal",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "promptText",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : true,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "sample operator",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "First line\nSecond line {prompt}",
+          "prompt" : "Inspect {title}.\nKeep \"quotes\" and `backticks`.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "zone" : "Europe/Berlin"
+      },
+      "machine" : true,
+      "name" : "automatic in Berlin"
+    },
+    {
+      "expected" : "This is a reminder from Agent Reminders (a reminder app on this Mac). An agent (sample operator) set it on 14 Jan 2027, 03:00\nfor 15 Jan 2027, 01:00. It is now 15 Jan 2027, 03:00.\nIt started by itself (set to run automatically): the user did not click it.\n\nReminder: Check the sample\nFirst line\nSecond line {prompt}\n\nWhat to do:\nInspect {title}.\nKeep \"quotes\" and `backticks`.\n\nFirst, as soon as you read this, run `agent-reminders seen abcd0001 --note \"<a few words on what you will do>\"`: the user sees that you have it. When the work is finished, run `agent-reminders done abcd0001 --note \"<one line on the result>\"`.\n\nIf this cannot be finished now, set a new reminder with `agent-reminders add` (see `agent-reminders setup guide`) instead of waiting, then run `agent-reminders done abcd0001`.\n\nWhen you have finished, write a short summary of what you did, say that this window can be closed, and stop. Do not start other work.\n",
+      "input" : {
+        "automatic" : true,
+        "closeInstruction" : "",
+        "launcher" : "terminal",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "promptText",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : true,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "sample operator",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "First line\nSecond line {prompt}",
+          "prompt" : "Inspect {title}.\nKeep \"quotes\" and `backticks`.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "zone" : "America/New_York"
+      },
+      "machine" : true,
+      "name" : "automatic in New York"
+    },
+    {
+      "expected" : "This is a reminder from Agent Reminders (a reminder app on this Mac). Agent session example-… set it on 14 Jan 2027, 08:00\nfor 15 Jan 2027, 06:00. It is now 15 Jan 2027, 08:00.\n\nReminder: Check the sample\nFirst line\nSecond line {prompt}\n\nWhat to do:\n\n\nFirst, as soon as you read this, run `agent-reminders seen abcd0001 --note \"<a few words on what you will do>\"`: the user sees that you have it. When the work is finished, run `agent-reminders done abcd0001 --note \"<one line on the result>\"`.\n\nIf this cannot be finished now, set a new reminder with `agent-reminders add` (see `agent-reminders setup guide`) instead of waiting, then run `agent-reminders done abcd0001`.\n",
+      "input" : {
+        "automatic" : false,
+        "closeInstruction" : "Unused",
+        "launcher" : "terminal",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "promptText",
+        "reminder" : {
+          "action" : "new",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-session-001",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "First line\nSecond line {prompt}",
+          "prompt" : "",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "zone" : "UTC"
+      },
+      "machine" : true,
+      "name" : "empty prompt, close instruction unused"
+    },
+    {
+      "expected" : {
+        "prompt" : "This is a reminder from Agent Reminders (a reminder app on this Mac). Agent session example-… set it on 14 Jan 2027, 08:00\nfor 15 Jan 2027, 06:00. It is now 15 Jan 2027, 08:00.\n\nThe session that set this reminder (example-session-001) was no longer available, so this is a new session.\n\nReminder: Check the sample\nFirst line\nSecond line {prompt}\n\nWhat to do:\n\n\nFirst, as soon as you read this, run `agent-reminders seen abcd0001 --note \"<a few words on what you will do>\"`: the user sees that you have it. When the work is finished, run `agent-reminders done abcd0001 --note \"<one line on the result>\"`.\n\nIf this cannot be finished now, set a new reminder with `agent-reminders add` (see `agent-reminders setup guide`) instead of waiting, then run `agent-reminders done abcd0001`.\n",
+        "reminder" : {
+          "action" : "new",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-session-001",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "First line\nSecond line {prompt}",
+          "prompt" : "",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "unavailable" : "The session that set this reminder (example-session-001) was no longer available, so this is a new session."
+      },
+      "input" : {
+        "detail" : "example-session-001",
+        "error" : "sessionGone",
+        "home" : "{home}",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "fallback",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-session-001",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "First line\nSecond line {prompt}",
+          "prompt" : "",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "zone" : "UTC"
+      },
+      "machine" : true,
+      "name" : "fallback sessionGone"
+    },
+    {
+      "expected" : {
+        "prompt" : "This is a reminder from Agent Reminders (a reminder app on this Mac). Agent session example-… set it on 14 Jan 2027, 08:00\nfor 15 Jan 2027, 06:00. It is now 15 Jan 2027, 08:00.\n\nThe folder this reminder was for ({home}/gone) no longer exists, so this session started in the home folder.\n\nReminder: Check the sample\nFirst line\nSecond line {prompt}\n\nWhat to do:\n\n\nFirst, as soon as you read this, run `agent-reminders seen abcd0001 --note \"<a few words on what you will do>\"`: the user sees that you have it. When the work is finished, run `agent-reminders done abcd0001 --note \"<one line on the result>\"`.\n\nIf this cannot be finished now, set a new reminder with `agent-reminders add` (see `agent-reminders setup guide`) instead of waiting, then run `agent-reminders done abcd0001`.\n",
+        "reminder" : {
+          "action" : "new",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-session-001",
+          "cwd" : "{home}",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "First line\nSecond line {prompt}",
+          "prompt" : "",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "unavailable" : "The folder this reminder was for ({home}/gone) no longer exists, so this session started in the home folder."
+      },
+      "input" : {
+        "detail" : "{home}/gone",
+        "error" : "folderGone",
+        "home" : "{home}",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "fallback",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-session-001",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "First line\nSecond line {prompt}",
+          "prompt" : "",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "zone" : "UTC"
+      },
+      "machine" : true,
+      "name" : "fallback folderGone"
+    },
+    {
+      "expected" : null,
+      "input" : {
+        "detail" : "",
+        "error" : "badSessionID",
+        "home" : "{home}",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "fallback",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-session-001",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "First line\nSecond line {prompt}",
+          "prompt" : "",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "zone" : "UTC"
+      },
+      "name" : "fallback badSessionID"
+    }
+  ]
+}

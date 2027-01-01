@@ -1,0 +1,2311 @@
+{
+  "cases" : [
+    {
+      "expected" : {
+        "latest" : "2026-01-09T10:34:45Z",
+        "next" : "2026-01-09T11:34:45Z",
+        "nextFive" : [
+          "2026-01-01T09:34:45Z",
+          "2026-01-01T10:34:45Z",
+          "2026-01-01T11:34:45Z",
+          "2026-01-01T12:34:45Z",
+          "2026-01-01T13:34:45Z"
+        ],
+        "stored" : {
+          "count" : 1,
+          "unit" : "h"
+        },
+        "title" : "every hour"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "every",
+        "text" : "1h",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "every \"1h\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-09T08:34:45Z",
+        "next" : "2026-01-09T20:34:45Z",
+        "nextFive" : [
+          "2026-01-01T20:34:45Z",
+          "2026-01-02T08:34:45Z",
+          "2026-01-02T20:34:45Z",
+          "2026-01-03T08:34:45Z",
+          "2026-01-03T20:34:45Z"
+        ],
+        "stored" : {
+          "count" : 12,
+          "unit" : "h"
+        },
+        "title" : "every 12 hours"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "every",
+        "text" : "12h",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "every \"12h\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-09T08:34:45Z",
+        "next" : "2026-01-10T08:34:45Z",
+        "nextFive" : [
+          "2026-01-02T08:34:45Z",
+          "2026-01-03T08:34:45Z",
+          "2026-01-04T08:34:45Z",
+          "2026-01-05T08:34:45Z",
+          "2026-01-06T08:34:45Z"
+        ],
+        "stored" : {
+          "count" : 1,
+          "unit" : "d"
+        },
+        "title" : "every day"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "every",
+        "text" : "1d",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "every \"1d\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-09T08:34:45Z",
+        "next" : "2026-01-11T08:34:45Z",
+        "nextFive" : [
+          "2026-01-03T08:34:45Z",
+          "2026-01-05T08:34:45Z",
+          "2026-01-07T08:34:45Z",
+          "2026-01-09T08:34:45Z",
+          "2026-01-11T08:34:45Z"
+        ],
+        "stored" : {
+          "count" : 2,
+          "unit" : "d"
+        },
+        "title" : "every 2 days"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "every",
+        "text" : "2d",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "every \"2d\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-08T08:34:45Z",
+        "next" : "2026-01-15T08:34:45Z",
+        "nextFive" : [
+          "2026-01-08T08:34:45Z",
+          "2026-01-15T08:34:45Z",
+          "2026-01-22T08:34:45Z",
+          "2026-01-29T08:34:45Z",
+          "2026-02-05T08:34:45Z"
+        ],
+        "stored" : {
+          "count" : 1,
+          "unit" : "w"
+        },
+        "title" : "every week"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "every",
+        "text" : "1w",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "every \"1w\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : null,
+        "next" : "2026-01-15T08:34:45Z",
+        "nextFive" : [
+          "2026-01-15T08:34:45Z",
+          "2026-01-29T08:34:45Z",
+          "2026-02-12T08:34:45Z",
+          "2026-02-26T08:34:45Z",
+          "2026-03-12T08:34:45Z"
+        ],
+        "stored" : {
+          "count" : 2,
+          "unit" : "w"
+        },
+        "title" : "every 2 weeks"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "every",
+        "text" : "2w",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "every \"2w\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : null,
+        "next" : "2028-09-26T08:34:45Z",
+        "nextFive" : [
+          "2028-09-26T08:34:45Z",
+          "2031-06-22T08:34:45Z",
+          "2034-03-17T08:34:45Z",
+          "2036-12-10T08:34:45Z",
+          "2039-09-05T08:34:45Z"
+        ],
+        "stored" : {
+          "count" : 999,
+          "unit" : "d"
+        },
+        "title" : "every 999 days"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "every",
+        "text" : "999D",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "every \"999D\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-09T10:34:45Z",
+        "next" : "2026-01-09T11:34:45Z",
+        "nextFive" : [
+          "2026-01-01T09:34:45Z",
+          "2026-01-01T10:34:45Z",
+          "2026-01-01T11:34:45Z",
+          "2026-01-01T12:34:45Z",
+          "2026-01-01T13:34:45Z"
+        ],
+        "stored" : {
+          "count" : 1,
+          "unit" : "h"
+        },
+        "title" : "every hour"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "every",
+        "text" : "01h",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "every \"01h\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "error" : "--every takes a number and h, d or w, like 12h, 1d or 1w, not '0h'"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "every",
+        "text" : "0h",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "every \"0h\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "error" : "--every takes a number and h, d or w, like 12h, 1d or 1w, not '1000d'"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "every",
+        "text" : "1000d",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "every \"1000d\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "error" : "--every takes a number and h, d or w, like 12h, 1d or 1w, not '30m'"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "every",
+        "text" : "30m",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "every \"30m\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "error" : "--every takes a number and h, d or w, like 12h, 1d or 1w, not '1d12h'"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "every",
+        "text" : "1d12h",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "every \"1d12h\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "error" : "--every takes a number and h, d or w, like 12h, 1d or 1w, not ' 1w'"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "every",
+        "text" : " 1w",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "every \" 1w\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "error" : "--every takes a number and h, d or w, like 12h, 1d or 1w, not ''"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "every",
+        "text" : "",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "every \"\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "error" : "--every takes a number and h, d or w, like 12h, 1d or 1w, not '-1h'"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "every",
+        "text" : "-1h",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "every \"-1h\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-03T08:34:45Z",
+        "next" : null,
+        "nextFive" : [
+          "2026-01-02T08:34:45Z",
+          "2026-01-03T08:34:45Z",
+          null,
+          null,
+          null
+        ],
+        "stored" : {
+          "count" : 1,
+          "left" : 2,
+          "unit" : "d",
+          "until" : "2026-01-03T08:34:45Z"
+        },
+        "title" : "every day"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : 2,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "every",
+        "text" : "1d",
+        "until" : "2026-01-03T08:34:45Z",
+        "zone" : "UTC"
+      },
+      "name" : "every \"1d\" UTC 2026-01-01T08:34:45Z until 2026-01-03T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-09T10:48:00Z",
+        "next" : "2026-01-09T10:49:00Z",
+        "nextFive" : [
+          "2026-01-01T08:35:00Z",
+          "2026-01-01T08:36:00Z",
+          "2026-01-01T08:37:00Z",
+          "2026-01-01T08:38:00Z",
+          "2026-01-01T08:39:00Z"
+        ],
+        "stored" : {
+          "cron" : "* * * * *"
+        },
+        "title" : "cron * * * * *"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "* * * * *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"* * * * *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-09T10:45:00Z",
+        "next" : "2026-01-09T11:00:00Z",
+        "nextFive" : [
+          "2026-01-01T08:45:00Z",
+          "2026-01-01T09:00:00Z",
+          "2026-01-01T09:15:00Z",
+          "2026-01-01T09:30:00Z",
+          "2026-01-01T09:45:00Z"
+        ],
+        "stored" : {
+          "cron" : "*/15 * * * *"
+        },
+        "title" : "cron */15 * * * *"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "*/15 * * * *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"*/15 * * * *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-09T09:00:00Z",
+        "next" : "2026-01-12T09:00:00Z",
+        "nextFive" : [
+          "2026-01-01T09:00:00Z",
+          "2026-01-02T09:00:00Z",
+          "2026-01-05T09:00:00Z",
+          "2026-01-06T09:00:00Z",
+          "2026-01-07T09:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "0 9 * * 1-5"
+        },
+        "title" : "cron 0 9 * * 1-5"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 9 * * 1-5",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 9 * * 1-5\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-04T05:30:00Z",
+        "next" : "2026-01-10T05:30:00Z",
+        "nextFive" : [
+          "2026-01-03T05:30:00Z",
+          "2026-01-04T05:30:00Z",
+          "2026-01-10T05:30:00Z",
+          "2026-01-11T05:30:00Z",
+          "2026-01-17T05:30:00Z"
+        ],
+        "stored" : {
+          "cron" : "30 5 * * 0,6"
+        },
+        "title" : "cron 30 5 * * 0,6"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "30 5 * * 0,6",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"30 5 * * 0,6\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-05T09:00:00Z",
+        "next" : "2026-01-12T09:00:00Z",
+        "nextFive" : [
+          "2026-01-01T09:00:00Z",
+          "2026-01-05T09:00:00Z",
+          "2026-01-12T09:00:00Z",
+          "2026-01-19T09:00:00Z",
+          "2026-01-26T09:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "0 9 1 * MON"
+        },
+        "title" : "cron 0 9 1 * MON"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 9 1 * MON",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 9 1 * MON\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-09T01:59:00Z",
+        "next" : "2026-01-09T14:02:00Z",
+        "nextFive" : [
+          "2026-01-01T14:02:00Z",
+          "2026-01-01T14:13:00Z",
+          "2026-01-01T14:59:00Z",
+          "2026-01-01T23:02:00Z",
+          "2026-01-01T23:13:00Z"
+        ],
+        "stored" : {
+          "cron" : "2,13,59 1,14,23 * * *"
+        },
+        "title" : "cron 2,13,59 1,14,23 * * *"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "2,13,59 1,14,23 * * *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"2,13,59 1,14,23 * * *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-09T08:17:00Z",
+        "next" : "2026-01-10T06:05:00Z",
+        "nextFive" : [
+          "2026-01-02T06:05:00Z",
+          "2026-01-02T06:09:00Z",
+          "2026-01-02T06:13:00Z",
+          "2026-01-02T06:17:00Z",
+          "2026-01-02T07:05:00Z"
+        ],
+        "stored" : {
+          "cron" : "5-20/4 6-8 * * *"
+        },
+        "title" : "cron 5-20/4 6-8 * * *"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "5-20/4 6-8 * * *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"5-20/4 6-8 * * *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : null,
+        "next" : "2026-01-15T00:00:00Z",
+        "nextFive" : [
+          "2026-01-15T00:00:00Z",
+          "2026-02-15T00:00:00Z",
+          "2026-03-15T00:00:00Z",
+          "2026-04-15T00:00:00Z",
+          "2026-05-15T00:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "0 0 15 * *"
+        },
+        "title" : "cron 0 0 15 * *"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 0 15 * *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 0 15 * *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : null,
+        "next" : "2026-03-01T00:00:00Z",
+        "nextFive" : [
+          "2026-03-01T00:00:00Z",
+          "2026-06-01T00:00:00Z",
+          "2027-01-01T00:00:00Z",
+          "2027-03-01T00:00:00Z",
+          "2027-06-01T00:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "0 0 1 JAN,MAR,JUN *"
+        },
+        "title" : "cron 0 0 1 JAN,MAR,JUN *"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 0 1 JAN,MAR,JUN *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 0 1 JAN,MAR,JUN *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : null,
+        "next" : "2028-02-29T00:00:00Z",
+        "nextFive" : [
+          "2028-02-29T00:00:00Z",
+          "2032-02-29T00:00:00Z",
+          "2036-02-29T00:00:00Z",
+          "2040-02-29T00:00:00Z",
+          "2044-02-29T00:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "0 0 29 FEB *"
+        },
+        "title" : "cron 0 0 29 FEB *"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 0 29 FEB *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 0 29 FEB *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : null,
+        "next" : "2026-01-31T23:59:00Z",
+        "nextFive" : [
+          "2026-01-31T23:59:00Z",
+          "2026-03-31T23:59:00Z",
+          "2026-05-31T23:59:00Z",
+          "2026-07-31T23:59:00Z",
+          "2026-08-31T23:59:00Z"
+        ],
+        "stored" : {
+          "cron" : "59 23 31 * *"
+        },
+        "title" : "cron 59 23 31 * *"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "59 23 31 * *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"59 23 31 * *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "error" : "--cron: the month field 'dec-feb' is not valid (1-12)"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 1 * dec-feb *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 1 * dec-feb *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-09T01:00:00Z",
+        "next" : "2026-01-12T01:00:00Z",
+        "nextFive" : [
+          "2026-01-02T01:00:00Z",
+          "2026-01-05T01:00:00Z",
+          "2026-01-06T01:00:00Z",
+          "2026-01-07T01:00:00Z",
+          "2026-01-08T01:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "0 1 * JAN-MAR MON-FRI"
+        },
+        "title" : "cron 0 1 * JAN-MAR MON-FRI"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 1 * JAN-MAR MON-FRI",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 1 * JAN-MAR MON-FRI\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-04T02:00:00Z",
+        "next" : "2026-01-11T02:00:00Z",
+        "nextFive" : [
+          "2026-01-04T02:00:00Z",
+          "2026-01-11T02:00:00Z",
+          "2026-01-18T02:00:00Z",
+          "2026-01-25T02:00:00Z",
+          "2026-02-01T02:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "0 2 * * 7"
+        },
+        "title" : "cron 0 2 * * 7"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 2 * * 7",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 2 * * 7\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-04T02:00:00Z",
+        "next" : "2026-01-11T02:00:00Z",
+        "nextFive" : [
+          "2026-01-04T02:00:00Z",
+          "2026-01-11T02:00:00Z",
+          "2026-01-18T02:00:00Z",
+          "2026-01-25T02:00:00Z",
+          "2026-02-01T02:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "0 2 * * SUN"
+        },
+        "title" : "cron 0 2 * * SUN"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 2 * * SUN",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 2 * * SUN\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-04T02:00:00Z",
+        "next" : "2026-01-11T02:00:00Z",
+        "nextFive" : [
+          "2026-01-04T02:00:00Z",
+          "2026-01-11T02:00:00Z",
+          "2026-01-18T02:00:00Z",
+          "2026-01-25T02:00:00Z",
+          "2026-02-01T02:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "0 2 * * 0"
+        },
+        "title" : "cron 0 2 * * 0"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 2 * * 0",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 2 * * 0\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-08T12:12:00Z",
+        "next" : "2026-01-10T12:12:00Z",
+        "nextFive" : [
+          "2026-01-01T12:12:00Z",
+          "2026-01-03T12:12:00Z",
+          "2026-01-06T12:12:00Z",
+          "2026-01-08T12:12:00Z",
+          "2026-01-10T12:12:00Z"
+        ],
+        "stored" : {
+          "cron" : "12 12 * * 2-6/2"
+        },
+        "title" : "cron 12 12 * * 2-6/2"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "12 12 * * 2-6/2",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"12 12 * * 2-6/2\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-07T00:00:00Z",
+        "next" : "2026-01-10T00:00:00Z",
+        "nextFive" : [
+          "2026-01-04T00:00:00Z",
+          "2026-01-07T00:00:00Z",
+          "2026-01-10T00:00:00Z",
+          "2026-01-13T00:00:00Z",
+          "2026-01-16T00:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "0 0 */3 * *"
+        },
+        "title" : "cron 0 0 */3 * *"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 0 */3 * *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 0 */3 * *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : null,
+        "next" : "2026-02-01T00:00:00Z",
+        "nextFive" : [
+          "2026-02-01T00:00:00Z",
+          "2026-02-06T00:00:00Z",
+          "2026-02-13T00:00:00Z",
+          "2026-02-20T00:00:00Z",
+          "2026-02-27T00:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "0 0 1 2 5"
+        },
+        "title" : "cron 0 0 1 2 5"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 0 1 2 5",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 0 1 2 5\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : null,
+        "next" : "2026-04-06T01:03:00Z",
+        "nextFive" : [
+          "2026-04-06T01:03:00Z",
+          "2026-04-13T01:03:00Z",
+          "2026-04-20T01:03:00Z",
+          "2026-04-27T01:03:00Z",
+          "2027-04-05T01:03:00Z"
+        ],
+        "stored" : {
+          "cron" : "3 1 31 4 MON"
+        },
+        "title" : "cron 3 1 31 4 MON"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "3 1 31 4 MON",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"3 1 31 4 MON\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : null,
+        "next" : null,
+        "nextFive" : [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "stored" : {
+          "cron" : "0 0 31 2 *"
+        },
+        "title" : "cron 0 0 31 2 *"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 0 31 2 *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 0 31 2 *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-09T00:00:00Z",
+        "next" : "2026-01-12T00:00:00Z",
+        "nextFive" : [
+          "2026-01-02T00:00:00Z",
+          "2026-01-05T00:00:00Z",
+          "2026-01-09T00:00:00Z",
+          "2026-01-12T00:00:00Z",
+          "2026-01-16T00:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "0 0 28-31 * 1,5"
+        },
+        "title" : "cron 0 0 28-31 * 1,5"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 0 28-31 * 1,5",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 0 28-31 * 1,5\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-09T00:00:00Z",
+        "next" : "2026-01-10T00:00:00Z",
+        "nextFive" : [
+          "2026-01-02T00:00:00Z",
+          "2026-01-03T00:00:00Z",
+          "2026-01-04T00:00:00Z",
+          "2026-01-05T00:00:00Z",
+          "2026-01-06T00:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "0 0 * */2 *"
+        },
+        "title" : "cron 0 0 * */2 *"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 0 * */2 *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 0 * */2 *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-09T06:00:00Z",
+        "next" : "2026-01-09T12:00:00Z",
+        "nextFive" : [
+          "2026-01-01T12:00:00Z",
+          "2026-01-01T18:00:00Z",
+          "2026-01-02T00:00:00Z",
+          "2026-01-02T06:00:00Z",
+          "2026-01-02T12:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "0 */6 * * *"
+        },
+        "title" : "cron 0 */6 * * *"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 */6 * * *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 */6 * * *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : null,
+        "next" : "2026-04-01T00:00:00Z",
+        "nextFive" : [
+          "2026-04-01T00:00:00Z",
+          "2026-07-01T00:00:00Z",
+          "2026-10-01T00:00:00Z",
+          "2027-01-01T00:00:00Z",
+          "2027-04-01T00:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "0 0 1 */3 *"
+        },
+        "title" : "cron 0 0 1 */3 *"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 0 1 */3 *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 0 1 */3 *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-08T00:00:00Z",
+        "next" : "2026-01-10T00:00:00Z",
+        "nextFive" : [
+          "2026-01-03T00:00:00Z",
+          "2026-01-04T00:00:00Z",
+          "2026-01-06T00:00:00Z",
+          "2026-01-08T00:00:00Z",
+          "2026-01-10T00:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "0 0 * * */2"
+        },
+        "title" : "cron 0 0 * * */2"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 0 * * */2",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 0 * * */2\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : null,
+        "next" : "2026-04-03T02:01:00Z",
+        "nextFive" : [
+          "2026-04-03T02:01:00Z",
+          "2026-04-10T02:01:00Z",
+          "2026-04-17T02:01:00Z",
+          "2026-04-24T02:01:00Z",
+          "2027-04-02T02:01:00Z"
+        ],
+        "stored" : {
+          "cron" : "01 02 03 04 05"
+        },
+        "title" : "cron 01 02 03 04 05"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "01 02 03 04 05",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"01 02 03 04 05\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-09T09:00:00Z",
+        "next" : "2026-01-16T09:00:00Z",
+        "nextFive" : [
+          "2026-01-02T09:00:00Z",
+          "2026-01-09T09:00:00Z",
+          "2026-01-16T09:00:00Z",
+          "2026-01-23T09:00:00Z",
+          "2026-01-30T09:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "0 9 * * fri"
+        },
+        "title" : "cron 0 9 * * fri"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "  0  9   * * fri ",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"  0  9   * * fri \" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-09T10:05:00Z",
+        "next" : "2026-01-10T10:05:00Z",
+        "nextFive" : [
+          "2026-01-01T10:05:00Z",
+          "2026-01-02T10:05:00Z",
+          "2026-01-03T10:05:00Z",
+          "2026-01-04T10:05:00Z",
+          "2026-01-05T10:05:00Z"
+        ],
+        "stored" : {
+          "cron" : "5 10 * * *"
+        },
+        "title" : "cron 5 10 * * *"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "5\t10\t*\t*\t*",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"5\\t10\\t*\\t*\\t*\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-09T10:00:00Z",
+        "next" : "2026-01-09T11:00:00Z",
+        "nextFive" : [
+          "2026-01-01T09:00:00Z",
+          "2026-01-01T10:00:00Z",
+          "2026-01-01T11:00:00Z",
+          "2026-01-01T12:00:00Z",
+          "2026-01-01T13:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "@hourly"
+        },
+        "title" : "cron @hourly"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "@hourly",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"@hourly\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-09T00:00:00Z",
+        "next" : "2026-01-10T00:00:00Z",
+        "nextFive" : [
+          "2026-01-02T00:00:00Z",
+          "2026-01-03T00:00:00Z",
+          "2026-01-04T00:00:00Z",
+          "2026-01-05T00:00:00Z",
+          "2026-01-06T00:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "@daily"
+        },
+        "title" : "cron @daily"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "@daily",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"@daily\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-09T00:00:00Z",
+        "next" : "2026-01-10T00:00:00Z",
+        "nextFive" : [
+          "2026-01-02T00:00:00Z",
+          "2026-01-03T00:00:00Z",
+          "2026-01-04T00:00:00Z",
+          "2026-01-05T00:00:00Z",
+          "2026-01-06T00:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "@midnight"
+        },
+        "title" : "cron @midnight"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "@MIDNIGHT",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"@MIDNIGHT\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-04T00:00:00Z",
+        "next" : "2026-01-11T00:00:00Z",
+        "nextFive" : [
+          "2026-01-04T00:00:00Z",
+          "2026-01-11T00:00:00Z",
+          "2026-01-18T00:00:00Z",
+          "2026-01-25T00:00:00Z",
+          "2026-02-01T00:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "@weekly"
+        },
+        "title" : "cron @weekly"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "@weekly",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"@weekly\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : null,
+        "next" : "2026-02-01T00:00:00Z",
+        "nextFive" : [
+          "2026-02-01T00:00:00Z",
+          "2026-03-01T00:00:00Z",
+          "2026-04-01T00:00:00Z",
+          "2026-05-01T00:00:00Z",
+          "2026-06-01T00:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "@monthly"
+        },
+        "title" : "cron @monthly"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "@monthly",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"@monthly\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : null,
+        "next" : "2027-01-01T00:00:00Z",
+        "nextFive" : [
+          "2027-01-01T00:00:00Z",
+          "2028-01-01T00:00:00Z",
+          "2029-01-01T00:00:00Z",
+          "2030-01-01T00:00:00Z",
+          "2031-01-01T00:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "@yearly"
+        },
+        "title" : "cron @yearly"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "@yearly",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"@yearly\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : null,
+        "next" : "2027-01-01T00:00:00Z",
+        "nextFive" : [
+          "2027-01-01T00:00:00Z",
+          "2028-01-01T00:00:00Z",
+          "2029-01-01T00:00:00Z",
+          "2030-01-01T00:00:00Z",
+          "2031-01-01T00:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "@annually"
+        },
+        "title" : "cron @annually"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "@annually",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"@annually\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : null,
+        "next" : "2026-09-02T00:00:00Z",
+        "nextFive" : [
+          "2026-09-02T00:00:00Z",
+          "2026-09-09T00:00:00Z",
+          "2026-09-16T00:00:00Z",
+          "2026-09-23T00:00:00Z",
+          "2026-09-30T00:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "0 0 * sep-nov wed"
+        },
+        "title" : "cron 0 0 * sep-nov wed"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 0 * sep-nov wed",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 0 * sep-nov wed\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : null,
+        "next" : "2026-04-02T04:04:00Z",
+        "nextFive" : [
+          "2026-04-02T04:04:00Z",
+          "2026-04-04T04:04:00Z",
+          "2026-04-09T04:04:00Z",
+          "2026-04-16T04:04:00Z",
+          "2026-04-23T04:04:00Z"
+        ],
+        "stored" : {
+          "cron" : "4 4 4 4 4"
+        },
+        "title" : "cron 4 4 4 4 4"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "4 4 4 4 4",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"4 4 4 4 4\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-09T00:00:00Z",
+        "next" : "2026-01-10T00:00:00Z",
+        "nextFive" : [
+          "2026-01-02T00:00:00Z",
+          "2026-01-03T00:00:00Z",
+          "2026-01-04T00:00:00Z",
+          "2026-01-09T00:00:00Z",
+          "2026-01-10T00:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "0 0 * * 5-7"
+        },
+        "title" : "cron 0 0 * * 5-7"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 0 * * 5-7",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 0 * * 5-7\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : null,
+        "next" : "2026-01-15T00:00:00Z",
+        "nextFive" : [
+          "2026-01-15T00:00:00Z",
+          "2026-02-01T00:00:00Z",
+          "2026-02-15T00:00:00Z",
+          "2026-03-01T00:00:00Z",
+          "2026-03-15T00:00:00Z"
+        ],
+        "stored" : {
+          "cron" : "0 0 1,15 * *"
+        },
+        "title" : "cron 0 0 1,15 * *"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 0 1,15 * *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 0 1,15 * *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "error" : "--cron takes 5 fields (minute hour day month weekday), like \"0 9 * * 1-5\", or @daily, not ''"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "error" : "--cron takes 5 fields (minute hour day month weekday), like \"0 9 * * 1-5\", or @daily, not '@reboot'"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "@reboot",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"@reboot\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "error" : "--cron takes 5 fields (minute hour day month weekday), like \"0 9 * * 1-5\", or @daily, not '0 9 * *'"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 9 * *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 9 * *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "error" : "--cron takes 5 fields (minute hour day month weekday), like \"0 9 * * 1-5\", or @daily, not '0 9 * * * *'"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 9 * * * *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 9 * * * *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "error" : "--cron: the minute field '60' is not valid (0-59)"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "60 9 * * *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"60 9 * * *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "error" : "--cron: the hour field '24' is not valid (0-23)"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 24 * * *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 24 * * *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "error" : "--cron: the day of month field '0' is not valid (1-31)"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 9 0 * *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 9 0 * *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "error" : "--cron: the month field '13' is not valid (1-12)"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 9 * 13 *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 9 * 13 *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "error" : "--cron: the weekday field '8' is not valid (0-7)"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 9 * * 8",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 9 * * 8\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "error" : "--cron: the month field 'fob' is not valid (1-12)"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 9 * fob *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 9 * fob *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "error" : "--cron: the minute field '*/0' is not valid (0-59)"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "*/0 9 * * *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"*/0 9 * * *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "error" : "--cron: the minute field '20-10' is not valid (0-59)"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "20-10 9 * * *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"20-10 9 * * *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "error" : "--cron: the minute field '1,,2' is not valid (0-59)"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "1,,2 9 * * *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"1,,2 9 * * *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "error" : "--cron: the weekday field '?' is not valid (0-7)"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "0 9 * * ?",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"0 9 * * ?\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-01-09T10:47:00Z",
+        "next" : "2026-01-09T10:49:00Z",
+        "nextFive" : [
+          "2026-01-01T08:35:00Z",
+          "2026-01-01T08:37:00Z",
+          "2026-01-01T08:39:00Z",
+          "2026-01-01T08:41:00Z",
+          "2026-01-01T08:43:00Z"
+        ],
+        "stored" : {
+          "cron" : "1/2 * * * *"
+        },
+        "title" : "cron 1/2 * * * *"
+      },
+      "input" : {
+        "base" : "2026-01-01T08:34:45Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-01-09T10:48:05Z",
+        "operation" : "cron",
+        "text" : "1/2 * * * *",
+        "until" : null,
+        "zone" : "UTC"
+      },
+      "name" : "cron \"1/2 * * * *\" UTC 2026-01-01T08:34:45Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-04-04T01:30:00Z",
+        "next" : "2026-04-05T01:30:00Z",
+        "nextFive" : [
+          "2026-03-28T01:30:00Z",
+          "2026-03-29T01:30:00Z",
+          "2026-03-30T01:30:00Z",
+          "2026-03-31T01:30:00Z",
+          "2026-04-01T01:30:00Z"
+        ],
+        "stored" : {
+          "count" : 24,
+          "unit" : "h"
+        },
+        "title" : "every 24 hours"
+      },
+      "input" : {
+        "base" : "2026-03-27T01:30:00Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-04-04T03:43:20Z",
+        "operation" : "every",
+        "text" : "24h",
+        "until" : null,
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "every \"24h\" Europe/Berlin 2026-03-27T01:30:00Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-04-04T00:30:00Z",
+        "next" : "2026-04-05T00:30:00Z",
+        "nextFive" : [
+          "2026-03-28T01:30:00Z",
+          "2026-03-29T01:30:00Z",
+          "2026-03-30T00:30:00Z",
+          "2026-03-31T00:30:00Z",
+          "2026-04-01T00:30:00Z"
+        ],
+        "stored" : {
+          "count" : 1,
+          "unit" : "d"
+        },
+        "title" : "every day"
+      },
+      "input" : {
+        "base" : "2026-03-27T01:30:00Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-04-04T03:43:20Z",
+        "operation" : "every",
+        "text" : "1d",
+        "until" : null,
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "every \"1d\" Europe/Berlin 2026-03-27T01:30:00Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-04-03T00:30:00Z",
+        "next" : "2026-04-10T00:30:00Z",
+        "nextFive" : [
+          "2026-04-03T00:30:00Z",
+          "2026-04-10T00:30:00Z",
+          "2026-04-17T00:30:00Z",
+          "2026-04-24T00:30:00Z",
+          "2026-05-01T00:30:00Z"
+        ],
+        "stored" : {
+          "count" : 1,
+          "unit" : "w"
+        },
+        "title" : "every week"
+      },
+      "input" : {
+        "base" : "2026-03-27T01:30:00Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-04-04T03:43:20Z",
+        "operation" : "every",
+        "text" : "1w",
+        "until" : null,
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "every \"1w\" Europe/Berlin 2026-03-27T01:30:00Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-04-04T00:30:00Z",
+        "next" : "2026-04-05T00:30:00Z",
+        "nextFive" : [
+          "2026-03-28T01:30:00Z",
+          "2026-03-30T00:30:00Z",
+          "2026-03-31T00:30:00Z",
+          "2026-04-01T00:30:00Z",
+          "2026-04-02T00:30:00Z"
+        ],
+        "stored" : {
+          "cron" : "30 2 * * *"
+        },
+        "title" : "cron 30 2 * * *"
+      },
+      "input" : {
+        "base" : "2026-03-27T01:30:00Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-04-04T03:43:20Z",
+        "operation" : "cron",
+        "text" : "30 2 * * *",
+        "until" : null,
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "cron \"30 2 * * *\" Europe/Berlin 2026-03-27T01:30:00Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-04-03T23:30:00Z",
+        "next" : "2026-04-04T23:30:00Z",
+        "nextFive" : [
+          "2026-03-28T00:30:00Z",
+          "2026-03-29T00:30:00Z",
+          "2026-03-29T23:30:00Z",
+          "2026-03-30T23:30:00Z",
+          "2026-03-31T23:30:00Z"
+        ],
+        "stored" : {
+          "cron" : "30 1 * * *"
+        },
+        "title" : "cron 30 1 * * *"
+      },
+      "input" : {
+        "base" : "2026-03-27T01:30:00Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-04-04T03:43:20Z",
+        "operation" : "cron",
+        "text" : "30 1 * * *",
+        "until" : null,
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "cron \"30 1 * * *\" Europe/Berlin 2026-03-27T01:30:00Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-10-31T00:30:00Z",
+        "next" : "2026-11-01T00:30:00Z",
+        "nextFive" : [
+          "2026-10-24T00:30:00Z",
+          "2026-10-25T00:30:00Z",
+          "2026-10-26T00:30:00Z",
+          "2026-10-27T00:30:00Z",
+          "2026-10-28T00:30:00Z"
+        ],
+        "stored" : {
+          "count" : 24,
+          "unit" : "h"
+        },
+        "title" : "every 24 hours"
+      },
+      "input" : {
+        "base" : "2026-10-23T00:30:00Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-10-31T02:43:20Z",
+        "operation" : "every",
+        "text" : "24h",
+        "until" : null,
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "every \"24h\" Europe/Berlin 2026-10-23T00:30:00Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-10-31T01:30:00Z",
+        "next" : "2026-11-01T01:30:00Z",
+        "nextFive" : [
+          "2026-10-24T00:30:00Z",
+          "2026-10-25T00:30:00Z",
+          "2026-10-26T01:30:00Z",
+          "2026-10-27T01:30:00Z",
+          "2026-10-28T01:30:00Z"
+        ],
+        "stored" : {
+          "count" : 1,
+          "unit" : "d"
+        },
+        "title" : "every day"
+      },
+      "input" : {
+        "base" : "2026-10-23T00:30:00Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-10-31T02:43:20Z",
+        "operation" : "every",
+        "text" : "1d",
+        "until" : null,
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "every \"1d\" Europe/Berlin 2026-10-23T00:30:00Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-10-30T01:30:00Z",
+        "next" : "2026-11-06T01:30:00Z",
+        "nextFive" : [
+          "2026-10-30T01:30:00Z",
+          "2026-11-06T01:30:00Z",
+          "2026-11-13T01:30:00Z",
+          "2026-11-20T01:30:00Z",
+          "2026-11-27T01:30:00Z"
+        ],
+        "stored" : {
+          "count" : 1,
+          "unit" : "w"
+        },
+        "title" : "every week"
+      },
+      "input" : {
+        "base" : "2026-10-23T00:30:00Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-10-31T02:43:20Z",
+        "operation" : "every",
+        "text" : "1w",
+        "until" : null,
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "every \"1w\" Europe/Berlin 2026-10-23T00:30:00Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-10-31T01:30:00Z",
+        "next" : "2026-11-01T01:30:00Z",
+        "nextFive" : [
+          "2026-10-24T00:30:00Z",
+          "2026-10-25T00:30:00Z",
+          "2026-10-26T01:30:00Z",
+          "2026-10-27T01:30:00Z",
+          "2026-10-28T01:30:00Z"
+        ],
+        "stored" : {
+          "cron" : "30 2 * * *"
+        },
+        "title" : "cron 30 2 * * *"
+      },
+      "input" : {
+        "base" : "2026-10-23T00:30:00Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-10-31T02:43:20Z",
+        "operation" : "cron",
+        "text" : "30 2 * * *",
+        "until" : null,
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "cron \"30 2 * * *\" Europe/Berlin 2026-10-23T00:30:00Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-10-31T00:30:00Z",
+        "next" : "2026-11-01T00:30:00Z",
+        "nextFive" : [
+          "2026-10-23T23:30:00Z",
+          "2026-10-24T23:30:00Z",
+          "2026-10-26T00:30:00Z",
+          "2026-10-27T00:30:00Z",
+          "2026-10-28T00:30:00Z"
+        ],
+        "stored" : {
+          "cron" : "30 1 * * *"
+        },
+        "title" : "cron 30 1 * * *"
+      },
+      "input" : {
+        "base" : "2026-10-23T00:30:00Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-10-31T02:43:20Z",
+        "operation" : "cron",
+        "text" : "30 1 * * *",
+        "until" : null,
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "cron \"30 1 * * *\" Europe/Berlin 2026-10-23T00:30:00Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-03-14T07:30:00Z",
+        "next" : "2026-03-15T07:30:00Z",
+        "nextFive" : [
+          "2026-03-07T07:30:00Z",
+          "2026-03-08T07:30:00Z",
+          "2026-03-09T07:30:00Z",
+          "2026-03-10T07:30:00Z",
+          "2026-03-11T07:30:00Z"
+        ],
+        "stored" : {
+          "count" : 24,
+          "unit" : "h"
+        },
+        "title" : "every 24 hours"
+      },
+      "input" : {
+        "base" : "2026-03-06T07:30:00Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-03-14T09:43:20Z",
+        "operation" : "every",
+        "text" : "24h",
+        "until" : null,
+        "zone" : "America/New_York"
+      },
+      "name" : "every \"24h\" America/New_York 2026-03-06T07:30:00Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-03-14T06:30:00Z",
+        "next" : "2026-03-15T06:30:00Z",
+        "nextFive" : [
+          "2026-03-07T07:30:00Z",
+          "2026-03-08T07:30:00Z",
+          "2026-03-09T06:30:00Z",
+          "2026-03-10T06:30:00Z",
+          "2026-03-11T06:30:00Z"
+        ],
+        "stored" : {
+          "count" : 1,
+          "unit" : "d"
+        },
+        "title" : "every day"
+      },
+      "input" : {
+        "base" : "2026-03-06T07:30:00Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-03-14T09:43:20Z",
+        "operation" : "every",
+        "text" : "1d",
+        "until" : null,
+        "zone" : "America/New_York"
+      },
+      "name" : "every \"1d\" America/New_York 2026-03-06T07:30:00Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-03-13T06:30:00Z",
+        "next" : "2026-03-20T06:30:00Z",
+        "nextFive" : [
+          "2026-03-13T06:30:00Z",
+          "2026-03-20T06:30:00Z",
+          "2026-03-27T06:30:00Z",
+          "2026-04-03T06:30:00Z",
+          "2026-04-10T06:30:00Z"
+        ],
+        "stored" : {
+          "count" : 1,
+          "unit" : "w"
+        },
+        "title" : "every week"
+      },
+      "input" : {
+        "base" : "2026-03-06T07:30:00Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-03-14T09:43:20Z",
+        "operation" : "every",
+        "text" : "1w",
+        "until" : null,
+        "zone" : "America/New_York"
+      },
+      "name" : "every \"1w\" America/New_York 2026-03-06T07:30:00Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-03-14T06:30:00Z",
+        "next" : "2026-03-15T06:30:00Z",
+        "nextFive" : [
+          "2026-03-07T07:30:00Z",
+          "2026-03-09T06:30:00Z",
+          "2026-03-10T06:30:00Z",
+          "2026-03-11T06:30:00Z",
+          "2026-03-12T06:30:00Z"
+        ],
+        "stored" : {
+          "cron" : "30 2 * * *"
+        },
+        "title" : "cron 30 2 * * *"
+      },
+      "input" : {
+        "base" : "2026-03-06T07:30:00Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-03-14T09:43:20Z",
+        "operation" : "cron",
+        "text" : "30 2 * * *",
+        "until" : null,
+        "zone" : "America/New_York"
+      },
+      "name" : "cron \"30 2 * * *\" America/New_York 2026-03-06T07:30:00Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-03-14T05:30:00Z",
+        "next" : "2026-03-15T05:30:00Z",
+        "nextFive" : [
+          "2026-03-07T06:30:00Z",
+          "2026-03-08T06:30:00Z",
+          "2026-03-09T05:30:00Z",
+          "2026-03-10T05:30:00Z",
+          "2026-03-11T05:30:00Z"
+        ],
+        "stored" : {
+          "cron" : "30 1 * * *"
+        },
+        "title" : "cron 30 1 * * *"
+      },
+      "input" : {
+        "base" : "2026-03-06T07:30:00Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-03-14T09:43:20Z",
+        "operation" : "cron",
+        "text" : "30 1 * * *",
+        "until" : null,
+        "zone" : "America/New_York"
+      },
+      "name" : "cron \"30 1 * * *\" America/New_York 2026-03-06T07:30:00Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-11-07T05:30:00Z",
+        "next" : "2026-11-08T05:30:00Z",
+        "nextFive" : [
+          "2026-10-31T05:30:00Z",
+          "2026-11-01T05:30:00Z",
+          "2026-11-02T05:30:00Z",
+          "2026-11-03T05:30:00Z",
+          "2026-11-04T05:30:00Z"
+        ],
+        "stored" : {
+          "count" : 24,
+          "unit" : "h"
+        },
+        "title" : "every 24 hours"
+      },
+      "input" : {
+        "base" : "2026-10-30T05:30:00Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-11-07T07:43:20Z",
+        "operation" : "every",
+        "text" : "24h",
+        "until" : null,
+        "zone" : "America/New_York"
+      },
+      "name" : "every \"24h\" America/New_York 2026-10-30T05:30:00Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-11-07T06:30:00Z",
+        "next" : "2026-11-08T06:30:00Z",
+        "nextFive" : [
+          "2026-10-31T05:30:00Z",
+          "2026-11-01T05:30:00Z",
+          "2026-11-02T06:30:00Z",
+          "2026-11-03T06:30:00Z",
+          "2026-11-04T06:30:00Z"
+        ],
+        "stored" : {
+          "count" : 1,
+          "unit" : "d"
+        },
+        "title" : "every day"
+      },
+      "input" : {
+        "base" : "2026-10-30T05:30:00Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-11-07T07:43:20Z",
+        "operation" : "every",
+        "text" : "1d",
+        "until" : null,
+        "zone" : "America/New_York"
+      },
+      "name" : "every \"1d\" America/New_York 2026-10-30T05:30:00Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-11-06T06:30:00Z",
+        "next" : "2026-11-13T06:30:00Z",
+        "nextFive" : [
+          "2026-11-06T06:30:00Z",
+          "2026-11-13T06:30:00Z",
+          "2026-11-20T06:30:00Z",
+          "2026-11-27T06:30:00Z",
+          "2026-12-04T06:30:00Z"
+        ],
+        "stored" : {
+          "count" : 1,
+          "unit" : "w"
+        },
+        "title" : "every week"
+      },
+      "input" : {
+        "base" : "2026-10-30T05:30:00Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-11-07T07:43:20Z",
+        "operation" : "every",
+        "text" : "1w",
+        "until" : null,
+        "zone" : "America/New_York"
+      },
+      "name" : "every \"1w\" America/New_York 2026-10-30T05:30:00Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-11-07T07:30:00Z",
+        "next" : "2026-11-08T07:30:00Z",
+        "nextFive" : [
+          "2026-10-30T06:30:00Z",
+          "2026-10-31T06:30:00Z",
+          "2026-11-01T07:30:00Z",
+          "2026-11-02T07:30:00Z",
+          "2026-11-03T07:30:00Z"
+        ],
+        "stored" : {
+          "cron" : "30 2 * * *"
+        },
+        "title" : "cron 30 2 * * *"
+      },
+      "input" : {
+        "base" : "2026-10-30T05:30:00Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-11-07T07:43:20Z",
+        "operation" : "cron",
+        "text" : "30 2 * * *",
+        "until" : null,
+        "zone" : "America/New_York"
+      },
+      "name" : "cron \"30 2 * * *\" America/New_York 2026-10-30T05:30:00Z"
+    },
+    {
+      "expected" : {
+        "latest" : "2026-11-07T06:30:00Z",
+        "next" : "2026-11-08T06:30:00Z",
+        "nextFive" : [
+          "2026-10-31T05:30:00Z",
+          "2026-11-01T05:30:00Z",
+          "2026-11-02T06:30:00Z",
+          "2026-11-03T06:30:00Z",
+          "2026-11-04T06:30:00Z"
+        ],
+        "stored" : {
+          "cron" : "30 1 * * *"
+        },
+        "title" : "cron 30 1 * * *"
+      },
+      "input" : {
+        "base" : "2026-10-30T05:30:00Z",
+        "left" : null,
+        "locale" : "en_US",
+        "now" : "2026-11-07T07:43:20Z",
+        "operation" : "cron",
+        "text" : "30 1 * * *",
+        "until" : null,
+        "zone" : "America/New_York"
+      },
+      "name" : "cron \"30 1 * * *\" America/New_York 2026-10-30T05:30:00Z"
+    }
+  ]
+}

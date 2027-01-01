@@ -1,0 +1,813 @@
+{
+  "cases" : [
+    {
+      "expected" : 60,
+      "input" : {
+        "operation" : "duration",
+        "text" : "1m"
+      },
+      "name" : "duration \"1m\""
+    },
+    {
+      "expected" : 5400,
+      "input" : {
+        "operation" : "duration",
+        "text" : "90m"
+      },
+      "name" : "duration \"90m\""
+    },
+    {
+      "expected" : 10800,
+      "input" : {
+        "operation" : "duration",
+        "text" : "3h"
+      },
+      "name" : "duration \"3h\""
+    },
+    {
+      "expected" : 172800,
+      "input" : {
+        "operation" : "duration",
+        "text" : "2d"
+      },
+      "name" : "duration \"2d\""
+    },
+    {
+      "expected" : 604800,
+      "input" : {
+        "operation" : "duration",
+        "text" : "1w"
+      },
+      "name" : "duration \"1w\""
+    },
+    {
+      "expected" : 129600,
+      "input" : {
+        "operation" : "duration",
+        "text" : "1d12h"
+      },
+      "name" : "duration \"1d12h\""
+    },
+    {
+      "expected" : 9000,
+      "input" : {
+        "operation" : "duration",
+        "text" : "2H30M"
+      },
+      "name" : "duration \"2H30M\""
+    },
+    {
+      "expected" : 120,
+      "input" : {
+        "operation" : "duration",
+        "text" : "1m1m"
+      },
+      "name" : "duration \"1m1m\""
+    },
+    {
+      "expected" : 60,
+      "input" : {
+        "operation" : "duration",
+        "text" : "000001m"
+      },
+      "name" : "duration \"000001m\""
+    },
+    {
+      "expected" : 31622400,
+      "input" : {
+        "operation" : "duration",
+        "text" : "366d"
+      },
+      "name" : "duration \"366d\""
+    },
+    {
+      "expected" : 31622400,
+      "input" : {
+        "operation" : "duration",
+        "text" : "52w2d"
+      },
+      "name" : "duration \"52w2d\""
+    },
+    {
+      "expected" : {
+        "error" : "--in must be between 1 minute and 366 days"
+      },
+      "input" : {
+        "operation" : "duration",
+        "text" : "0m"
+      },
+      "name" : "duration \"0m\""
+    },
+    {
+      "expected" : {
+        "error" : "--in must be between 1 minute and 366 days"
+      },
+      "input" : {
+        "operation" : "duration",
+        "text" : "367d"
+      },
+      "name" : "duration \"367d\""
+    },
+    {
+      "expected" : {
+        "error" : "--in must be between 1 minute and 366 days"
+      },
+      "input" : {
+        "operation" : "duration",
+        "text" : "366d1m"
+      },
+      "name" : "duration \"366d1m\""
+    },
+    {
+      "expected" : {
+        "error" : "--in takes a duration like 90m, 3h, 2d, 1w or 1d12h, not '1000000m'"
+      },
+      "input" : {
+        "operation" : "duration",
+        "text" : "1000000m"
+      },
+      "name" : "duration \"1000000m\""
+    },
+    {
+      "expected" : {
+        "error" : "--in takes a duration like 90m, 3h, 2d, 1w or 1d12h, not '1'"
+      },
+      "input" : {
+        "operation" : "duration",
+        "text" : "1"
+      },
+      "name" : "duration \"1\""
+    },
+    {
+      "expected" : {
+        "error" : "--in takes a duration like 90m, 3h, 2d, 1w or 1d12h, not '1s'"
+      },
+      "input" : {
+        "operation" : "duration",
+        "text" : "1s"
+      },
+      "name" : "duration \"1s\""
+    },
+    {
+      "expected" : {
+        "error" : "--in takes a duration like 90m, 3h, 2d, 1w or 1d12h, not '1.5h'"
+      },
+      "input" : {
+        "operation" : "duration",
+        "text" : "1.5h"
+      },
+      "name" : "duration \"1.5h\""
+    },
+    {
+      "expected" : {
+        "error" : "--in takes a duration like 90m, 3h, 2d, 1w or 1d12h, not '-1h'"
+      },
+      "input" : {
+        "operation" : "duration",
+        "text" : "-1h"
+      },
+      "name" : "duration \"-1h\""
+    },
+    {
+      "expected" : {
+        "error" : "--in takes a duration like 90m, 3h, 2d, 1w or 1d12h, not '+1h'"
+      },
+      "input" : {
+        "operation" : "duration",
+        "text" : "+1h"
+      },
+      "name" : "duration \"+1h\""
+    },
+    {
+      "expected" : {
+        "error" : "--in takes a duration like 90m, 3h, 2d, 1w or 1d12h, not ' 1h'"
+      },
+      "input" : {
+        "operation" : "duration",
+        "text" : " 1h"
+      },
+      "name" : "duration \" 1h\""
+    },
+    {
+      "expected" : {
+        "error" : "--in takes a duration like 90m, 3h, 2d, 1w or 1d12h, not '1h '"
+      },
+      "input" : {
+        "operation" : "duration",
+        "text" : "1h "
+      },
+      "name" : "duration \"1h \""
+    },
+    {
+      "expected" : {
+        "error" : "--in takes a duration like 90m, 3h, 2d, 1w or 1d12h, not '1h 2m'"
+      },
+      "input" : {
+        "operation" : "duration",
+        "text" : "1h 2m"
+      },
+      "name" : "duration \"1h 2m\""
+    },
+    {
+      "expected" : {
+        "error" : "--in takes a duration like 90m, 3h, 2d, 1w or 1d12h, not 'tomorrow'"
+      },
+      "input" : {
+        "operation" : "duration",
+        "text" : "tomorrow"
+      },
+      "name" : "duration \"tomorrow\""
+    },
+    {
+      "expected" : {
+        "error" : "--in takes a duration like 90m, 3h, 2d, 1w or 1d12h, not ''"
+      },
+      "input" : {
+        "operation" : "duration",
+        "text" : ""
+      },
+      "name" : "duration \"\""
+    },
+    {
+      "expected" : {
+        "error" : "--in takes a duration like 90m, 3h, 2d, 1w or 1d12h, not '1h\n'"
+      },
+      "input" : {
+        "operation" : "duration",
+        "text" : "1h\n"
+      },
+      "name" : "duration \"1h\\n\""
+    },
+    {
+      "expected" : "2027-02-01T09:00:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "2027-02-01",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"2027-02-01\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : "2027-02-01T14:05:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "2027-02-01 14:05",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"2027-02-01 14:05\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : "2027-02-01T14:05:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "2027-02-01T14:05",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"2027-02-01T14:05\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : "2027-02-01T09:00:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : " 2027-02-01 ",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \" 2027-02-01 \" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : "2027-01-15T09:00:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "09:00",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"09:00\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : "2027-01-15T09:00:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "9:00",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"9:00\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : "2027-01-16T08:00:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "08:00",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"08:00\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : "2027-01-15T23:59:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "23:59",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"23:59\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : "2027-02-01T09:00:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "2027-02-01T09:00:00Z",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"2027-02-01T09:00:00Z\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : "2027-02-01T03:30:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "2027-02-01T09:00:00+05:30",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"2027-02-01T09:00:00+05:30\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : "2027-02-01T14:00:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "2027-02-01T09:00:00-05:00",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"2027-02-01T09:00:00-05:00\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : "2027-02-01T09:00:00.250Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "2027-02-01T09:00:00.250Z",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"2027-02-01T09:00:00.250Z\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : "2028-02-29T09:00:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "2028-02-29",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"2028-02-29\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : {
+        "error" : "--at takes YYYY-MM-DD HH:MM, YYYY-MM-DD, HH:MM or an ISO 8601 time with an offset, not '2027-02-29'"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "2027-02-29",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"2027-02-29\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : {
+        "error" : "--at takes YYYY-MM-DD HH:MM, YYYY-MM-DD, HH:MM or an ISO 8601 time with an offset, not '2027-04-31'"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "2027-04-31",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"2027-04-31\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : {
+        "error" : "--at takes YYYY-MM-DD HH:MM, YYYY-MM-DD, HH:MM or an ISO 8601 time with an offset, not '2027-00-01'"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "2027-00-01",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"2027-00-01\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : {
+        "error" : "--at takes YYYY-MM-DD HH:MM, YYYY-MM-DD, HH:MM or an ISO 8601 time with an offset, not '2027-13-01'"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "2027-13-01",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"2027-13-01\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : {
+        "error" : "--at takes YYYY-MM-DD HH:MM, YYYY-MM-DD, HH:MM or an ISO 8601 time with an offset, not '2027-02-01 24:00'"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "2027-02-01 24:00",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"2027-02-01 24:00\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : {
+        "error" : "--at takes YYYY-MM-DD HH:MM, YYYY-MM-DD, HH:MM or an ISO 8601 time with an offset, not '2027-02-01 00:60'"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "2027-02-01 00:60",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"2027-02-01 00:60\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : {
+        "error" : "--at takes YYYY-MM-DD HH:MM, YYYY-MM-DD, HH:MM or an ISO 8601 time with an offset, not '24:00'"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "24:00",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"24:00\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : {
+        "error" : "--at takes YYYY-MM-DD HH:MM, YYYY-MM-DD, HH:MM or an ISO 8601 time with an offset, not '9:0'"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "9:0",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"9:0\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : {
+        "error" : "--at takes YYYY-MM-DD HH:MM, YYYY-MM-DD, HH:MM or an ISO 8601 time with an offset, not '09:60'"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "09:60",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"09:60\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : {
+        "error" : "--at takes YYYY-MM-DD HH:MM, YYYY-MM-DD, HH:MM or an ISO 8601 time with an offset, not '2027-2-1'"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "2027-2-1",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"2027-2-1\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : {
+        "error" : "--at takes YYYY-MM-DD HH:MM, YYYY-MM-DD, HH:MM or an ISO 8601 time with an offset, not '2027-02-01T09:00:00'"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "2027-02-01T09:00:00",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"2027-02-01T09:00:00\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : {
+        "error" : "--at 2027-01-01 is in the past"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "2027-01-01",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"2027-01-01\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : {
+        "error" : "--at 2027-01-15 08:00 is in the past"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "2027-01-15 08:00",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"2027-01-15 08:00\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : {
+        "error" : "--at takes YYYY-MM-DD HH:MM, YYYY-MM-DD, HH:MM or an ISO 8601 time with an offset, not 'noon'"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "noon",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"noon\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : {
+        "error" : "--at takes YYYY-MM-DD HH:MM, YYYY-MM-DD, HH:MM or an ISO 8601 time with an offset, not ''"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : {
+        "error" : "--at takes YYYY-MM-DD HH:MM, YYYY-MM-DD, HH:MM or an ISO 8601 time with an offset, not '09:00\n'"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "date",
+        "text" : "09:00\n",
+        "zone" : "UTC"
+      },
+      "name" : "date UTC \"09:00\\n\" from 2027-01-15T08:00:00Z"
+    },
+    {
+      "expected" : "2026-03-29T07:00:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-28T23:30:00Z",
+        "operation" : "date",
+        "text" : "2026-03-29",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "date Europe/Berlin \"2026-03-29\" from 2026-03-28T23:30:00Z"
+    },
+    {
+      "expected" : "2026-03-29T01:30:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-28T23:30:00Z",
+        "operation" : "date",
+        "text" : "2026-03-29 02:30",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "date Europe/Berlin \"2026-03-29 02:30\" from 2026-03-28T23:30:00Z"
+    },
+    {
+      "expected" : "2026-03-29T01:00:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-28T23:30:00Z",
+        "operation" : "date",
+        "text" : "02:30",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "date Europe/Berlin \"02:30\" from 2026-03-28T23:30:00Z"
+    },
+    {
+      "expected" : "2026-03-29T01:30:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-28T23:30:00Z",
+        "operation" : "date",
+        "text" : "2026-03-29 03:30",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "date Europe/Berlin \"2026-03-29 03:30\" from 2026-03-28T23:30:00Z"
+    },
+    {
+      "expected" : "2026-03-30T00:30:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-29T01:15:00Z",
+        "operation" : "date",
+        "text" : "02:30",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "date Europe/Berlin \"02:30\" from 2026-03-29T01:15:00Z"
+    },
+    {
+      "expected" : "2026-10-25T08:00:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-10-24T23:30:00Z",
+        "operation" : "date",
+        "text" : "2026-10-25",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "date Europe/Berlin \"2026-10-25\" from 2026-10-24T23:30:00Z"
+    },
+    {
+      "expected" : "2026-10-25T00:30:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-10-24T23:30:00Z",
+        "operation" : "date",
+        "text" : "2026-10-25 02:30",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "date Europe/Berlin \"2026-10-25 02:30\" from 2026-10-24T23:30:00Z"
+    },
+    {
+      "expected" : "2026-10-25T00:30:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-10-24T23:30:00Z",
+        "operation" : "date",
+        "text" : "02:30",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "date Europe/Berlin \"02:30\" from 2026-10-24T23:30:00Z"
+    },
+    {
+      "expected" : "2026-10-25T02:30:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-10-24T23:30:00Z",
+        "operation" : "date",
+        "text" : "2026-10-25 03:30",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "date Europe/Berlin \"2026-10-25 03:30\" from 2026-10-24T23:30:00Z"
+    },
+    {
+      "expected" : "2026-10-25T01:30:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-10-25T00:40:00Z",
+        "operation" : "date",
+        "text" : "02:30",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "date Europe/Berlin \"02:30\" from 2026-10-25T00:40:00Z"
+    },
+    {
+      "expected" : "2026-03-08T13:00:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-08T05:30:00Z",
+        "operation" : "date",
+        "text" : "2026-03-08",
+        "zone" : "America/New_York"
+      },
+      "name" : "date America/New_York \"2026-03-08\" from 2026-03-08T05:30:00Z"
+    },
+    {
+      "expected" : "2026-03-08T07:30:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-08T05:30:00Z",
+        "operation" : "date",
+        "text" : "2026-03-08 02:30",
+        "zone" : "America/New_York"
+      },
+      "name" : "date America/New_York \"2026-03-08 02:30\" from 2026-03-08T05:30:00Z"
+    },
+    {
+      "expected" : "2026-03-08T07:00:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-08T05:30:00Z",
+        "operation" : "date",
+        "text" : "02:30",
+        "zone" : "America/New_York"
+      },
+      "name" : "date America/New_York \"02:30\" from 2026-03-08T05:30:00Z"
+    },
+    {
+      "expected" : "2026-03-08T07:30:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-08T05:30:00Z",
+        "operation" : "date",
+        "text" : "2026-03-08 03:30",
+        "zone" : "America/New_York"
+      },
+      "name" : "date America/New_York \"2026-03-08 03:30\" from 2026-03-08T05:30:00Z"
+    },
+    {
+      "expected" : "2026-03-09T06:30:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-08T07:15:00Z",
+        "operation" : "date",
+        "text" : "02:30",
+        "zone" : "America/New_York"
+      },
+      "name" : "date America/New_York \"02:30\" from 2026-03-08T07:15:00Z"
+    },
+    {
+      "expected" : "2026-11-01T14:00:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-11-01T04:30:00Z",
+        "operation" : "date",
+        "text" : "2026-11-01",
+        "zone" : "America/New_York"
+      },
+      "name" : "date America/New_York \"2026-11-01\" from 2026-11-01T04:30:00Z"
+    },
+    {
+      "expected" : "2026-11-01T05:30:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-11-01T04:30:00Z",
+        "operation" : "date",
+        "text" : "2026-11-01 01:30",
+        "zone" : "America/New_York"
+      },
+      "name" : "date America/New_York \"2026-11-01 01:30\" from 2026-11-01T04:30:00Z"
+    },
+    {
+      "expected" : "2026-11-01T05:30:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-11-01T04:30:00Z",
+        "operation" : "date",
+        "text" : "01:30",
+        "zone" : "America/New_York"
+      },
+      "name" : "date America/New_York \"01:30\" from 2026-11-01T04:30:00Z"
+    },
+    {
+      "expected" : "2026-11-01T08:30:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-11-01T04:30:00Z",
+        "operation" : "date",
+        "text" : "2026-11-01 03:30",
+        "zone" : "America/New_York"
+      },
+      "name" : "date America/New_York \"2026-11-01 03:30\" from 2026-11-01T04:30:00Z"
+    },
+    {
+      "expected" : "2026-11-01T06:30:00Z",
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-11-01T05:40:00Z",
+        "operation" : "date",
+        "text" : "01:30",
+        "zone" : "America/New_York"
+      },
+      "name" : "date America/New_York \"01:30\" from 2026-11-01T05:40:00Z"
+    }
+  ]
+}

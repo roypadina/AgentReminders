@@ -1,0 +1,1748 @@
+{
+  "cases" : [
+    {
+      "expected" : {
+        "body" : "Reminder",
+        "flow" : "reminder-due",
+        "priority" : 3,
+        "tags" : [
+          "alarm_clock"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "due",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "remind claude folder due"
+    },
+    {
+      "expected" : {
+        "body" : "Ran automatically: Reminder",
+        "flow" : "automatic-run",
+        "priority" : 3,
+        "tags" : [
+          "white_check_mark"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "ran",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "remind claude folder ran"
+    },
+    {
+      "expected" : {
+        "body" : "Automatic run failed: Reminder",
+        "flow" : "automatic-run",
+        "priority" : 4,
+        "tags" : [
+          "warning"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "failed",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "remind claude folder failed"
+    },
+    {
+      "expected" : {
+        "body" : "Expired by its late rule: Reminder",
+        "flow" : "reminder-expired",
+        "priority" : 2,
+        "tags" : [
+          "hourglass"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "expired",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "remind claude folder expired"
+    },
+    {
+      "expected" : {
+        "body" : "Resume Claude session · project",
+        "flow" : "reminder-due",
+        "priority" : 3,
+        "tags" : [
+          "alarm_clock"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "due",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume claude folder due"
+    },
+    {
+      "expected" : {
+        "body" : "Ran automatically: Resume Claude session · project",
+        "flow" : "automatic-run",
+        "priority" : 3,
+        "tags" : [
+          "white_check_mark"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "ran",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume claude folder ran"
+    },
+    {
+      "expected" : {
+        "body" : "Automatic run failed: Resume Claude session · project",
+        "flow" : "automatic-run",
+        "priority" : 4,
+        "tags" : [
+          "warning"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "failed",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume claude folder failed"
+    },
+    {
+      "expected" : {
+        "body" : "Expired by its late rule: Resume Claude session · project",
+        "flow" : "reminder-expired",
+        "priority" : 2,
+        "tags" : [
+          "hourglass"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "expired",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume claude folder expired"
+    },
+    {
+      "expected" : {
+        "body" : "Resume Claude session",
+        "flow" : "reminder-due",
+        "priority" : 3,
+        "tags" : [
+          "alarm_clock"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "due",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "~",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume claude home due"
+    },
+    {
+      "expected" : {
+        "body" : "Ran automatically: Resume Claude session",
+        "flow" : "automatic-run",
+        "priority" : 3,
+        "tags" : [
+          "white_check_mark"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "ran",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "~",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume claude home ran"
+    },
+    {
+      "expected" : {
+        "body" : "Automatic run failed: Resume Claude session",
+        "flow" : "automatic-run",
+        "priority" : 4,
+        "tags" : [
+          "warning"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "failed",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "~",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume claude home failed"
+    },
+    {
+      "expected" : {
+        "body" : "Expired by its late rule: Resume Claude session",
+        "flow" : "reminder-expired",
+        "priority" : 2,
+        "tags" : [
+          "hourglass"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "expired",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "~",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume claude home expired"
+    },
+    {
+      "expected" : {
+        "body" : "Resume Claude session\nLate by 2h",
+        "flow" : "reminder-due",
+        "priority" : 3,
+        "tags" : [
+          "alarm_clock"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "due",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "/",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "handledAt" : "2027-01-15T08:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume claude root due"
+    },
+    {
+      "expected" : {
+        "body" : "Ran automatically: Resume Claude session\nLate by 2h",
+        "flow" : "automatic-run",
+        "priority" : 3,
+        "tags" : [
+          "white_check_mark"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "ran",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "/",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "handledAt" : "2027-01-15T08:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume claude root ran"
+    },
+    {
+      "expected" : {
+        "body" : "Automatic run failed: Resume Claude session\nLate by 2h",
+        "flow" : "automatic-run",
+        "priority" : 4,
+        "tags" : [
+          "warning"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "failed",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "/",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "handledAt" : "2027-01-15T08:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume claude root failed"
+    },
+    {
+      "expected" : {
+        "body" : "Expired by its late rule: Resume Claude session\nLate by 2h",
+        "flow" : "reminder-expired",
+        "priority" : 2,
+        "tags" : [
+          "hourglass"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "expired",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "/",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "handledAt" : "2027-01-15T08:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume claude root expired"
+    },
+    {
+      "expected" : {
+        "body" : "Resume Claude session",
+        "flow" : "reminder-due",
+        "priority" : 3,
+        "tags" : [
+          "alarm_clock"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "due",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume claude no folder due"
+    },
+    {
+      "expected" : {
+        "body" : "Ran automatically: Resume Claude session",
+        "flow" : "automatic-run",
+        "priority" : 3,
+        "tags" : [
+          "white_check_mark"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "ran",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume claude no folder ran"
+    },
+    {
+      "expected" : {
+        "body" : "Automatic run failed: Resume Claude session",
+        "flow" : "automatic-run",
+        "priority" : 4,
+        "tags" : [
+          "warning"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "failed",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume claude no folder failed"
+    },
+    {
+      "expected" : {
+        "body" : "Expired by its late rule: Resume Claude session",
+        "flow" : "reminder-expired",
+        "priority" : 2,
+        "tags" : [
+          "hourglass"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "expired",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume claude no folder expired"
+    },
+    {
+      "expected" : {
+        "body" : "Run a command · project\nLate by 2h · rule: a different command",
+        "flow" : "reminder-due",
+        "priority" : 3,
+        "tags" : [
+          "alarm_clock"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "due",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "handledAt" : "2027-01-15T08:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+            {
+              "after" : 3600,
+              "text" : "echo other",
+              "then" : "command"
+            }
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume claude late override due"
+    },
+    {
+      "expected" : {
+        "message" : "Run a command · project\nLate by 2h · rule: a different command\n\nsender: agent-reminders@mac\nflow: reminder-due\nevent: 20270115-080000-abcd\nlog: macOS log, subsystem com.padina.agentreminders",
+        "priority" : 3,
+        "tags" : [
+          "agent-reminders",
+          "alarm_clock"
+        ],
+        "title" : "Agent Reminders · Check the sample",
+        "topic" : "sample-topic"
+      },
+      "input" : {
+        "event" : "20270115-080000-abcd",
+        "message" : {
+          "body" : "Run a command · project\nLate by 2h · rule: a different command",
+          "flow" : "reminder-due",
+          "priority" : 3,
+          "tags" : [
+            "alarm_clock"
+          ],
+          "title" : "Agent Reminders · Check the sample"
+        },
+        "operation" : "payload",
+        "topic" : "sample-topic"
+      },
+      "machine" : true,
+      "name" : "payload due"
+    },
+    {
+      "expected" : {
+        "body" : "Ran automatically: Run a command · project\nLate by 2h · rule: a different command",
+        "flow" : "automatic-run",
+        "priority" : 3,
+        "tags" : [
+          "white_check_mark"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "ran",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "handledAt" : "2027-01-15T08:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+            {
+              "after" : 3600,
+              "text" : "echo other",
+              "then" : "command"
+            }
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume claude late override ran"
+    },
+    {
+      "expected" : {
+        "message" : "Ran automatically: Run a command · project\nLate by 2h · rule: a different command\n\nsender: agent-reminders@mac\nflow: automatic-run\nevent: 20270115-080000-abcd\nlog: macOS log, subsystem com.padina.agentreminders",
+        "priority" : 3,
+        "tags" : [
+          "agent-reminders",
+          "white_check_mark"
+        ],
+        "title" : "Agent Reminders · Check the sample",
+        "topic" : "sample-topic"
+      },
+      "input" : {
+        "event" : "20270115-080000-abcd",
+        "message" : {
+          "body" : "Ran automatically: Run a command · project\nLate by 2h · rule: a different command",
+          "flow" : "automatic-run",
+          "priority" : 3,
+          "tags" : [
+            "white_check_mark"
+          ],
+          "title" : "Agent Reminders · Check the sample"
+        },
+        "operation" : "payload",
+        "topic" : "sample-topic"
+      },
+      "machine" : true,
+      "name" : "payload ran"
+    },
+    {
+      "expected" : {
+        "body" : "Automatic run failed: Run a command · project\nLate by 2h · rule: a different command",
+        "flow" : "automatic-run",
+        "priority" : 4,
+        "tags" : [
+          "warning"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "failed",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "handledAt" : "2027-01-15T08:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+            {
+              "after" : 3600,
+              "text" : "echo other",
+              "then" : "command"
+            }
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume claude late override failed"
+    },
+    {
+      "expected" : {
+        "message" : "Automatic run failed: Run a command · project\nLate by 2h · rule: a different command\n\nsender: agent-reminders@mac\nflow: automatic-run\nevent: 20270115-080000-abcd\nlog: macOS log, subsystem com.padina.agentreminders",
+        "priority" : 4,
+        "tags" : [
+          "agent-reminders",
+          "warning"
+        ],
+        "title" : "Agent Reminders · Check the sample",
+        "topic" : "sample-topic"
+      },
+      "input" : {
+        "event" : "20270115-080000-abcd",
+        "message" : {
+          "body" : "Automatic run failed: Run a command · project\nLate by 2h · rule: a different command",
+          "flow" : "automatic-run",
+          "priority" : 4,
+          "tags" : [
+            "warning"
+          ],
+          "title" : "Agent Reminders · Check the sample"
+        },
+        "operation" : "payload",
+        "topic" : "sample-topic"
+      },
+      "machine" : true,
+      "name" : "payload failed"
+    },
+    {
+      "expected" : {
+        "body" : "Expired by its late rule: Run a command · project\nLate by 2h · rule: a different command",
+        "flow" : "reminder-expired",
+        "priority" : 2,
+        "tags" : [
+          "hourglass"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "expired",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "handledAt" : "2027-01-15T08:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+            {
+              "after" : 3600,
+              "text" : "echo other",
+              "then" : "command"
+            }
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume claude late override expired"
+    },
+    {
+      "expected" : {
+        "message" : "Expired by its late rule: Run a command · project\nLate by 2h · rule: a different command\n\nsender: agent-reminders@mac\nflow: reminder-expired\nevent: 20270115-080000-abcd\nlog: macOS log, subsystem com.padina.agentreminders",
+        "priority" : 2,
+        "tags" : [
+          "agent-reminders",
+          "hourglass"
+        ],
+        "title" : "Agent Reminders · Check the sample",
+        "topic" : "sample-topic"
+      },
+      "input" : {
+        "event" : "20270115-080000-abcd",
+        "message" : {
+          "body" : "Expired by its late rule: Run a command · project\nLate by 2h · rule: a different command",
+          "flow" : "reminder-expired",
+          "priority" : 2,
+          "tags" : [
+            "hourglass"
+          ],
+          "title" : "Agent Reminders · Check the sample"
+        },
+        "operation" : "payload",
+        "topic" : "sample-topic"
+      },
+      "machine" : true,
+      "name" : "payload expired"
+    },
+    {
+      "expected" : {
+        "body" : "Resume Codex session · project",
+        "flow" : "reminder-due",
+        "priority" : 3,
+        "tags" : [
+          "alarm_clock"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "due",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "codex",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume codex folder due"
+    },
+    {
+      "expected" : {
+        "body" : "Ran automatically: Resume Codex session · project",
+        "flow" : "automatic-run",
+        "priority" : 3,
+        "tags" : [
+          "white_check_mark"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "ran",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "codex",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume codex folder ran"
+    },
+    {
+      "expected" : {
+        "body" : "Automatic run failed: Resume Codex session · project",
+        "flow" : "automatic-run",
+        "priority" : 4,
+        "tags" : [
+          "warning"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "failed",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "codex",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume codex folder failed"
+    },
+    {
+      "expected" : {
+        "body" : "Expired by its late rule: Resume Codex session · project",
+        "flow" : "reminder-expired",
+        "priority" : 2,
+        "tags" : [
+          "hourglass"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "expired",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "resume",
+          "agent" : "codex",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "resume codex folder expired"
+    },
+    {
+      "expected" : {
+        "body" : "New Claude session · project",
+        "flow" : "reminder-due",
+        "priority" : 3,
+        "tags" : [
+          "alarm_clock"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "due",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "new",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "new claude folder due"
+    },
+    {
+      "expected" : {
+        "body" : "Ran automatically: New Claude session · project",
+        "flow" : "automatic-run",
+        "priority" : 3,
+        "tags" : [
+          "white_check_mark"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "ran",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "new",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "new claude folder ran"
+    },
+    {
+      "expected" : {
+        "body" : "Automatic run failed: New Claude session · project",
+        "flow" : "automatic-run",
+        "priority" : 4,
+        "tags" : [
+          "warning"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "failed",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "new",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "new claude folder failed"
+    },
+    {
+      "expected" : {
+        "body" : "Expired by its late rule: New Claude session · project",
+        "flow" : "reminder-expired",
+        "priority" : 2,
+        "tags" : [
+          "hourglass"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "expired",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "new",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "new claude folder expired"
+    },
+    {
+      "expected" : {
+        "body" : "New Codex session · project",
+        "flow" : "reminder-due",
+        "priority" : 3,
+        "tags" : [
+          "alarm_clock"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "due",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "new",
+          "agent" : "codex",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "new codex folder due"
+    },
+    {
+      "expected" : {
+        "body" : "Ran automatically: New Codex session · project",
+        "flow" : "automatic-run",
+        "priority" : 3,
+        "tags" : [
+          "white_check_mark"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "ran",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "new",
+          "agent" : "codex",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "new codex folder ran"
+    },
+    {
+      "expected" : {
+        "body" : "Automatic run failed: New Codex session · project",
+        "flow" : "automatic-run",
+        "priority" : 4,
+        "tags" : [
+          "warning"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "failed",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "new",
+          "agent" : "codex",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "new codex folder failed"
+    },
+    {
+      "expected" : {
+        "body" : "Expired by its late rule: New Codex session · project",
+        "flow" : "reminder-expired",
+        "priority" : 2,
+        "tags" : [
+          "hourglass"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "expired",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "new",
+          "agent" : "codex",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "new codex folder expired"
+    },
+    {
+      "expected" : {
+        "body" : "Run a command · project",
+        "flow" : "reminder-due",
+        "priority" : 3,
+        "tags" : [
+          "alarm_clock"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "due",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "command",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "command claude folder due"
+    },
+    {
+      "expected" : {
+        "body" : "Ran automatically: Run a command · project",
+        "flow" : "automatic-run",
+        "priority" : 3,
+        "tags" : [
+          "white_check_mark"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "ran",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "command",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "command claude folder ran"
+    },
+    {
+      "expected" : {
+        "body" : "Automatic run failed: Run a command · project",
+        "flow" : "automatic-run",
+        "priority" : 4,
+        "tags" : [
+          "warning"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "failed",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "command",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "command claude folder failed"
+    },
+    {
+      "expected" : {
+        "body" : "Expired by its late rule: Run a command · project",
+        "flow" : "reminder-expired",
+        "priority" : 2,
+        "tags" : [
+          "hourglass"
+        ],
+        "title" : "Agent Reminders · Check the sample"
+      },
+      "input" : {
+        "event" : "expired",
+        "home" : "{home}",
+        "operation" : "message",
+        "reminder" : {
+          "action" : "command",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "echo hidden",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}/project",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "Private sample notes",
+          "prompt" : "Check this.",
+          "sessionID" : "example-session-001",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "command claude folder expired"
+    },
+    {
+      "expected" : null,
+      "input" : {
+        "operation" : "fallbackTarget",
+        "url" : ""
+      },
+      "name" : "fallback \"\""
+    },
+    {
+      "expected" : null,
+      "input" : {
+        "operation" : "fallbackTarget",
+        "url" : "example.invalid/topic"
+      },
+      "name" : "fallback \"example.invalid/topic\""
+    },
+    {
+      "expected" : null,
+      "input" : {
+        "operation" : "fallbackTarget",
+        "url" : "https://example.invalid"
+      },
+      "name" : "fallback \"https://example.invalid\""
+    },
+    {
+      "expected" : null,
+      "input" : {
+        "operation" : "fallbackTarget",
+        "url" : "https://example.invalid/"
+      },
+      "name" : "fallback \"https://example.invalid/\""
+    },
+    {
+      "expected" : {
+        "root" : "https://example.invalid",
+        "topic" : "topic"
+      },
+      "input" : {
+        "operation" : "fallbackTarget",
+        "url" : "https://example.invalid/topic"
+      },
+      "name" : "fallback \"https://example.invalid/topic\""
+    },
+    {
+      "expected" : {
+        "root" : "https://example.invalid:8443",
+        "topic" : "topic"
+      },
+      "input" : {
+        "operation" : "fallbackTarget",
+        "url" : "https://example.invalid:8443/prefix/topic?sample=1"
+      },
+      "name" : "fallback \"https://example.invalid:8443/prefix/topic?sample=1\""
+    },
+    {
+      "expected" : {
+        "root" : "http://example.invalid",
+        "topic" : "channel one"
+      },
+      "input" : {
+        "operation" : "fallbackTarget",
+        "url" : "http://example.invalid/channel%20one"
+      },
+      "name" : "fallback \"http://example.invalid/channel%20one\""
+    },
+    {
+      "expected" : null,
+      "input" : {
+        "operation" : "fallbackTarget",
+        "url" : "https://[::1]:8443/topic"
+      },
+      "name" : "fallback \"https://[::1]:8443/topic\""
+    },
+    {
+      "expected" : null,
+      "input" : {
+        "operation" : "fallbackTarget",
+        "url" : "mailto:test@example.invalid"
+      },
+      "name" : "fallback \"mailto:test@example.invalid\""
+    },
+    {
+      "expected" : {
+        "root" : "https://example.invalid",
+        "topic" : "topic"
+      },
+      "input" : {
+        "operation" : "fallbackTarget",
+        "url" : "https://example.invalid/topic/"
+      },
+      "name" : "fallback \"https://example.invalid/topic/\""
+    }
+  ]
+}

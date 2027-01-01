@@ -1,0 +1,2038 @@
+{
+  "cases" : [
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : null,
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : null,
+        "path" : "{home}/file-0-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "missing repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : null,
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : null,
+        "path" : "{home}/file-0-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "missing repair=true"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : "",
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "",
+        "path" : "{home}/file-1-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "zero bytes repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : "",
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "",
+        "path" : "{home}/file-1-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "zero bytes repair=true"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : "{}",
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{}",
+        "path" : "{home}/file-2-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "empty object repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : "{}",
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{}",
+        "path" : "{home}/file-2-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "empty object repair=true"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-18T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-18T08:00:00Z\",\n      \"id\" : \"abcd0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"A title  with spaces\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\"}]}",
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+            {
+              "action" : "remind",
+              "agent" : "claude",
+              "auto" : false,
+              "closedBy" : "",
+              "closeWhenDone" : false,
+              "command" : "",
+              "createdAt" : "2027-01-18T08:00:00Z",
+              "createdBy" : "cli",
+              "dueAt" : "2027-01-18T08:00:00Z",
+              "id" : "abcd0001",
+              "lateRules" : [
+
+              ],
+              "notes" : "",
+              "prompt" : "",
+              "status" : "scheduled",
+              "title" : "A title  with spaces"
+            }
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\"}]}",
+        "path" : "{home}/file-3-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "old reminder repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-18T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-18T08:00:00Z\",\n      \"id\" : \"abcd0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"A title  with spaces\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\"}]}",
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+            {
+              "action" : "remind",
+              "agent" : "claude",
+              "auto" : false,
+              "closedBy" : "",
+              "closeWhenDone" : false,
+              "command" : "",
+              "createdAt" : "2027-01-18T08:00:00Z",
+              "createdBy" : "cli",
+              "dueAt" : "2027-01-18T08:00:00Z",
+              "id" : "abcd0001",
+              "lateRules" : [
+
+              ],
+              "notes" : "",
+              "prompt" : "",
+              "status" : "scheduled",
+              "title" : "A title  with spaces"
+            }
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\"}]}",
+        "path" : "{home}/file-3-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "old reminder repair=true"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 0\n}",
+        "afterNoChange" : "{\"version\":0,\"reminders\":[]}",
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 0
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"version\":0,\"reminders\":[]}",
+        "path" : "{home}/file-4-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "version zero repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 0\n}",
+        "afterNoChange" : "{\"version\":0,\"reminders\":[]}",
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 0
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"version\":0,\"reminders\":[]}",
+        "path" : "{home}/file-4-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "version zero repair=true"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : "{\"version\":null,\"reminders\":null}",
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"version\":null,\"reminders\":null}",
+        "path" : "{home}/file-5-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "null defaults repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : "{\"version\":null,\"reminders\":null}",
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"version\":null,\"reminders\":null}",
+        "path" : "{home}/file-5-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "null defaults repair=true"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-18T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-18T08:00:00Z\",\n      \"id\" : \"abcd0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"A\\/B ✨\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"A title  with spaces\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"extra\":{\"any\":true},\"notes\":\"A/B ✨\"}]}",
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+            {
+              "action" : "remind",
+              "agent" : "claude",
+              "auto" : false,
+              "closedBy" : "",
+              "closeWhenDone" : false,
+              "command" : "",
+              "createdAt" : "2027-01-18T08:00:00Z",
+              "createdBy" : "cli",
+              "dueAt" : "2027-01-18T08:00:00Z",
+              "id" : "abcd0001",
+              "lateRules" : [
+
+              ],
+              "notes" : "A/B ✨",
+              "prompt" : "",
+              "status" : "scheduled",
+              "title" : "A title  with spaces"
+            }
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"extra\":{\"any\":true},\"notes\":\"A/B ✨\"}]}",
+        "path" : "{home}/file-6-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "unknown keys repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-18T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-18T08:00:00Z\",\n      \"id\" : \"abcd0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"A\\/B ✨\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"A title  with spaces\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"extra\":{\"any\":true},\"notes\":\"A/B ✨\"}]}",
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+            {
+              "action" : "remind",
+              "agent" : "claude",
+              "auto" : false,
+              "closedBy" : "",
+              "closeWhenDone" : false,
+              "command" : "",
+              "createdAt" : "2027-01-18T08:00:00Z",
+              "createdBy" : "cli",
+              "dueAt" : "2027-01-18T08:00:00Z",
+              "id" : "abcd0001",
+              "lateRules" : [
+
+              ],
+              "notes" : "A/B ✨",
+              "prompt" : "",
+              "status" : "scheduled",
+              "title" : "A title  with spaces"
+            }
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"extra\":{\"any\":true},\"notes\":\"A/B ✨\"}]}",
+        "path" : "{home}/file-6-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "unknown keys repair=true"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-18T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-18T08:00:00Z\",\n      \"id\" : \"abcd0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"A title  with spaces\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"originAgent\":\"other\",\"originSessionID\":5,\"sessionName\":[],\"subject\":null}]}",
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+            {
+              "action" : "remind",
+              "agent" : "claude",
+              "auto" : false,
+              "closedBy" : "",
+              "closeWhenDone" : false,
+              "command" : "",
+              "createdAt" : "2027-01-18T08:00:00Z",
+              "createdBy" : "cli",
+              "dueAt" : "2027-01-18T08:00:00Z",
+              "id" : "abcd0001",
+              "lateRules" : [
+
+              ],
+              "notes" : "",
+              "prompt" : "",
+              "status" : "scheduled",
+              "title" : "A title  with spaces"
+            }
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"originAgent\":\"other\",\"originSessionID\":5,\"sessionName\":[],\"subject\":null}]}",
+        "path" : "{home}/file-7-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "display keys wrong type repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-18T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-18T08:00:00Z\",\n      \"id\" : \"abcd0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"A title  with spaces\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"originAgent\":\"other\",\"originSessionID\":5,\"sessionName\":[],\"subject\":null}]}",
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+            {
+              "action" : "remind",
+              "agent" : "claude",
+              "auto" : false,
+              "closedBy" : "",
+              "closeWhenDone" : false,
+              "command" : "",
+              "createdAt" : "2027-01-18T08:00:00Z",
+              "createdBy" : "cli",
+              "dueAt" : "2027-01-18T08:00:00Z",
+              "id" : "abcd0001",
+              "lateRules" : [
+
+              ],
+              "notes" : "",
+              "prompt" : "",
+              "status" : "scheduled",
+              "title" : "A title  with spaces"
+            }
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"originAgent\":\"other\",\"originSessionID\":5,\"sessionName\":[],\"subject\":null}]}",
+        "path" : "{home}/file-7-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "display keys wrong type repair=true"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-18T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-18T08:00:00Z\",\n      \"id\" : \"abcd0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"A title  with spaces\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"repeating\":{\"count\":0,\"unit\":\"d\"}}]}",
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+            {
+              "action" : "remind",
+              "agent" : "claude",
+              "auto" : false,
+              "closedBy" : "",
+              "closeWhenDone" : false,
+              "command" : "",
+              "createdAt" : "2027-01-18T08:00:00Z",
+              "createdBy" : "cli",
+              "dueAt" : "2027-01-18T08:00:00Z",
+              "id" : "abcd0001",
+              "lateRules" : [
+
+              ],
+              "notes" : "",
+              "prompt" : "",
+              "status" : "scheduled",
+              "title" : "A title  with spaces"
+            }
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"repeating\":{\"count\":0,\"unit\":\"d\"}}]}",
+        "path" : "{home}/file-8-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "invalid repeating is dropped repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-18T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-18T08:00:00Z\",\n      \"id\" : \"abcd0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"A title  with spaces\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"repeating\":{\"count\":0,\"unit\":\"d\"}}]}",
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+            {
+              "action" : "remind",
+              "agent" : "claude",
+              "auto" : false,
+              "closedBy" : "",
+              "closeWhenDone" : false,
+              "command" : "",
+              "createdAt" : "2027-01-18T08:00:00Z",
+              "createdBy" : "cli",
+              "dueAt" : "2027-01-18T08:00:00Z",
+              "id" : "abcd0001",
+              "lateRules" : [
+
+              ],
+              "notes" : "",
+              "prompt" : "",
+              "status" : "scheduled",
+              "title" : "A title  with spaces"
+            }
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"repeating\":{\"count\":0,\"unit\":\"d\"}}]}",
+        "path" : "{home}/file-8-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "invalid repeating is dropped repair=true"
+    },
+    {
+      "expected" : {
+        "after" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"lateRules\":[{\"after\":-1,\"then\":\"run\"}]}]}",
+        "afterNoChange" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"lateRules\":[{\"after\":-1,\"then\":\"run\"}]}]}",
+        "broken" : null,
+        "failure" : "{home}/file-9-false/reminders.json is unreadable; nothing was changed (fix the file or move it aside)",
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"lateRules\":[{\"after\":-1,\"then\":\"run\"}]}]}",
+        "path" : "{home}/file-9-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "bad late rule is dropped repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : null,
+        "broken" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"lateRules\":[{\"after\":-1,\"then\":\"run\"}]}]}",
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : true
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"lateRules\":[{\"after\":-1,\"then\":\"run\"}]}]}",
+        "path" : "{home}/file-9-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "bad late rule is dropped repair=true"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"codex\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-18T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"cwd\" : \"{home}\\/work\",\n      \"dueAt\" : \"2027-01-18T08:00:00Z\",\n      \"id\" : \"abcd0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"push\" : false,\n      \"status\" : \"scheduled\",\n      \"title\" : \"A title  with spaces\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"auto\":false,\"prompt\":null,\"push\":false,\"agent\":\"codex\",\"cwd\":\"{home}/work\"}]}",
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+            {
+              "action" : "remind",
+              "agent" : "codex",
+              "auto" : false,
+              "closedBy" : "",
+              "closeWhenDone" : false,
+              "command" : "",
+              "createdAt" : "2027-01-18T08:00:00Z",
+              "createdBy" : "cli",
+              "cwd" : "{home}/work",
+              "dueAt" : "2027-01-18T08:00:00Z",
+              "id" : "abcd0001",
+              "lateRules" : [
+
+              ],
+              "notes" : "",
+              "prompt" : "",
+              "push" : false,
+              "status" : "scheduled",
+              "title" : "A title  with spaces"
+            }
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"auto\":false,\"prompt\":null,\"push\":false,\"agent\":\"codex\",\"cwd\":\"{home}/work\"}]}",
+        "path" : "{home}/file-10-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "explicit defaults repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"codex\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-18T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"cwd\" : \"{home}\\/work\",\n      \"dueAt\" : \"2027-01-18T08:00:00Z\",\n      \"id\" : \"abcd0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"push\" : false,\n      \"status\" : \"scheduled\",\n      \"title\" : \"A title  with spaces\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"auto\":false,\"prompt\":null,\"push\":false,\"agent\":\"codex\",\"cwd\":\"{home}/work\"}]}",
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+            {
+              "action" : "remind",
+              "agent" : "codex",
+              "auto" : false,
+              "closedBy" : "",
+              "closeWhenDone" : false,
+              "command" : "",
+              "createdAt" : "2027-01-18T08:00:00Z",
+              "createdBy" : "cli",
+              "cwd" : "{home}/work",
+              "dueAt" : "2027-01-18T08:00:00Z",
+              "id" : "abcd0001",
+              "lateRules" : [
+
+              ],
+              "notes" : "",
+              "prompt" : "",
+              "push" : false,
+              "status" : "scheduled",
+              "title" : "A title  with spaces"
+            }
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"auto\":false,\"prompt\":null,\"push\":false,\"agent\":\"codex\",\"cwd\":\"{home}/work\"}]}",
+        "path" : "{home}/file-10-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "explicit defaults repair=true"
+    },
+    {
+      "expected" : {
+        "after" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"action\":\"other\"}]}",
+        "afterNoChange" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"action\":\"other\"}]}",
+        "broken" : null,
+        "failure" : "{home}/file-11-false/reminders.json is unreadable; nothing was changed (fix the file or move it aside)",
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"action\":\"other\"}]}",
+        "path" : "{home}/file-11-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "unknown action repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : null,
+        "broken" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"action\":\"other\"}]}",
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : true
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"action\":\"other\"}]}",
+        "path" : "{home}/file-11-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "unknown action repair=true"
+    },
+    {
+      "expected" : {
+        "after" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"status\":\"other\"}]}",
+        "afterNoChange" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"status\":\"other\"}]}",
+        "broken" : null,
+        "failure" : "{home}/file-12-false/reminders.json is unreadable; nothing was changed (fix the file or move it aside)",
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"status\":\"other\"}]}",
+        "path" : "{home}/file-12-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "unknown status repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : null,
+        "broken" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"status\":\"other\"}]}",
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : true
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"status\":\"other\"}]}",
+        "path" : "{home}/file-12-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "unknown status repair=true"
+    },
+    {
+      "expected" : {
+        "after" : "{\"reminders\":{}}",
+        "afterNoChange" : "{\"reminders\":{}}",
+        "broken" : null,
+        "failure" : "{home}/file-13-false/reminders.json is unreadable; nothing was changed (fix the file or move it aside)",
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":{}}",
+        "path" : "{home}/file-13-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "wrong collection type repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : null,
+        "broken" : "{\"reminders\":{}}",
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : true
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":{}}",
+        "path" : "{home}/file-13-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "wrong collection type repair=true"
+    },
+    {
+      "expected" : {
+        "after" : "{\"version\":\"1\"}",
+        "afterNoChange" : "{\"version\":\"1\"}",
+        "broken" : null,
+        "failure" : "{home}/file-14-false/reminders.json is unreadable; nothing was changed (fix the file or move it aside)",
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"version\":\"1\"}",
+        "path" : "{home}/file-14-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "wrong version type repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : null,
+        "broken" : "{\"version\":\"1\"}",
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : true
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"version\":\"1\"}",
+        "path" : "{home}/file-14-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "wrong version type repair=true"
+    },
+    {
+      "expected" : {
+        "after" : "{\"version\":2,\"reminders\":[]}",
+        "afterNoChange" : "{\"version\":2,\"reminders\":[]}",
+        "broken" : null,
+        "failure" : "{home}/file-15-false/reminders.json is from a newer version of Agent Reminders (file version 2); update Agent Reminders. Nothing was changed",
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"version\":2,\"reminders\":[]}",
+        "path" : "{home}/file-15-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "too new repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\"version\":2,\"reminders\":[]}",
+        "afterNoChange" : "{\"version\":2,\"reminders\":[]}",
+        "broken" : null,
+        "failure" : "{home}/file-15-true/reminders.json is from a newer version of Agent Reminders (file version 2); update Agent Reminders. Nothing was changed",
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"version\":2,\"reminders\":[]}",
+        "path" : "{home}/file-15-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "too new repair=true"
+    },
+    {
+      "expected" : {
+        "after" : "{\"version\":9,\"reminders\":false}",
+        "afterNoChange" : "{\"version\":9,\"reminders\":false}",
+        "broken" : null,
+        "failure" : "{home}/file-16-false/reminders.json is from a newer version of Agent Reminders (file version 9); update Agent Reminders. Nothing was changed",
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"version\":9,\"reminders\":false}",
+        "path" : "{home}/file-16-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "too new before reading rows repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\"version\":9,\"reminders\":false}",
+        "afterNoChange" : "{\"version\":9,\"reminders\":false}",
+        "broken" : null,
+        "failure" : "{home}/file-16-true/reminders.json is from a newer version of Agent Reminders (file version 9); update Agent Reminders. Nothing was changed",
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"version\":9,\"reminders\":false}",
+        "path" : "{home}/file-16-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "too new before reading rows repair=true"
+    },
+    {
+      "expected" : {
+        "after" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"Sample\"}]}",
+        "afterNoChange" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"Sample\"}]}",
+        "broken" : null,
+        "failure" : "{home}/file-17-false/reminders.json is unreadable; nothing was changed (fix the file or move it aside)",
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"Sample\"}]}",
+        "path" : "{home}/file-17-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "bad required fields repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : null,
+        "broken" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"Sample\"}]}",
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : true
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"Sample\"}]}",
+        "path" : "{home}/file-17-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "bad required fields repair=true"
+    },
+    {
+      "expected" : {
+        "after" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"Sample\",\"dueAt\":\"invalid\"}]}",
+        "afterNoChange" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"Sample\",\"dueAt\":\"invalid\"}]}",
+        "broken" : null,
+        "failure" : "{home}/file-18-false/reminders.json is unreadable; nothing was changed (fix the file or move it aside)",
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"Sample\",\"dueAt\":\"invalid\"}]}",
+        "path" : "{home}/file-18-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "bad date repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : null,
+        "broken" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"Sample\",\"dueAt\":\"invalid\"}]}",
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : true
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"Sample\",\"dueAt\":\"invalid\"}]}",
+        "path" : "{home}/file-18-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "bad date repair=true"
+    },
+    {
+      "expected" : {
+        "after" : "{\"reminders\":[",
+        "afterNoChange" : "{\"reminders\":[",
+        "broken" : null,
+        "failure" : "{home}/file-19-false/reminders.json is unreadable; nothing was changed (fix the file or move it aside)",
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[",
+        "path" : "{home}/file-19-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "partial JSON repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : null,
+        "broken" : "{\"reminders\":[",
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : true
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[",
+        "path" : "{home}/file-19-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "partial JSON repair=true"
+    },
+    {
+      "expected" : {
+        "after" : "[]",
+        "afterNoChange" : "[]",
+        "broken" : null,
+        "failure" : "{home}/file-20-false/reminders.json is unreadable; nothing was changed (fix the file or move it aside)",
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "[]",
+        "path" : "{home}/file-20-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "top-level array repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : null,
+        "broken" : "[]",
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : true
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "[]",
+        "path" : "{home}/file-20-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "top-level array repair=true"
+    },
+    {
+      "expected" : {
+        "after" : " \n\t",
+        "afterNoChange" : " \n\t",
+        "broken" : null,
+        "failure" : "{home}/file-21-false/reminders.json is unreadable; nothing was changed (fix the file or move it aside)",
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : " \n\t",
+        "path" : "{home}/file-21-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "whitespace only repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : null,
+        "broken" : " \n\t",
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : true
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : " \n\t",
+        "path" : "{home}/file-21-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "whitespace only repair=true"
+    },
+    {
+      "expected" : {
+        "after" : {
+          "base64" : "//7/"
+        },
+        "afterNoChange" : {
+          "base64" : "//7/"
+        },
+        "broken" : null,
+        "failure" : "{home}/file-22-false/reminders.json is unreadable; nothing was changed (fix the file or move it aside)",
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : {
+          "base64" : "//7/"
+        },
+        "path" : "{home}/file-22-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "invalid UTF-8 repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : null,
+        "broken" : {
+          "base64" : "//7/"
+        },
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+
+          ],
+          "version" : 1
+        },
+        "repaired" : true
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : {
+          "base64" : "//7/"
+        },
+        "path" : "{home}/file-22-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "invalid UTF-8 repair=true"
+    }
+  ]
+}

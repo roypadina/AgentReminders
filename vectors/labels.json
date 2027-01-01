@@ -1,0 +1,1280 @@
+{
+  "cases" : [
+    {
+      "expected" : "Mar 6, 6:20 PM",
+      "input" : {
+        "date" : "2026-03-06T18:20:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "UTC"
+      },
+      "name" : "label en_US UTC -86400"
+    },
+    {
+      "expected" : "Today, 6:20 PM",
+      "input" : {
+        "date" : "2026-03-07T18:20:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "UTC"
+      },
+      "name" : "label en_US UTC 0"
+    },
+    {
+      "expected" : "Today, 6:50 PM",
+      "input" : {
+        "date" : "2026-03-07T18:50:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "UTC"
+      },
+      "name" : "label en_US UTC 1800"
+    },
+    {
+      "expected" : "Tomorrow, 6:20 PM",
+      "input" : {
+        "date" : "2026-03-08T18:20:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "UTC"
+      },
+      "name" : "label en_US UTC 86400"
+    },
+    {
+      "expected" : "Mon, 6:20 PM",
+      "input" : {
+        "date" : "2026-03-09T18:20:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "UTC"
+      },
+      "name" : "label en_US UTC 172800"
+    },
+    {
+      "expected" : "Fri, 6:20 PM",
+      "input" : {
+        "date" : "2026-03-13T18:20:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "UTC"
+      },
+      "name" : "label en_US UTC 518400"
+    },
+    {
+      "expected" : "Mar 14, 6:20 PM",
+      "input" : {
+        "date" : "2026-03-14T18:20:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "UTC"
+      },
+      "name" : "label en_US UTC 604800"
+    },
+    {
+      "expected" : "Apr 6, 6:20 PM",
+      "input" : {
+        "date" : "2026-04-06T18:20:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "UTC"
+      },
+      "name" : "label en_US UTC 2592000"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-07T18:30:00Z",
+        "title" : "10 Minutes"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "minutes10",
+        "zone" : "UTC"
+      },
+      "name" : "option en_US UTC minutes10"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-07T19:20:00Z",
+        "title" : "1 Hour"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "hour1",
+        "zone" : "UTC"
+      },
+      "name" : "option en_US UTC hour1"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-07T21:20:00Z",
+        "title" : "3 Hours"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "hours3",
+        "zone" : "UTC"
+      },
+      "name" : "option en_US UTC hours3"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-08T09:00:00Z",
+        "title" : "Tomorrow at 9:00"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "tomorrow",
+        "zone" : "UTC"
+      },
+      "name" : "option en_US UTC tomorrow"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-10T09:00:00Z",
+        "title" : "In 3 Days"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "days3",
+        "zone" : "UTC"
+      },
+      "name" : "option en_US UTC days3"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-14T09:00:00Z",
+        "title" : "Next Week"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "week",
+        "zone" : "UTC"
+      },
+      "name" : "option en_US UTC week"
+    },
+    {
+      "expected" : "Mar 6, 7:20 PM",
+      "input" : {
+        "date" : "2026-03-06T18:20:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "label en_US Europe/Berlin -86400"
+    },
+    {
+      "expected" : "Today, 7:20 PM",
+      "input" : {
+        "date" : "2026-03-07T18:20:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "label en_US Europe/Berlin 0"
+    },
+    {
+      "expected" : "Today, 7:50 PM",
+      "input" : {
+        "date" : "2026-03-07T18:50:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "label en_US Europe/Berlin 1800"
+    },
+    {
+      "expected" : "Tomorrow, 7:20 PM",
+      "input" : {
+        "date" : "2026-03-08T18:20:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "label en_US Europe/Berlin 86400"
+    },
+    {
+      "expected" : "Mon, 7:20 PM",
+      "input" : {
+        "date" : "2026-03-09T18:20:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "label en_US Europe/Berlin 172800"
+    },
+    {
+      "expected" : "Fri, 7:20 PM",
+      "input" : {
+        "date" : "2026-03-13T18:20:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "label en_US Europe/Berlin 518400"
+    },
+    {
+      "expected" : "Mar 14, 7:20 PM",
+      "input" : {
+        "date" : "2026-03-14T18:20:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "label en_US Europe/Berlin 604800"
+    },
+    {
+      "expected" : "Apr 6, 8:20 PM",
+      "input" : {
+        "date" : "2026-04-06T18:20:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "label en_US Europe/Berlin 2592000"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-07T18:30:00Z",
+        "title" : "10 Minutes"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "minutes10",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "option en_US Europe/Berlin minutes10"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-07T19:20:00Z",
+        "title" : "1 Hour"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "hour1",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "option en_US Europe/Berlin hour1"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-07T21:20:00Z",
+        "title" : "3 Hours"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "hours3",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "option en_US Europe/Berlin hours3"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-08T08:00:00Z",
+        "title" : "Tomorrow at 9:00"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "tomorrow",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "option en_US Europe/Berlin tomorrow"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-10T08:00:00Z",
+        "title" : "In 3 Days"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "days3",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "option en_US Europe/Berlin days3"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-14T08:00:00Z",
+        "title" : "Next Week"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "week",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "option en_US Europe/Berlin week"
+    },
+    {
+      "expected" : "Mar 6, 1:20 PM",
+      "input" : {
+        "date" : "2026-03-06T18:20:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "America/New_York"
+      },
+      "name" : "label en_US America/New_York -86400"
+    },
+    {
+      "expected" : "Today, 1:20 PM",
+      "input" : {
+        "date" : "2026-03-07T18:20:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "America/New_York"
+      },
+      "name" : "label en_US America/New_York 0"
+    },
+    {
+      "expected" : "Today, 1:50 PM",
+      "input" : {
+        "date" : "2026-03-07T18:50:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "America/New_York"
+      },
+      "name" : "label en_US America/New_York 1800"
+    },
+    {
+      "expected" : "Tomorrow, 2:20 PM",
+      "input" : {
+        "date" : "2026-03-08T18:20:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "America/New_York"
+      },
+      "name" : "label en_US America/New_York 86400"
+    },
+    {
+      "expected" : "Mon, 2:20 PM",
+      "input" : {
+        "date" : "2026-03-09T18:20:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "America/New_York"
+      },
+      "name" : "label en_US America/New_York 172800"
+    },
+    {
+      "expected" : "Fri, 2:20 PM",
+      "input" : {
+        "date" : "2026-03-13T18:20:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "America/New_York"
+      },
+      "name" : "label en_US America/New_York 518400"
+    },
+    {
+      "expected" : "Mar 14, 2:20 PM",
+      "input" : {
+        "date" : "2026-03-14T18:20:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "America/New_York"
+      },
+      "name" : "label en_US America/New_York 604800"
+    },
+    {
+      "expected" : "Apr 6, 2:20 PM",
+      "input" : {
+        "date" : "2026-04-06T18:20:00Z",
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "America/New_York"
+      },
+      "name" : "label en_US America/New_York 2592000"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-07T18:30:00Z",
+        "title" : "10 Minutes"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "minutes10",
+        "zone" : "America/New_York"
+      },
+      "name" : "option en_US America/New_York minutes10"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-07T19:20:00Z",
+        "title" : "1 Hour"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "hour1",
+        "zone" : "America/New_York"
+      },
+      "name" : "option en_US America/New_York hour1"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-07T21:20:00Z",
+        "title" : "3 Hours"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "hours3",
+        "zone" : "America/New_York"
+      },
+      "name" : "option en_US America/New_York hours3"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-08T13:00:00Z",
+        "title" : "Tomorrow at 9:00"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "tomorrow",
+        "zone" : "America/New_York"
+      },
+      "name" : "option en_US America/New_York tomorrow"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-10T13:00:00Z",
+        "title" : "In 3 Days"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "days3",
+        "zone" : "America/New_York"
+      },
+      "name" : "option en_US America/New_York days3"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-14T13:00:00Z",
+        "title" : "Next Week"
+      },
+      "input" : {
+        "locale" : "en_US",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "week",
+        "zone" : "America/New_York"
+      },
+      "name" : "option en_US America/New_York week"
+    },
+    {
+      "expected" : "6 Mar, 18:20",
+      "input" : {
+        "date" : "2026-03-06T18:20:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "UTC"
+      },
+      "name" : "label en_GB UTC -86400"
+    },
+    {
+      "expected" : "Today, 18:20",
+      "input" : {
+        "date" : "2026-03-07T18:20:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "UTC"
+      },
+      "name" : "label en_GB UTC 0"
+    },
+    {
+      "expected" : "Today, 18:50",
+      "input" : {
+        "date" : "2026-03-07T18:50:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "UTC"
+      },
+      "name" : "label en_GB UTC 1800"
+    },
+    {
+      "expected" : "Tomorrow, 18:20",
+      "input" : {
+        "date" : "2026-03-08T18:20:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "UTC"
+      },
+      "name" : "label en_GB UTC 86400"
+    },
+    {
+      "expected" : "Mon, 18:20",
+      "input" : {
+        "date" : "2026-03-09T18:20:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "UTC"
+      },
+      "name" : "label en_GB UTC 172800"
+    },
+    {
+      "expected" : "Fri, 18:20",
+      "input" : {
+        "date" : "2026-03-13T18:20:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "UTC"
+      },
+      "name" : "label en_GB UTC 518400"
+    },
+    {
+      "expected" : "14 Mar, 18:20",
+      "input" : {
+        "date" : "2026-03-14T18:20:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "UTC"
+      },
+      "name" : "label en_GB UTC 604800"
+    },
+    {
+      "expected" : "6 Apr, 18:20",
+      "input" : {
+        "date" : "2026-04-06T18:20:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "UTC"
+      },
+      "name" : "label en_GB UTC 2592000"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-07T18:30:00Z",
+        "title" : "10 Minutes"
+      },
+      "input" : {
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "minutes10",
+        "zone" : "UTC"
+      },
+      "name" : "option en_GB UTC minutes10"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-07T19:20:00Z",
+        "title" : "1 Hour"
+      },
+      "input" : {
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "hour1",
+        "zone" : "UTC"
+      },
+      "name" : "option en_GB UTC hour1"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-07T21:20:00Z",
+        "title" : "3 Hours"
+      },
+      "input" : {
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "hours3",
+        "zone" : "UTC"
+      },
+      "name" : "option en_GB UTC hours3"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-08T09:00:00Z",
+        "title" : "Tomorrow at 9:00"
+      },
+      "input" : {
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "tomorrow",
+        "zone" : "UTC"
+      },
+      "name" : "option en_GB UTC tomorrow"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-10T09:00:00Z",
+        "title" : "In 3 Days"
+      },
+      "input" : {
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "days3",
+        "zone" : "UTC"
+      },
+      "name" : "option en_GB UTC days3"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-14T09:00:00Z",
+        "title" : "Next Week"
+      },
+      "input" : {
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "week",
+        "zone" : "UTC"
+      },
+      "name" : "option en_GB UTC week"
+    },
+    {
+      "expected" : "6 Mar, 19:20",
+      "input" : {
+        "date" : "2026-03-06T18:20:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "label en_GB Europe/Berlin -86400"
+    },
+    {
+      "expected" : "Today, 19:20",
+      "input" : {
+        "date" : "2026-03-07T18:20:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "label en_GB Europe/Berlin 0"
+    },
+    {
+      "expected" : "Today, 19:50",
+      "input" : {
+        "date" : "2026-03-07T18:50:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "label en_GB Europe/Berlin 1800"
+    },
+    {
+      "expected" : "Tomorrow, 19:20",
+      "input" : {
+        "date" : "2026-03-08T18:20:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "label en_GB Europe/Berlin 86400"
+    },
+    {
+      "expected" : "Mon, 19:20",
+      "input" : {
+        "date" : "2026-03-09T18:20:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "label en_GB Europe/Berlin 172800"
+    },
+    {
+      "expected" : "Fri, 19:20",
+      "input" : {
+        "date" : "2026-03-13T18:20:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "label en_GB Europe/Berlin 518400"
+    },
+    {
+      "expected" : "14 Mar, 19:20",
+      "input" : {
+        "date" : "2026-03-14T18:20:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "label en_GB Europe/Berlin 604800"
+    },
+    {
+      "expected" : "6 Apr, 20:20",
+      "input" : {
+        "date" : "2026-04-06T18:20:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "label en_GB Europe/Berlin 2592000"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-07T18:30:00Z",
+        "title" : "10 Minutes"
+      },
+      "input" : {
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "minutes10",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "option en_GB Europe/Berlin minutes10"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-07T19:20:00Z",
+        "title" : "1 Hour"
+      },
+      "input" : {
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "hour1",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "option en_GB Europe/Berlin hour1"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-07T21:20:00Z",
+        "title" : "3 Hours"
+      },
+      "input" : {
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "hours3",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "option en_GB Europe/Berlin hours3"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-08T08:00:00Z",
+        "title" : "Tomorrow at 9:00"
+      },
+      "input" : {
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "tomorrow",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "option en_GB Europe/Berlin tomorrow"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-10T08:00:00Z",
+        "title" : "In 3 Days"
+      },
+      "input" : {
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "days3",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "option en_GB Europe/Berlin days3"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-14T08:00:00Z",
+        "title" : "Next Week"
+      },
+      "input" : {
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "week",
+        "zone" : "Europe/Berlin"
+      },
+      "name" : "option en_GB Europe/Berlin week"
+    },
+    {
+      "expected" : "6 Mar, 13:20",
+      "input" : {
+        "date" : "2026-03-06T18:20:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "America/New_York"
+      },
+      "name" : "label en_GB America/New_York -86400"
+    },
+    {
+      "expected" : "Today, 13:20",
+      "input" : {
+        "date" : "2026-03-07T18:20:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "America/New_York"
+      },
+      "name" : "label en_GB America/New_York 0"
+    },
+    {
+      "expected" : "Today, 13:50",
+      "input" : {
+        "date" : "2026-03-07T18:50:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "America/New_York"
+      },
+      "name" : "label en_GB America/New_York 1800"
+    },
+    {
+      "expected" : "Tomorrow, 14:20",
+      "input" : {
+        "date" : "2026-03-08T18:20:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "America/New_York"
+      },
+      "name" : "label en_GB America/New_York 86400"
+    },
+    {
+      "expected" : "Mon, 14:20",
+      "input" : {
+        "date" : "2026-03-09T18:20:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "America/New_York"
+      },
+      "name" : "label en_GB America/New_York 172800"
+    },
+    {
+      "expected" : "Fri, 14:20",
+      "input" : {
+        "date" : "2026-03-13T18:20:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "America/New_York"
+      },
+      "name" : "label en_GB America/New_York 518400"
+    },
+    {
+      "expected" : "14 Mar, 14:20",
+      "input" : {
+        "date" : "2026-03-14T18:20:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "America/New_York"
+      },
+      "name" : "label en_GB America/New_York 604800"
+    },
+    {
+      "expected" : "6 Apr, 14:20",
+      "input" : {
+        "date" : "2026-04-06T18:20:00Z",
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "label",
+        "zone" : "America/New_York"
+      },
+      "name" : "label en_GB America/New_York 2592000"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-07T18:30:00Z",
+        "title" : "10 Minutes"
+      },
+      "input" : {
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "minutes10",
+        "zone" : "America/New_York"
+      },
+      "name" : "option en_GB America/New_York minutes10"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-07T19:20:00Z",
+        "title" : "1 Hour"
+      },
+      "input" : {
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "hour1",
+        "zone" : "America/New_York"
+      },
+      "name" : "option en_GB America/New_York hour1"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-07T21:20:00Z",
+        "title" : "3 Hours"
+      },
+      "input" : {
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "hours3",
+        "zone" : "America/New_York"
+      },
+      "name" : "option en_GB America/New_York hours3"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-08T13:00:00Z",
+        "title" : "Tomorrow at 9:00"
+      },
+      "input" : {
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "tomorrow",
+        "zone" : "America/New_York"
+      },
+      "name" : "option en_GB America/New_York tomorrow"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-10T13:00:00Z",
+        "title" : "In 3 Days"
+      },
+      "input" : {
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "days3",
+        "zone" : "America/New_York"
+      },
+      "name" : "option en_GB America/New_York days3"
+    },
+    {
+      "expected" : {
+        "date" : "2026-03-14T13:00:00Z",
+        "title" : "Next Week"
+      },
+      "input" : {
+        "locale" : "en_GB",
+        "now" : "2026-03-07T18:20:00Z",
+        "operation" : "option",
+        "option" : "week",
+        "zone" : "America/New_York"
+      },
+      "name" : "option en_GB America/New_York week"
+    },
+    {
+      "expected" : {
+        "quick" : [
+          "hour1",
+          "tomorrow",
+          "days3",
+          "week"
+        ],
+        "snooze" : [
+          "minutes10",
+          "hour1",
+          "hours3",
+          "tomorrow"
+        ]
+      },
+      "input" : {
+        "operation" : "optionOrder"
+      },
+      "name" : "option order"
+    },
+    {
+      "expected" : "now",
+      "input" : {
+        "date" : "2027-01-15T07:59:00Z",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "firesIn"
+      },
+      "name" : "firesIn -60"
+    },
+    {
+      "expected" : "now",
+      "input" : {
+        "date" : "2027-01-15T08:00:00Z",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "firesIn"
+      },
+      "name" : "firesIn 0"
+    },
+    {
+      "expected" : "now",
+      "input" : {
+        "date" : "2027-01-15T08:00:01Z",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "firesIn"
+      },
+      "name" : "firesIn 1"
+    },
+    {
+      "expected" : "now",
+      "input" : {
+        "date" : "2027-01-15T08:00:29Z",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "firesIn"
+      },
+      "name" : "firesIn 29"
+    },
+    {
+      "expected" : "1m",
+      "input" : {
+        "date" : "2027-01-15T08:00:30Z",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "firesIn"
+      },
+      "name" : "firesIn 30"
+    },
+    {
+      "expected" : "1m",
+      "input" : {
+        "date" : "2027-01-15T08:01:00Z",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "firesIn"
+      },
+      "name" : "firesIn 60"
+    },
+    {
+      "expected" : "1m",
+      "input" : {
+        "date" : "2027-01-15T08:01:29Z",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "firesIn"
+      },
+      "name" : "firesIn 89"
+    },
+    {
+      "expected" : "2m",
+      "input" : {
+        "date" : "2027-01-15T08:01:30Z",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "firesIn"
+      },
+      "name" : "firesIn 90"
+    },
+    {
+      "expected" : "1h",
+      "input" : {
+        "date" : "2027-01-15T08:59:59Z",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "firesIn"
+      },
+      "name" : "firesIn 3599"
+    },
+    {
+      "expected" : "1h",
+      "input" : {
+        "date" : "2027-01-15T09:00:00Z",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "firesIn"
+      },
+      "name" : "firesIn 3600"
+    },
+    {
+      "expected" : "1h 1m",
+      "input" : {
+        "date" : "2027-01-15T09:01:00Z",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "firesIn"
+      },
+      "name" : "firesIn 3660"
+    },
+    {
+      "expected" : "1d",
+      "input" : {
+        "date" : "2027-01-16T07:59:59Z",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "firesIn"
+      },
+      "name" : "firesIn 86399"
+    },
+    {
+      "expected" : "1d",
+      "input" : {
+        "date" : "2027-01-16T08:00:00Z",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "firesIn"
+      },
+      "name" : "firesIn 86400"
+    },
+    {
+      "expected" : "1d 1h",
+      "input" : {
+        "date" : "2027-01-16T09:01:00Z",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "firesIn"
+      },
+      "name" : "firesIn 90060"
+    },
+    {
+      "expected" : "7d",
+      "input" : {
+        "date" : "2027-01-22T08:00:00Z",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "firesIn"
+      },
+      "name" : "firesIn 604800"
+    },
+    {
+      "expected" : "8d",
+      "input" : {
+        "date" : "2027-01-23T08:00:00Z",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "firesIn"
+      },
+      "name" : "firesIn 691200"
+    },
+    {
+      "expected" : "1m",
+      "input" : {
+        "operation" : "durationText",
+        "seconds" : 60
+      },
+      "name" : "durationText 60"
+    },
+    {
+      "expected" : "1m",
+      "input" : {
+        "operation" : "durationText",
+        "seconds" : 90
+      },
+      "name" : "durationText 90"
+    },
+    {
+      "expected" : "59m",
+      "input" : {
+        "operation" : "durationText",
+        "seconds" : 3599
+      },
+      "name" : "durationText 3599"
+    },
+    {
+      "expected" : "1h",
+      "input" : {
+        "operation" : "durationText",
+        "seconds" : 3600
+      },
+      "name" : "durationText 3600"
+    },
+    {
+      "expected" : "1h1m",
+      "input" : {
+        "operation" : "durationText",
+        "seconds" : 3660
+      },
+      "name" : "durationText 3660"
+    },
+    {
+      "expected" : "1h",
+      "input" : {
+        "operation" : "durationText",
+        "seconds" : 3601
+      },
+      "name" : "durationText 3601"
+    },
+    {
+      "expected" : "1d",
+      "input" : {
+        "operation" : "durationText",
+        "seconds" : 86400
+      },
+      "name" : "durationText 86400"
+    },
+    {
+      "expected" : "1d1h",
+      "input" : {
+        "operation" : "durationText",
+        "seconds" : 90000
+      },
+      "name" : "durationText 90000"
+    },
+    {
+      "expected" : "7d",
+      "input" : {
+        "operation" : "durationText",
+        "seconds" : 604800
+      },
+      "name" : "durationText 604800"
+    },
+    {
+      "expected" : "8d",
+      "input" : {
+        "operation" : "durationText",
+        "seconds" : 691200
+      },
+      "name" : "durationText 691200"
+    }
+  ]
+}

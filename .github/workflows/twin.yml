@@ -1,0 +1,20 @@
+name: Twin
+
+# What moved on in the Windows app since the commit in twin-seen. See AGENTS.md. Not a required check.
+on:
+  # By hand until the Windows app has its first version: then also on each push to main and once a day, as in the sibling repos.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  twin:
+    uses: roypadina/PadinaDesignSystem/.github/workflows/twin.yml@d3b7b4bae58309f23fa0ed68857644c7565e6213
+    with:
+      repo: roypadina/AgentReminders-Windows
+      seen: twin-seen
+      code: |
+        src/Core
+        src/AppModel
