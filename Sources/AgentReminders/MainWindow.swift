@@ -59,16 +59,18 @@ final class MainWindow {
     static let shared = MainWindow()
     var store: Store?  // set once at launch
     private var window: NSWindow?
+    var isVisible: Bool { window?.isVisible == true }
     /// The window while it is key: a sheet's parent.
     var keyWindow: NSWindow? { window?.isKeyWindow == true ? window : nil }
 
-    func show(select id: String? = nil) {
+    func show(select id: String? = nil, history: Bool = false) {
         guard let store else { return }
-        if let id { store.reveal(id) }
+        if history { store.revealHistory() }
+        else if let id { store.reveal(id) }
         if window == nil {
-            let host = NSHostingController(rootView: MainView(store: store))
+            let host = NSHostingController(rootView: MainView(store: store, filter: history ? .history : nil))
             host.sceneBridgingOptions = [.toolbars, .title]  // SwiftUI .toolbar / .navigationTitle drive the NSWindow
-            let w = NSWindow(contentViewController: host)
+            let w = RemindersWindow(contentViewController: host)
             w.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             w.toolbarStyle = .unified
             w.title = "Agent Reminders"
@@ -80,5 +82,19 @@ final class MainWindow {
             window = w
         }
         if let window { AccessoryWindows.shared.show(window) }
+    }
+}
+
+/// The toolbar search is native AppKit chrome, so Command-F also works when no SwiftUI card has focus.
+/// `characters` with Command held is Latin on a Hebrew or Russian keyboard layout too.
+final class RemindersWindow: NSWindow {
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let modifiers = event.modifierFlags.intersection([.command, .shift, .control, .option])
+        if modifiers == .command, event.characters?.lowercased() == "f",
+           let search = toolbar?.items.lazy.compactMap({ $0 as? NSSearchToolbarItem }).first {
+            search.beginSearchInteraction()
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
     }
 }

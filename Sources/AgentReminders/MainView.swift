@@ -5,7 +5,7 @@ import SwiftUI
 
 /// The main window's sidebar: one row per state, with counts (§7.3).
 enum MainFilter: String, CaseIterable, Identifiable {
-    case due, upcoming, snoozed, done, dismissed, expired, all
+    case due, upcoming, snoozed, done, dismissed, expired, all, history
 
     var id: Self { self }
 
@@ -18,6 +18,7 @@ enum MainFilter: String, CaseIterable, Identifiable {
         case .dismissed: "Dismissed"
         case .expired: "Expired"
         case .all: "All"
+        case .history: "Notification History"
         }
     }
 
@@ -30,7 +31,13 @@ enum MainFilter: String, CaseIterable, Identifiable {
         case .dismissed: "xmark.circle"
         case .expired: "hourglass.bottomhalf.filled"
         case .all: "tray.full"
+        case .history: "clock.arrow.circlepath"
         }
+    }
+
+    static func usageValue(_ saved: String?) -> String {
+        guard let filter = saved.flatMap(Self.init(rawValue:)), filter != .history else { return "default" }
+        return filter.rawValue
     }
 
     func includes(_ r: Reminder, now: Date) -> Bool { self == .all || r.state(now: now).rawValue == rawValue }
@@ -111,11 +118,11 @@ struct MainView: View {
                 Section { ForEach([MainFilter.due, .upcoming, .snoozed]) { sidebarRow($0) } }
                 Section { ForEach([MainFilter.done, .dismissed, .expired]) { sidebarRow($0) } }
                 Section { sidebarRow(.all) }
+                Section { Label(MainFilter.history.title, systemImage: MainFilter.history.symbol).tag(MainFilter.history) }
             }
             .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 260)
         } detail: {
-            content
-                .disabled(store.fileProblem != nil)
+            detail
                 .safeAreaInset(edge: .top, spacing: 0) { if store.fileProblem != nil { FileProblemBanner(store: store).padding(10) } }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if store.copiedForAgent != nil, store.copyFeedback == .menu {
@@ -128,21 +135,23 @@ struct MainView: View {
                 .background(Look.theme.window)
         }
         .navigationTitle(current.title)
-        .searchable(text: $search, placement: .toolbar, prompt: "Search")
+        .searchable(text: $search, placement: .toolbar, prompt: current == .history ? "Search history" : "Search")
         .toolbar {
             ToolbarItemGroup {
                 Button("New Reminder", systemImage: "plus") { ReminderEditor.show(store: store, id: nil) }
                     .help("New Reminder")
                     .disabled(store.fileProblem != nil)
-                Menu {
-                    Picker("Group By", selection: $group) {
-                        ForEach(MainGroup.allCases) { Text($0.title).tag($0) }
+                if current != .history {
+                    Menu {
+                        Picker("Group By", selection: $group) {
+                            ForEach(MainGroup.allCases) { Text($0.title).tag($0) }
+                        }
+                        .pickerStyle(.inline)
+                    } label: {
+                        Label("Group By", systemImage: "rectangle.3.group")
                     }
-                    .pickerStyle(.inline)
-                } label: {
-                    Label("Group By", systemImage: "rectangle.3.group")
+                    .help("Group By: none, session, agent or folder")
                 }
-                .help("Group By: none, session, agent or folder")
             }
         }
         .sheet(item: $store.editing) { ReminderEditorView(store: store, request: $0) }
@@ -152,9 +161,18 @@ struct MainView: View {
         }
         .onChange(of: group) { if store.mode == .app { UserDefaults.standard.set(group.rawValue, forKey: DefaultsKey.mainGroup) } }
         .onChange(of: search) { prune() }
-        .onChange(of: store.reveals, initial: true) { showRevealed() }
+        .onChange(of: store.reveals, initial: true) { if !store.selection.isEmpty { showRevealed() } }
+        .onChange(of: store.historyOpens) { filter = .history }
         .frame(minWidth: 640, minHeight: 400)
         .windowLook()
+    }
+
+    @ViewBuilder private var detail: some View {
+        if current == .history {
+            HistoryPage(store: store, search: $search)
+        } else {
+            content.disabled(store.fileProblem != nil)
+        }
     }
 
     private func sidebarRow(_ f: MainFilter) -> some View {
@@ -243,7 +261,7 @@ struct MainView: View {
                 case .snoozed: PDEmpty("Nothing is snoozed", text: "Snoozed reminders wait here until their new time.", icon: "moon.zzz", role: .quiet)
                 case .expired: PDEmpty("Nothing has expired", text: "A reminder that was too late for its own rules expires here, without a pop-up.", icon: PDIcon(current.symbol), role: .quiet)
                 case .done, .dismissed: PDEmpty("No \(current.title.lowercased()) reminders", text: "\(current.title) reminders are kept here for 30 days.", icon: PDIcon(current.symbol), role: .quiet)
-                case .upcoming, .all:
+                case .upcoming, .all, .history:
                     PDEmpty("No reminders yet", text: "Your agents add them with agent-reminders add, or add one yourself.", icon: "clock.arrow.circlepath", role: .news) {
                         HStack(spacing: PDSpace.gap) {
                             Button("New Reminder", systemImage: "plus") { ReminderEditor.show(store: store, id: nil) }.pdButton(.filled, tip: "Add a reminder yourself (⌘N)")

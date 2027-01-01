@@ -338,24 +338,39 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
     }
 
     /// A successful Resume / Start Session: done, by "launch". `sessionID`: the resumed or the new Claude session's id.
-    public func launched(sessionID: String?, now: Date, automatic: Bool = false) -> Result<Reminder, Refusal> {
-        closed(.done, by: "launch", now: now).map { r in
-            var r = r
-            r.launchedAt = now
-            r.launchedSessionID = sessionID
-            r.clearAgentMarks()  // marks from an earlier fire (a seen due one, a Redo) are not this launch's
-            r.automaticRunAt = automatic ? now : nil
-            return r
+    public func launched(sessionID: String?, now: Date, automatic: Bool = false, fromClosed: Bool = false) -> Result<Reminder, Refusal> {
+        var r = self
+        if fromClosed {
+            guard !automatic, canRunFromHistory else { return .failure(.notScheduled(status)) }
+            r.status = .done
+            r.closedAt = now
+            r.closedBy = "launch"
+            r.repeating = nil  // a closed occurrence can run once without reviving its series
+            r.exitStatus = nil
+        } else {
+            switch closed(.done, by: "launch", now: now) {
+            case .success(let done): r = done
+            case .failure(let refusal): return .failure(refusal)
+            }
         }
+        r.launchedAt = now
+        r.launchedSessionID = sessionID
+        r.clearAgentMarks()  // marks from an earlier fire (a seen due one, a Redo) are not this launch's
+        r.automaticRunAt = automatic ? now : nil
+        return .success(r)
     }
 
-    /// A command run ended: its start and status are kept; status 0 marks it done by "launch" (when still scheduled).
-    public func ranCommand(status: Int32, startedAt: Date, now: Date) -> Reminder {
+    public var canRunFromHistory: Bool { status == .dismissed || status == .expired }
+
+    /// A command run ended: its start and status are kept; status 0 marks it done by "launch" (when still eligible).
+    public func ranCommand(status: Int32, startedAt: Date, now: Date, fromClosed: Bool = false) -> Reminder {
         var r = self
+        if status == 0, case .success(let done) = r.launched(sessionID: nil, now: now, fromClosed: fromClosed) {
+            r = done
+        }
         r.lastRunAt = startedAt
         r.exitStatus = Int(status)
-        guard status == 0, case .success(let done) = r.launched(sessionID: nil, now: now) else { return r }
-        return done
+        return r
     }
 
     /// `runs/<id>-<unix time>.log`: a command run's output. nil for an id that is not 8 hex characters (anything can

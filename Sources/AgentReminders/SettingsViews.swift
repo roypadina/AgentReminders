@@ -24,6 +24,7 @@ struct GeneralTab: View {
                     ForEach(Remind.Option.snooze, id: \.self) { Text($0.title).tag($0) }
                 }
             }
+            HistorySettingsGroup(store: store)
             PDGroup("Guide") {
                 PDBlock {
                     Button("Agent Reminders Guide") { GuideWindow.showTour() }
@@ -47,6 +48,22 @@ struct GeneralTab: View {
             }
         }
         .onAppear { usageData = UsageData.enabled }
+    }
+}
+
+struct HistorySettingsGroup: View {
+    let store: Store
+    var exampleQuestion: NoticeDaysQuestion.Change?
+
+    var body: some View {
+        PDGroup("Notification History", caption: "Kept on this Mac and never sent anywhere.") {
+            NoticeDaysSetting(days: exampleQuestion?.days ?? store.historyDays, countOlder: { store.countOlderHistory(days: $0) },
+                              apply: { store.setHistoryDays($0) })
+                .disabled(exampleQuestion != nil)
+            if let exampleQuestion {
+                NoticeDaysQuestion(change: exampleQuestion, cancel: {}, confirm: {})
+            }
+        }
     }
 }
 

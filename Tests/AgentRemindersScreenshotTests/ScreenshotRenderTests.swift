@@ -83,6 +83,68 @@ final class ScreenshotRenderTests: XCTestCase {
         }
     }
 
+    func test_renderNotificationHistory() throws {
+        guard let path = ProcessInfo.processInfo.environment["RENDER_DIR"] else { throw XCTSkip("set RENDER_DIR=<dir> to render") }
+        let dir = URL(fileURLWithPath: path, isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let now = Date()
+        let size = NSSize(width: 820, height: 780)
+        for dark in [false, true] {
+            func save(_ name: String, _ view: some View, size requested: NSSize? = nil) throws {
+                try render(view, size: requested ?? size, dark: dark, to: dir.appendingPathComponent("\(name)-\(dark ? "dark" : "light").png"))
+            }
+            for (name, id, search) in [
+                ("history", "1a2b3c4d", ""), ("history-failed", "2b3c4d5e", "flaky integration suite"),
+                ("history-snoozed", "5e1a7c90", "release notes draft")
+            ] {
+                let store = Fixtures.historyStore(now: now)
+                store.historyFeed.openID = ReminderNotices.id(try XCTUnwrap(store.reminder(id)))
+                try renderHistoryWindow(store, search: search, size: size, dark: dark,
+                                        to: dir.appendingPathComponent("\(name)-\(dark ? "dark" : "light").png"))
+            }
+            try renderHistoryWindow(Fixtures.emptyStore(), search: "", size: size, dark: dark,
+                                    to: dir.appendingPathComponent("history-empty-\(dark ? "dark" : "light").png"))
+            let store = Fixtures.historyStore(now: now)
+            let count = store.countOlderHistory(days: 1, at: now)
+            XCTAssertGreaterThan(count, 0)
+            try save("history-days", PDPane {
+                HistorySettingsGroup(store: store, exampleQuestion: .init(days: 1, count: count))
+            }.windowLook(), size: NSSize(width: SettingsRoot.paneWidth, height: 210))
+            for (news, pages) in [(false, GuideApp.tour), (true, GuideApp.news)] {
+                let model = GuideModel(pages: pages, isNews: news)
+                model.page = try XCTUnwrap(pages.firstIndex { $0.id == "notification-history" })
+                try save(news ? "news-notification-history" : "tour-notification-history",
+                         GuideView(model: model, close: {}), size: NSSize(width: 560, height: 520))
+            }
+        }
+    }
+
+    private func renderHistoryWindow(_ store: Store, search: String, size: NSSize, dark: Bool, to url: URL) throws {
+        let host = NSHostingController(rootView: MainView(store: store, filter: .history, search: search, sidebarHighlight: false))
+        host.sceneBridgingOptions = [.toolbars, .title]
+        let window = NSWindow(contentRect: NSRect(origin: CGPoint(x: -16_000, y: -16_000), size: size),
+                              styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        window.toolbarStyle = .unified
+        window.title = MainFilter.history.title
+        window.contentViewController = host
+        window.setContentSize(size)
+        defer { window.close() }
+        let frame = try XCTUnwrap(host.view.superview)
+        frame.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        XCTAssertTrue(window.toolbar?.items.contains { $0 is NSSearchToolbarItem } == true)
+        let bounds = frame.bounds
+        let bitmap = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(bounds.width * 2),
+                                                     pixelsHigh: Int(bounds.height * 2), bitsPerSample: 8, samplesPerPixel: 4,
+                                                     hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        bitmap.size = bounds.size
+        frame.cacheDisplay(in: bounds, to: bitmap)
+        try Self.stripMetadata(XCTUnwrap(bitmap.representation(using: .png, properties: [:]))).write(to: url)
+    }
+
     func test_renderPanels() throws {
         guard let dir = ProcessInfo.processInfo.environment["RENDER_DIR"] else { throw XCTSkip("set RENDER_DIR=<dir> to render") }
         try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)

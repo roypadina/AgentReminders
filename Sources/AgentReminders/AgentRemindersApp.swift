@@ -48,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             FeedbackWindow.app.compiledEndpoint = ""
         }
         UsageData.start()
+        Updates.notice.observer = { [weak store] version, event in store?.recordUpdateNotice(version, event: event) }
         _ = Updates.controller  // starts the daily update check
         store.start()  // the tick, wake and activation; shows what is due (missed ones too)
         // The demo promises no settings writes: no Welcome, guide or Ko-fi bookkeeping (opening them by hand still writes).
@@ -78,6 +79,9 @@ struct AppCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button("About Agent Reminders") { AboutWindow.show() }
+        }
+        CommandGroup(after: .appInfo) {
+            Button(MainFilter.history.title) { MainWindow.shared.show(history: true) }.keyboardShortcut("y")
         }
         CommandGroup(replacing: .appSettings) {
             Button("Settings…") { SettingsWindow.shared.show() }.keyboardShortcut(",")

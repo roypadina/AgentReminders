@@ -7,6 +7,7 @@ All notable changes to Agent Reminders are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Notification History** (⌘Y) lists every reminder pop-up with what happened to it: shown, snoozed, missed, run, or marked by an agent. Its buttons still work there, and a reminder you dismissed by mistake can resume its session with one click. Settings › General sets how many days it is kept, from 1 to 365; it starts with 7.
 - **Copy for Agent** hands a reminder to an agent session you already have open: it copies a short prompt, you paste it there, and the agent reads the reminder with `agent-reminders show`. It is on the pop-ups, in the menus (⇧⌘C) and in the editor. Copying changes nothing on the reminder.
 
 ### Changed

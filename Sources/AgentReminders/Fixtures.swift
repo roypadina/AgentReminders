@@ -153,5 +153,63 @@ enum Fixtures {
         return store
     }
 
+    /// One card of each outcome, with the reminder it can still act on.
+    static func historyStore(now: Date = Date()) -> Store {
+        let store = emptyStore()
+        func at(_ minutes: Double) -> Date { now.addingTimeInterval(60 * minutes) }
+        func changed(_ id: String, due: Double, status: ReminderStatus = .scheduled,
+                     _ change: (inout Reminder) -> Void = { _ in }) -> Reminder {
+            var r = reminders(now: now).first { $0.id == id }!
+            r.dueAt = at(due)
+            r.status = status
+            if status != .scheduled {
+                r.closedAt = at(due + 5)
+                r.closedBy = status == .expired ? "rule" : "user"
+            }
+            change(&r)
+            return r
+        }
+        func step(_ minutes: Double, _ what: NoticeStep.What, _ who: NoticeStep.Who = .app,
+                  _ code: String? = nil, name: String? = nil, until: Double? = nil) -> NoticeStep {
+            NoticeStep(at: at(minutes), what: what, who: who, code: code, name: name, until: until.map(at))
+        }
+        func record(_ r: Reminder, _ steps: [NoticeStep]) {
+            var entry = ReminderNotices.entry(r)
+            entry.steps = steps
+            store.history.beginNow(entry)
+        }
+
+        let dismissed = changed("1a2b3c4d", due: -76, status: .dismissed) { $0.closedAt = at(-2) }
+        let agentDone = changed("7a3c9eb2", due: -144, status: .done) { $0.sessionName = "perf-watch" }
+        let failed = changed("2b3c4d5e", due: -1_600) { $0.sessionName = "api" }
+        let done = changed("3c4d5e6f", due: -336, status: .done)
+        let missed = changed("8b4daf03", due: -506)
+        let snoozed = changed("5e1a7c90", due: -547) {
+            $0.sessionName = "site"
+            $0.snoozedUntil = at(55)
+        }
+        let showing = changed("4d5e6f70", due: -680)
+        let expired = changed("6f2b8da1", due: -2_940, status: .expired)
+        let expiredAndPruned = Reminder(id: "f1f0f1f0", title: "Check the overnight export", dueAt: at(-45_000),
+                                        createdAt: at(-45_060), createdBy: "user")
+        store.change(nil) { $0 = [dismissed, agentDone, failed, done, missed, snoozed, showing, expired] }
+        store.failures[failed.id] = LaunchFailure(message: "The folder could not be found.", error: .folderGone("~/Code/api"), automatic: true)
+        record(dismissed, [step(-76, .shown, .app, "due"), step(-76, .phoneSent, .phone),
+                           step(-74, .snoozed, .you, until: -14), step(-14, .shownAgain, .app, "returned"), step(-2, .dismissed, .you)])
+        record(agentDone, [step(-144, .shown, .app, "due"), step(-141, .agentMark, .agent, "done", name: "Claude")])
+        record(failed, [step(-1_600, .shown, .app, "due"), step(-1_598, .snoozed, .you, until: -148),
+                        step(-148, .runFailed, .rule, "folder"), step(-148, .shown, .app, "failed")])
+        record(done, [step(-336, .shown, .app, "due"), step(-331, .acted, .you, "done")])
+        record(missed, [step(-506, .notShown, .app, "paused")])
+        record(snoozed, [step(-547, .shown, .app, "due"), step(-545, .snoozed, .you, until: 55)])
+        record(showing, [step(-680, .shown, .app, "due")])
+        record(expired, [step(-2_940, .notShown, .rule, "expired")])
+        record(expiredAndPruned, [step(-45_000, .notShown, .rule, "expired"), step(-840, .acted, .you, "copied")])
+        store.recordUpdateNotice("0.9.0", event: .shown, at: at(-3_000))
+        store.recordUpdateNotice("0.9.0", event: .closed, at: at(-2_999))
+        store.history.flush()
+        return store
+    }
+
     static func emptyStore() -> Store { Store(file: ReminderStore(url: nil), mode: .fixture) }
 }

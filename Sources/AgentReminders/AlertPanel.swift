@@ -123,6 +123,11 @@ final class AlertPanels {
 
     var isEmpty: Bool { entry == nil }
 
+    func isShowing(_ r: Reminder) -> Bool {
+        guard let item = entry?.item else { return false }
+        return item == .block ? rows.contains(.reminder(r.id)) : item == .reminder(r.id)
+    }
+
     init() {
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
                                                object: nil, queue: .main) { [weak self] _ in
@@ -492,9 +497,15 @@ enum GroupRows: String, CaseIterable {
 
 /// The Snooze choices (§3.1) for the pop-up's button beside Snooze (`items`), the status menu and the status panel's row menu. Custom… opens the editor (phase 2B).
 enum SnoozeMenu {
+    @MainActor static func choices(_ store: Store, _ id: String, dueAt: Date? = nil) -> [(id: String, title: String, run: () -> Void)] {
+        Remind.Option.snooze.map { option in (option.rawValue, option.title, { store.snooze([id], option, dueAt: dueAt) }) }
+            + [("custom", "Custom…", { ReminderEditor.show(store: store, id: id) })]
+    }
+
     @MainActor static func items(_ store: Store, _ id: String) -> [PDMenuItem] {
-        Remind.Option.snooze.map { option in PDMenuItem(option.title) { store.snooze([id], option) } }
-            + [.divider, PDMenuItem("Custom…") { ReminderEditor.show(store: store, id: id) }]
+        let choices = choices(store, id)
+        return choices.dropLast().map { PDMenuItem($0.title, run: $0.run) }
+            + [.divider] + choices.suffix(1).map { PDMenuItem($0.title, run: $0.run) }
     }
 
     @MainActor static func make(_ store: Store, _ id: String) -> NSMenu {
@@ -751,11 +762,13 @@ struct AlertContent: View {
     }
 
     /// In pop-up order: the primary action, then the row's buttons, then the close button.
-    static func reminderButtons(_ r: Reminder, store: Store, style: PopupStyle) -> [(id: ReminderButton, action: PDNoticeAction)] {
+    static func reminderButtons(_ r: Reminder, store: Store, style: PopupStyle, fromHistory: Bool = false) -> [(id: ReminderButton, action: PDNoticeAction)] {
         let failure = store.failures[r.id]
         let busy = store.launching.contains(r.id)
         let blocked = store.fileProblem != nil
         let run = r.effective
+        let dueAt = fromHistory ? r.dueAt : nil
+        let historyDue = dueAt.map { String(ReminderNotices.seconds($0)) }
 
         func off(_ action: PDNoticeAction, _ disabled: Bool = false) -> PDNoticeAction {
             var action = action
@@ -763,33 +776,34 @@ struct AlertContent: View {
             return action
         }
         let done = off(PDNoticeAction("Done", symbol: "checkmark", display: run.action == .remind ? .titleAndIcon : .title, prominent: run.action == .remind,
-                                      tip: "Mark as Done: it happened", short: run.action == .remind ? "Done" : nil) { store.close([r.id], .done) })
+                                      tip: "Mark as Done: it happened", short: run.action == .remind ? "Done" : nil) { store.close([r.id], .done, dueAt: dueAt) })
         var buttons: [(id: ReminderButton, action: PDNoticeAction)] = []
         if run.action == .remind {
             buttons.append((.done, done))
         } else {
             let command = run.action == .command, again = command ? "Run Again" : "Try Again", starting = command ? "Running…" : "Starting…"
             buttons.append((.run, off(PDNoticeAction(busy ? starting : failure == nil ? run.primaryTitle : again, symbol: failure == nil ? run.primarySymbol : "arrow.clockwise", prominent: true,
-                                           tip: "\(run.primaryTitle): \(run.context)", short: busy ? starting : failure == nil ? run.shortTitle : again) { store.run(r.id) }, busy)))
+                                           tip: "\(run.primaryTitle): \(run.context)", short: busy ? starting : failure == nil ? run.shortTitle : again) { store.run(r.id, historyDue: historyDue) }, busy)))
             if let log = failure?.output {
                 buttons.append((.output, PDNoticeAction("Show Output", symbol: "doc.text", display: .title, tip: "Open the command's output") { NSWorkspace.shared.open(log) }))
             }
             if failure?.error?.offersNewSession == true {
-                buttons.append((.startNew, off(PDNoticeAction("Start New Session", symbol: "plus.bubble", display: .title, tip: "Start a new session with the same prompt") { store.run(r.id, startNew: true) }, busy)))
+                buttons.append((.startNew, off(PDNoticeAction("Start New Session", symbol: "plus.bubble", display: .title, tip: "Start a new session with the same prompt") { store.run(r.id, startNew: true, historyDue: historyDue) }, busy)))
             }
         }
         let option = store.defaultSnooze
-        buttons.append((.snooze, off(PDNoticeAction("Snooze", symbol: "moon.zzz", display: .title, tip: "Snooze for \(option.title.lowercased())", inMenu: true) { store.snooze([r.id], option) })))
+        buttons.append((.snooze, off(PDNoticeAction("Snooze", symbol: "moon.zzz", display: .title, tip: "Snooze for \(option.title.lowercased())", inMenu: true) { store.snooze([r.id], option, dueAt: dueAt) })))
         buttons.append((.snoozeOptions, off(PDNoticeAction("Snooze Options", symbol: "moon.zzz", display: .icon, tip: "Snooze until another time", menu: SnoozeMenu.items(store, r.id)))))
         if run.action != .remind { buttons.append((.done, done)) }
         // An icon on Hairline and when Start New Session needs the room.
         buttons.append((.details, PDNoticeAction("Details", symbol: "info.circle", display: style == .hairline || failure?.error?.offersNewSession == true ? .icon : .title, tip: "Show the reminder and its full prompt") { MainWindow.shared.show(select: r.id) }))
-        let copied = store.copiedForAgent == r.id && store.copyFeedback == .popup
+        let feedback: Store.CopyFeedback = fromHistory ? .menu : .popup
+        let copied = store.copiedForAgent == r.id && store.copyFeedback == feedback
         var copy = PDNoticeAction(copied ? "Copied" : Store.copyForAgentTitle, symbol: copied ? "checkmark" : "doc.on.doc",
-                                  display: .icon, tip: Store.copyForAgentTip) { store.copyForAgent(r.id, feedback: .popup) }
+                                  display: .icon, tip: Store.copyForAgentTip) { store.copyForAgent(r.id, feedback: feedback) }
         copy.disabled = !store.canCopyForAgent(r.id)
         buttons.append((.copy, copy))
-        buttons.append((.dismiss, off(PDNoticeAction("Dismiss Reminder", symbol: "xmark", tip: "Dismiss Reminder: it will not happen") { store.close([r.id], .dismissed) }, busy)))
+        buttons.append((.dismiss, off(PDNoticeAction("Dismiss Reminder", symbol: "xmark", tip: "Dismiss Reminder: it will not happen") { store.close([r.id], .dismissed, dueAt: dueAt) }, busy)))
         return buttons
     }
 

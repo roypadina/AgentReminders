@@ -41,6 +41,7 @@ brew install --cask roypadina/tap/agent-reminders
 
 ## Features
 
+- **Notification History (⌘Y).** See what was shown, snoozed, missed or run, and use the buttons of a pop-up you missed or dismissed.
 - **Set by the agent, from its own session.** One `agent-reminders add` with a time and a prompt. Claude Code can say
   `--resume-self`; Codex passes its thread id.
 - **You always know which session set it.** Every reminder an agent sets carries the session's name, what it was working
@@ -234,6 +235,7 @@ are its own) and no Full Disk Access. Open at Login is optional and only through
 - **Your reminders stay on your Mac** in `~/Library/Application Support/Agent Reminders/reminders.json` (owner-only), with
   the prompt and script of each launch, and the output of each command, in `runs/` beside it for 7 days. Done, dismissed and expired reminders are deleted 30
   days after they close.
+- **Notification History is kept on this Mac** in `notices.jsonl` beside the reminder store, for 7 days by default. It keeps titles, outcomes and the references needed to find current reminders. It is never sent anywhere.
 - **Prompts are plain text.** Anything an agent or you write into a reminder is readable by your user account.
 - **Network:** GitHub for the daily update check, your ntfy server if you set up Settings → Phone, one anonymous usage
   report a day (you can turn it off, see [Usage data](#usage-data-and-reports)) and a bug report or feature request when you

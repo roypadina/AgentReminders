@@ -53,9 +53,13 @@ enum GuideApp {
                   title: "Choose how reminders look",
                   text: "A reminder that comes due is a one-line Capsule; point at it to open it. One back from a snooze, or still due after 10 minutes, is a full Hairline card. Two or more share one card, a row each. Settings › Pop-ups changes each.",
                   picture: "Three cases: a Capsule when a reminder comes due, a Hairline card when it comes back, one card with a row each when several are due.", art: .ladder),
+        GuidePage(tour: "notification-history", introduced: "NEXT",
+                  title: "See what happened to every reminder",
+                  text: "Open Notification History (⌘Y) to see what was shown, snoozed, missed or run. Open a card for the timeline and the actions that are still available. Settings › General chooses how many days to keep on this Mac.",
+                  picture: "Notification History with an open timeline for a dismissed reminder, and the actions Resume Session, Reopen and Copy for Agent.", art: .history),
         GuidePage(tour: "add-your-own", introduced: "0.1.0",
                   title: "Add your own",
-                  text: "New Reminder takes a time, a folder and a prompt; or just a title to remind yourself. Open Agent Reminders lists every reminder, grouped by session, agent or folder.",
+                  text: "New Reminder takes a time, a folder and a prompt; or just a title to remind yourself. Open Agent Reminders lists your reminders, grouped by session, agent or folder, and has a Notification History page.",
                   picture: "The New Reminder sheet: a title, quick times and the four actions.", art: .add),
         GuidePage(tour: "teach-agents", introduced: "0.1.0",
                   title: "Teach your agents",
@@ -101,6 +105,10 @@ enum GuideApp {
                   title: "Copy for Agent",
                   text: "The last button on a reminder pop-up copies a short prompt. Paste it into an agent session you already have open, and the agent reads the reminder. Copy for Agent is also in the right-click menu and the editor.",
                   picture: "An open reminder pop-up with the Copy for Agent button after Details.", art: .copyForAgent),
+        GuidePage(news: "notification-history", introduced: "NEXT",
+                  title: "See what happened to every reminder",
+                  text: "Notification History (⌘Y) shows what happened, even if you missed the pop-up. Search the list, look at just the missed notifications, or resume a session directly from a dismissed reminder.",
+                  picture: "Notification History with an open timeline for a dismissed reminder.", art: .history, guide: "notification-history"),
         GuidePage(news: "fixes", introduced: "0.3.1", updated: "0.6.2", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
                   text: "A report or a request you typed but did not send is back when you open its window again, also after a quit, an update or a crash.",
@@ -109,7 +117,7 @@ enum GuideApp {
 }
 
 /// One picture per page; a What's New page adds its case here and its view in `GuidePicture`.
-enum GuideArt: CaseIterable { case updates, agentsSet, menuBar, resume, snooze, ladder, add, agents, automatic, phone, agentMarks, popupShow, repeats, copyForAgent }
+enum GuideArt: CaseIterable { case updates, agentsSet, menuBar, resume, snooze, ladder, add, agents, automatic, phone, agentMarks, popupShow, repeats, copyForAgent, history }
 
 /// One page's picture: the app's own views with made-up, fixed data (stable renders), inert, fits 512 × 250.
 struct GuidePicture: View {
@@ -135,6 +143,8 @@ struct GuidePicture: View {
                 .scaleEffect(0.42, anchor: .top)
                 .frame(width: StatusPanelView.width * 0.42, height: 250, alignment: .top)
                 .clipped()
+        case .history:
+            HistoryGuidePicture()
         case .copyForAgent:
             Self.popup("1a2b3c4d", .capsule, open: true).frame(width: PDNoticeStyle.width, height: 180, alignment: .top)
         case .resume:

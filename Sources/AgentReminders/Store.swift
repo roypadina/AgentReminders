@@ -28,6 +28,8 @@ struct LaunchFailure: Equatable {
     var automatic = false
     /// A command's output log, for Show Output.
     var output: URL?
+    /// A failed manual run of a closed occurrence has no pop-up, but can still be retried in history.
+    var closedDue: Date?
 }
 
 /// The reminders the app shows: `reminders.json` (shared with the `agent-reminders` CLI, which writes it directly) re-read when its
@@ -55,6 +57,10 @@ struct LaunchFailure: Equatable {
     static let log = Logger(subsystem: "com.padina.agentreminders", category: "store")
     @ObservationIgnored let file: ReminderStore
     @ObservationIgnored let history: NoticeHistory
+    @ObservationIgnored lazy var historyFeed = NoticeFeed(history: history)
+    private(set) var historyDays = 7
+    private(set) var historyOpens = 0
+    private(set) var deletedHistoryReminders: Set<String> = []
     @ObservationIgnored private var heldNotices: [ReminderNotices.Fire: Set<String>] = [:]
     @ObservationIgnored private var lastHistoryTrim = Date.distantPast
     @ObservationIgnored let mode: Mode
@@ -84,6 +90,8 @@ struct LaunchFailure: Equatable {
     @ObservationIgnored private var drainingAutomatic = false
     /// Tests: stands in for `run(id, automatic: true)`.
     @ObservationIgnored var automaticRunner: ((String) async -> Void)?
+    /// Tests: substitute a launcher without starting an app or command.
+    @ObservationIgnored var fixtureRun: ((Reminder) async -> String?)?
     /// Renders and tests: Settings › Agents › Allow automatic runs.
     @ObservationIgnored var fixtureAllowsAutomaticRuns = false
     /// Renders and tests: Settings › Phone.
@@ -116,6 +124,7 @@ struct LaunchFailure: Equatable {
         self.mode = mode
         history = NoticeHistory(url: mode == .fixture ? nil : ReminderNotices.historyURL(beside: file.url))
         if mode == .app {
+            historyDays = ReminderNotices.days(from: UserDefaults.standard.object(forKey: DefaultsKey.historyDays))
             pausedUntil = UserDefaults.standard.object(forKey: DefaultsKey.pausedUntil) as? Date
             showCount = UserDefaults.standard.object(forKey: DefaultsKey.showCount) as? Bool ?? true
             ntfyToken = Keychain.get(Keychain.ntfyTokenService)
@@ -281,6 +290,11 @@ struct LaunchFailure: Equatable {
     private func load() {
         let old = reminders
         reminders = file.load().reminders
+        if !old.isEmpty, file.failure == nil, !file.repaired {
+            let current = Set(reminders.map(\.id))
+            deletedHistoryReminders.formUnion(old.lazy.map(\.id).filter { !current.contains($0) })
+            deletedHistoryReminders.subtract(current)
+        }
         // The CLI's marks (seen, done, dismissed by an agent): a small pop-up, or the open pop-up says so and goes.
         if clock != nil {
             for (id, mark) in Reminder.agentMarks(from: old, to: reminders, now: Date()) { AlertPanels.shared.showMark(id, mark, store: self) }
@@ -288,6 +302,22 @@ struct LaunchFailure: Equatable {
         modified = fileDate()
         fileProblem = file.failure
         if fileProblem != nil { undoManager.removeAllActions() }
+    }
+
+    /// Check only metadata while the history is open. Reload the reminders first so the live actions see a CLI edit.
+    func refreshHistory() {
+        refreshHistoryReminders()
+        if history.changedOnDisk() { historyFeed.reload() }
+    }
+
+    func refreshHistoryReminders() {
+        if fileDate() != modified { tick() }
+    }
+
+    func revealHistory() {
+        selection = []
+        if mode == .app { UserDefaults.standard.set(MainFilter.history.rawValue, forKey: DefaultsKey.mainFilter) }
+        historyOpens += 1
     }
 
     private func fileDate() -> Date? {
@@ -336,7 +366,7 @@ struct LaunchFailure: Equatable {
             "popupRan": String(popupPrefs.all(.ran)),
             "popupMarks": String(popupPrefs.all(.marks)),
             "popupOverrides": UsageData.bucket(popupPrefs.values.keys.filter { $0.contains(".") }.count),  // per-agent ones
-            "mainFilter": d.string(forKey: DefaultsKey.mainFilter).flatMap(MainFilter.init(rawValue:))?.rawValue ?? "default",
+            "mainFilter": MainFilter.usageValue(d.string(forKey: DefaultsKey.mainFilter)),
             "mainGroup": d.string(forKey: DefaultsKey.mainGroup).flatMap(MainGroup.init(rawValue:))?.rawValue ?? "default",
         ]
     }
@@ -364,7 +394,12 @@ struct LaunchFailure: Equatable {
         }
         handleDue()
         let due = due
-        let kept = failures.filter { id, _ in due.contains { $0.id == id } }
+        let kept = failures.filter { id, failure in
+            if let dueAt = failure.closedDue {
+                return reminder(id).map { $0.canRunFromHistory && $0.dueAt == dueAt } ?? false
+            }
+            return due.contains { $0.id == id }
+        }
         if kept != failures { failures = kept }
         let skipped = skippedAutomatic.filter { id in due.contains { $0.id == id } }
         if skipped != skippedAutomatic { skippedAutomatic = skipped }
@@ -435,10 +470,36 @@ struct LaunchFailure: Equatable {
 
     // MARK: Notification history
 
+    func recordUpdateNotice(_ version: String, event: UpdateNotice.Event, at date: Date = Date()) {
+        let entry = NoticeEntry(id: NoticeHistory.id(from: "update@\(version)"), kind: "update",
+                                title: "Version \(version) is ready", refs: ["version": version])
+        switch event {
+        case .shown: history.present(entry, code: "updateShown", at: date)
+        case .later(let until):
+            history.step(entry.id, NoticeStep(at: date, what: .snoozed, who: .you, code: "updateLater", until: until))
+        case .closed: history.step(entry.id, NoticeStep(at: date, what: .closed, who: .you, code: "updateClosed"))
+        case .openedWhatsNew: history.step(entry.id, NoticeStep(at: date, what: .acted, who: .you, code: "updateOpened"))
+        }
+    }
+
     private func trimHistory(at date: Date) {
         lastHistoryTrim = date
-        let raw = mode == .app ? UserDefaults.standard.object(forKey: DefaultsKey.historyDays) : nil
-        _ = try? history.trim(days: ReminderNotices.days(from: raw), now: date)
+        _ = try? history.trim(days: historyDays, now: date)
+    }
+
+    func countOlderHistory(days: Int, at date: Date = Date()) -> Int {
+        history.count(olderThanDays: days, now: date)
+    }
+
+    func setHistoryDays(_ days: Int, at date: Date = Date()) -> String? {
+        let days = ReminderNotices.days(from: days)
+        if days < historyDays {
+            do { try history.trim(days: days, now: date) }
+            catch { return "Could not trim the notification history. \(error.localizedDescription)" }
+        }
+        historyDays = days
+        if mode == .app { UserDefaults.standard.set(days, forKey: DefaultsKey.historyDays) }
+        return nil
     }
 
     func startHistory(at date: Date) {
@@ -540,6 +601,7 @@ struct LaunchFailure: Equatable {
         if fileProblem == nil {
             history.record(changes)
             let removed = (try? history.removeReminders(deleted)) ?? []
+            deletedHistoryReminders.formUnion(deleted)
             if let undo, !records.isEmpty {
                 registerUndo(records, name: undo, deleting: deleted, restoring: removed)
             }
@@ -569,6 +631,8 @@ struct LaunchFailure: Equatable {
             store.fileProblem = store.file.failure
             if store.fileProblem == nil {
                 let removed = (try? store.history.removeReminders(removedIDs)) ?? []
+                store.deletedHistoryReminders.formUnion(removedIDs)
+                store.deletedHistoryReminders.subtract(restoredIDs)
                 let restored = restoring.filter { $0.refs["reminder"].map(restoredIDs.contains) == true }
                 try? store.history.restore(restored)
                 store.history.record(changes)
@@ -585,17 +649,17 @@ struct LaunchFailure: Equatable {
     }
 
     /// `op` on each of `ids`; a refusal (not due, closed already) leaves that one as it is.
-    private func apply(_ ids: some Collection<String>, _ undo: String, _ op: (Reminder) -> Result<Reminder, Reminder.Refusal>) {
+    private func apply(_ ids: some Collection<String>, _ undo: String, dueAt: Date? = nil, _ op: (Reminder) -> Result<Reminder, Reminder.Refusal>) {
         change(undo) { list in
-            for i in list.indices where ids.contains(list[i].id) {
+            for i in list.indices where ids.contains(list[i].id) && (dueAt == nil || dueAt == list[i].dueAt) {
                 if case .success(let changed) = op(list[i]) { list[i] = changed }
             }
         }
     }
 
-    func snooze(_ ids: some Collection<String>, _ option: Remind.Option) {
+    func snooze(_ ids: some Collection<String>, _ option: Remind.Option, dueAt: Date? = nil) {
         let at = option.date(from: Date())
-        apply(ids, "Snooze") { $0.snoozed(until: at, now: Date()) }
+        apply(ids, "Snooze", dueAt: dueAt) { $0.snoozed(until: at, now: Date()) }
         UsageData.count("snoozed")
     }
 
@@ -605,15 +669,15 @@ struct LaunchFailure: Equatable {
     }
 
     /// Mark as Done (`.done`) or Dismiss (`.dismissed`).
-    func close(_ ids: some Collection<String>, _ status: ReminderStatus) {
+    func close(_ ids: some Collection<String>, _ status: ReminderStatus, dueAt: Date? = nil) {
         let failed = ids.contains { failures[$0] != nil }  // read first: apply() prunes the failures of reminders no longer due
-        apply(ids, status == .done ? "Mark as Done" : "Dismiss") { $0.closed(status, by: "user", now: Date()) }
+        apply(ids, status == .done ? "Mark as Done" : "Dismiss", dueAt: dueAt) { $0.closed(status, by: "user", now: Date()) }
         UsageData.count(status == .done ? "done" : "dismissed")
         // Done on a reminder whose launch failed counts but never arms the Ko-fi card (a stressful moment).
         if status == .done { countActed(automatic: failed) }
     }
 
-    func reopen(_ ids: some Collection<String>) { apply(ids, "Reopen") { $0.reopened() } }
+    func reopen(_ ids: some Collection<String>, dueAt: Date? = nil) { apply(ids, "Reopen", dueAt: dueAt) { $0.reopened() } }
 
     func delete(_ ids: some Collection<String>) { change("Delete", deleting: true) { $0.removeAll { ids.contains($0.id) } } }
 
@@ -680,24 +744,39 @@ struct LaunchFailure: Equatable {
     /// keeps it and shows the error on its panel. Returns the launch in flight, whose value is its error (nil = launched);
     /// nil when it ended at once (`failures[id]` says why, if it failed). The editor's Run Now waits on it.
     @discardableResult
-    func run(_ id: String, startNew: Bool = false, automatic: Bool = false) -> Task<String?, Never>? {
-        guard fileProblem == nil, let notice = reminder(id), notice.status == .scheduled, notice.effective.action != .remind,
-              !launching.contains(id) else {
+    func run(_ id: String, startNew: Bool = false, automatic: Bool = false, historyDue: String? = nil) -> Task<String?, Never>? {
+        guard fileProblem == nil, let notice = reminder(id), !launching.contains(id),
+              historyDue.map({ !automatic && $0 == String(ReminderNotices.seconds(notice.dueAt)) }) ?? true else {
             if automatic { finishAutomatic(id) }
             return nil
         }
-        var r = notice.effective
+        let fromClosed = historyDue != nil && notice.canRunFromHistory
+        guard notice.status == .scheduled || fromClosed else {
+            if automatic { finishAutomatic(id) }
+            return nil
+        }
+        var r = fromClosed ? notice : notice.effective
+        guard r.action != .remind else {
+            if automatic { finishAutomatic(id) }
+            return nil
+        }
         var unavailable: String?
         if startNew, let error = failures[id]?.error, let fallback = LaunchPlanner.fallback(r, after: error, home: NSHomeDirectory()) {
             r = fallback.reminder
             unavailable = fallback.unavailable
         }
+        let closedDue = fromClosed ? notice.dueAt : nil
+        if mode == .fixture, let fixtureRun {
+            failures[id] = nil
+            return launchSession(r, notice: notice, automatic: automatic, historyDue: historyDue,
+                                 sessionID: r.sessionID) { await fixtureRun(r) }
+        }
         guard mode == .app else {
-            failures[id] = LaunchFailure(message: "The demo never starts a session.")
+            failures[id] = LaunchFailure(message: "The demo never starts a session.", closedDue: closedDue)
             return nil
         }
         failures[id] = nil
-        if r.action == .command { return runCommand(r, notice: notice, automatic: automatic) }
+        if r.action == .command { return runCommand(r, notice: notice, automatic: automatic, historyDue: historyDue) }
         let plan: LaunchPlan
         do {
             let env = ProcessInfo.processInfo.environment
@@ -706,27 +785,43 @@ struct LaunchFailure: Equatable {
                                           runsDir: AgentLauncher.runsDir, home: NSHomeDirectory(), newSessionID: LaunchPlanner.newSessionID(for: r),
                                           now: Date(), installed: { $0.isInstalled }, unavailable: unavailable, automatic: automatic)
         } catch {
-            SupportPrompt.shared.failed(); failures[id] = LaunchFailure(message: error.localizedDescription, error: error as? LaunchError, automatic: automatic)
+            SupportPrompt.shared.failed(); failures[id] = LaunchFailure(message: error.localizedDescription, error: error as? LaunchError, automatic: automatic, closedDue: closedDue)
             recordLaunchFailure(notice, automatic: automatic, error: error as? LaunchError)
             finishAutomatic(id, notice: notice)
             return nil
         }
-        launching.insert(id)
-        let action = r.action
         let resumed = r.action == .resume ? r.sessionID : nil
+        return launchSession(r, notice: notice, automatic: automatic, historyDue: historyDue,
+                             sessionID: plan.newSessionID ?? resumed) { await AgentLauncher.launch(plan).error }
+    }
+
+    private func launchSession(_ r: Reminder, notice: Reminder, automatic: Bool, historyDue: String?,
+                               sessionID: String?, perform: @escaping () async -> String?) -> Task<String?, Never> {
+        let id = r.id
+        let fromClosed = historyDue != nil && notice.canRunFromHistory
+        launching.insert(id)
         return Task {
-            let result = await AgentLauncher.launch(plan)
+            let error = await perform()
             launching.remove(id)
-            if let error = result.error {
-                SupportPrompt.shared.failed(); failures[id] = LaunchFailure(message: error, automatic: automatic)
+            if let error {
+                if mode == .app { SupportPrompt.shared.failed() }
+                if reminder(id).map({ sameRunTarget($0, as: notice, historyDue: historyDue) }) == true {
+                    failures[id] = LaunchFailure(message: error, automatic: automatic, closedDue: fromClosed ? notice.dueAt : nil)
+                }
                 recordLaunchFailure(notice, automatic: automatic)
                 finishAutomatic(id, notice: notice)
                 return error
             }
-            change(nil, by: .launch(notice, action: action, automatic: automatic)) { list in
-                if let i = list.firstIndex(where: { $0.id == id }), case .success(let done) = list[i].launched(sessionID: plan.newSessionID ?? resumed, now: Date(), automatic: automatic) {
+            var committedTarget = false
+            change(nil, by: .launch(notice, action: r.action, automatic: automatic)) { list in
+                if let i = list.firstIndex(where: { sameRunTarget($0, as: notice, historyDue: historyDue) }),
+                   case .success(let done) = list[i].launched(sessionID: sessionID, now: Date(), automatic: automatic, fromClosed: fromClosed) {
                     list[i] = done
+                    committedTarget = true
                 }
+            }
+            if historyDue != nil, !committedTarget, fileProblem == nil {
+                history.step(ReminderNotices.id(notice), ReminderNotices.runStarted(notice, action: r.action, automatic: false, now: Date()))
             }
             UsageData.count(automatic ? "autoRuns" : "launched")
             countActed(automatic: automatic)
@@ -735,10 +830,17 @@ struct LaunchFailure: Equatable {
         }
     }
 
+    /// A history run can finish after a CLI edit or a repeat rolls. Its result must stay on the occurrence that ran.
+    private func sameRunTarget(_ current: Reminder, as notice: Reminder, historyDue: String?) -> Bool {
+        current.id == notice.id && (historyDue == nil || (current.dueAt == notice.dueAt && current.status == notice.status))
+    }
+
     /// A command reminder's run (`CommandRunner`): up to 10 minutes off the main thread, its output in `runs/`. Exit 0 marks
     /// it done; anything else keeps it due with the error, the status recorded on the reminder either way.
-    private func runCommand(_ r: Reminder, notice: Reminder, automatic: Bool) -> Task<String?, Never>? {
+    private func runCommand(_ r: Reminder, notice: Reminder, automatic: Bool, historyDue: String?) -> Task<String?, Never>? {
         let id = r.id, start = Date()
+        let fromClosed = historyDue != nil && notice.canRunFromHistory
+        let closedDue = fromClosed ? notice.dueAt : nil
         let plan: (cwd: String, command: String)
         let log: URL
         do {
@@ -747,7 +849,7 @@ struct LaunchFailure: Equatable {
             try FileManager.default.createDirectory(at: AgentLauncher.runsDir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
             log = AgentLauncher.runsDir.appendingPathComponent(name)
         } catch {
-            SupportPrompt.shared.failed(); failures[id] = LaunchFailure(message: error.localizedDescription, automatic: automatic)
+            SupportPrompt.shared.failed(); failures[id] = LaunchFailure(message: error.localizedDescription, automatic: automatic, closedDue: closedDue)
             recordLaunchFailure(notice, automatic: automatic, error: error as? LaunchError)
             finishAutomatic(id, notice: notice)
             return nil
@@ -768,18 +870,32 @@ struct LaunchFailure: Equatable {
             }
             launching.remove(id)
             let error: String?
+            var savedOutcome = false
             switch result {
             case .success(let ran):
-                change(nil, by: .launch(notice, action: .command, automatic: automatic, timedOut: ran.timedOut)) { list in
-                    if let i = list.firstIndex(where: { $0.id == id }) { list[i] = list[i].ranCommand(status: ran.status, startedAt: start, now: Date()) }
-                }
                 error = ran.timedOut ? CommandRunner.timeoutMessage : ran.status == 0 ? nil : "The command exited with status \(ran.status)"
+                if !fromClosed || error == nil {
+                    change(nil, by: .launch(notice, action: .command, automatic: automatic, timedOut: ran.timedOut)) { list in
+                        if let i = list.firstIndex(where: { sameRunTarget($0, as: notice, historyDue: historyDue) }) {
+                            list[i] = list[i].ranCommand(status: ran.status, startedAt: start, now: Date(), fromClosed: fromClosed)
+                            savedOutcome = true
+                        }
+                    }
+                }
+                if error != nil, !savedOutcome, historyDue != nil, fileProblem == nil {
+                    history.step(ReminderNotices.id(notice), NoticeStep(what: .runFailed, who: .you, code: "exit"))
+                }
             case .failure(let failure):
                 error = "Couldn't start the command: \(failure.localizedDescription)"
                 recordLaunchFailure(notice, automatic: automatic, error: failure as? LaunchError)
             }
             if let error {
-                SupportPrompt.shared.failed(); failures[id] = LaunchFailure(message: error, automatic: automatic, output: FileManager.default.fileExists(atPath: log.path) ? log : nil)
+                SupportPrompt.shared.failed()
+                if reminder(id).map({ sameRunTarget($0, as: notice, historyDue: historyDue) }) == true {
+                    failures[id] = LaunchFailure(message: error, automatic: automatic,
+                                                 output: FileManager.default.fileExists(atPath: log.path) ? log : nil,
+                                                 closedDue: closedDue)
+                }
                 finishAutomatic(id, notice: notice)
                 return error
             }

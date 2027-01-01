@@ -206,6 +206,7 @@ final class StatusItem: NSObject, NSPopoverDelegate {
         if store.fileProblem != nil { new.action = nil }  // auto-enabling greys out an item without an action
         menu.addItem(new)
         menu.addItem(ClosureMenuItem(title: "Open Agent Reminders") { MainWindow.shared.show() })
+        menu.addItem(ClosureMenuItem(title: MainFilter.history.title, key: "y") { MainWindow.shared.show(history: true) })
         let pause = NSMenu()
         pause.autoenablesItems = false
         for (title, option) in [("1 Hour", Remind.Option.hour1), ("Until Tomorrow 9:00", .tomorrow)] {
