@@ -311,7 +311,8 @@ final class AlertPanels {
         replacementHold = hold
         Task { @MainActor [weak self] in
             while self?.replacementHold == hold {
-                try? await Task.sleep(until: min(.now.advanced(by: .milliseconds(50)), hold.until), clock: .continuous)
+                let next = ContinuousClock.now.advanced(by: .milliseconds(50))
+                try? await Task.sleep(until: min(next, hold.until), clock: .continuous)
                 guard let self, replacementHold == hold else { return }
                 if !isWaitingForPointer() { apply(); return }
             }
