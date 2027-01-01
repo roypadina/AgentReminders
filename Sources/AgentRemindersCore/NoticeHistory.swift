@@ -146,6 +146,8 @@ public struct NoticeEntry: Codable, Sendable, Equatable, Identifiable {
     public var outcomeStep: NoticeStep? {
         var relevant = steps.reversed().lazy.filter { $0.what.affectsOutcome }.makeIterator()
         guard let last = relevant.next() else { return nil }
+        // The app that would have brought it back was closed: "Back at …" is not true any more.
+        if last.what == .snoozed, let end = steps.last, end.what == .interrupted, end.code == "quit" { return end }
         if last.what == .shown, let previous = relevant.next(), previous.what == .runFailed {
             return previous
         }
@@ -288,6 +290,17 @@ public enum NoticeWords {
         case .handled, .failed, .quiet:
             return step.map { sentence($0, words: words, locale: locale, timeZone: timeZone) } ?? "Recorded"
         }
+    }
+
+    /// By most of the letters, not the first one: a Hebrew message often starts with a Latin name ("HOT: החשבונית…").
+    public static func isRightToLeft(_ text: String) -> Bool {
+        var balance = 0, first = 0   // one step right or left for each letter
+        for scalar in text.unicodeScalars where scalar.properties.isAlphabetic {
+            let right = (0x0590...0x08FF).contains(scalar.value) || (0xFB1D...0xFDFF).contains(scalar.value) || (0xFE70...0xFEFF).contains(scalar.value)
+            balance += right ? 1 : -1
+            if first == 0 { first = balance }
+        }
+        return balance == 0 ? first > 0 : balance > 0
     }
 
     public static func time(_ date: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
