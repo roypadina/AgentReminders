@@ -24,21 +24,31 @@ public final class ReminderStore: @unchecked Sendable {
     public private(set) var failure: String?
     /// The app: the unreadable file was moved to `reminders.broken.json` (it shows a note). Cleared by the caller.
     public var repaired = false
+    /// The app: the longest wait for a command that holds the lock, so it never freezes. nil (the CLI) waits.
+    private let patience: TimeInterval?
+    /// The last `load` or `attempt` gave up waiting: nothing was read or changed.
+    public private(set) var isBusy = false
 
-    public init(url: URL?, repair: Bool = true) { self.url = url; self.repair = repair }
+    public init(url: URL?, repair: Bool = true, patience: TimeInterval? = nil) { self.url = url; self.repair = repair; self.patience = patience }
 
     /// `runs/` beside the file: prompts (0600) and scripts (0700), kept 7 days; nil for a memory store.
     public var runsDirectory: URL? { url?.deletingLastPathComponent().appendingPathComponent("runs") }
 
     public func load() -> ReminderFile {
         guard let url else { return memoryLock.withLock { memory } }
-        return locked(url) { read(url) ?? ReminderFile() }
+        return locked(url, patience) { read(url) ?? ReminderFile() } ?? ReminderFile()
     }
 
     /// flock → load → body → atomic save (only when changed) → unlock. Returns what body returns; a throwing body saves nothing.
     @discardableResult
     public func mutate<R>(_ body: (inout ReminderFile) throws -> R) rethrows -> R {
         try mutate(body, afterSave: { _ in })
+    }
+
+    /// `mutate` within the app's patience: nil = busy, `body` did not run.
+    public func attempt<R>(_ body: (inout ReminderFile) -> R) -> R? {
+        guard let url else { return mutate(body) }
+        return locked(url, patience) { mutateLocked(url, body, afterSave: { _ in }) }
     }
 
     /// Lets the CLI finish history for this save before another process can read or change the reminders.
@@ -50,23 +60,34 @@ public final class ReminderStore: @unchecked Sendable {
                 return result
             }
         }
-        return try locked(url) {
-            let loaded = read(url)
-            var file = loaded ?? ReminderFile()
-            let before = file
-            let result = try body(&file)
-            if file != before, loaded != nil { write(file, to: url) }
-            if loaded != nil, failure == nil { afterSave(result) }
-            return result
-        }
+        return try locked(url, nil) { try mutateLocked(url, body, afterSave: afterSave) }!  // no limit: never nil
     }
 
-    private func locked<R>(_ url: URL, _ body: () throws -> R) rethrows -> R {
+    private func mutateLocked<R>(_ url: URL, _ body: (inout ReminderFile) throws -> R, afterSave: (R) -> Void) rethrows -> R {
+        let loaded = read(url)
+        var file = loaded ?? ReminderFile()
+        let before = file
+        let result = try body(&file)
+        if file != before, loaded != nil { write(file, to: url) }
+        if loaded != nil, failure == nil { afterSave(result) }
+        return result
+    }
+
+    /// nil = another process held the lock for longer than `patience`.
+    private func locked<R>(_ url: URL, _ patience: TimeInterval?, _ body: () throws -> R) rethrows -> R? {
         let dir = url.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         let fd = open(dir.appendingPathComponent("reminders.lock").path, O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
-        if fd >= 0 { flock(fd, LOCK_EX) } else { Self.log.error("reminders.lock could not be opened; going on without the lock") }
         defer { if fd >= 0 { flock(fd, LOCK_UN); close(fd) } }
+        if fd < 0 { Self.log.error("reminders.lock could not be opened; going on without the lock") }
+        else if let patience {
+            let end = Date().addingTimeInterval(patience)
+            while flock(fd, LOCK_EX | LOCK_NB) != 0, errno == EWOULDBLOCK || errno == EINTR {
+                guard Date() < end else { isBusy = true; return nil }
+                usleep(10_000)
+            }
+        } else { flock(fd, LOCK_EX) }
+        isBusy = false
         return try body()
     }
 

@@ -1,0 +1,53 @@
+import XCTest
+@testable import AgentRemindersCore
+
+/// The app and every command share one lock: nobody may hold it while waiting for something slow, and the app never waits long.
+final class FileLockTests: XCTestCase {
+    var home: FakeHome!
+    private var file: URL { home.url.appendingPathComponent("store/reminders.json") }
+
+    override func setUpWithError() throws { home = try FakeHome() }
+    override func tearDown() { home = nil }
+
+    func testEditReadsItsInputBeforeItLocksTheFile() {
+        let url = file
+        ReminderStore(url: url).mutate { $0.reminders = [reminder(action: .new, cwd: home.app)] }
+        var others: Bool?
+        let result = CLI.run(["edit", "aaaa0001", "--prompt-file", "-"], store: ReminderStore(url: url, repair: false), env: home.env, now: t0, stdin: {
+            // Another program while the command waits for its input; it also changes the title.
+            others = ReminderStore(url: url, patience: 0.2).attempt { $0.reminders[0].title = "Changed meanwhile" } != nil
+            return Data("The new prompt".utf8)
+        })
+        XCTAssertEqual(result.status, 0, result.error)
+        XCTAssertEqual(others, true, "the file was locked while the command waited for its input")
+        let saved = ReminderStore(url: url).load().reminders[0]
+        XCTAssertEqual(saved.prompt, "The new prompt")
+        XCTAssertEqual(saved.title, "Changed meanwhile")
+    }
+
+    func testEditRefusesBeforeItReadsItsInput() {
+        ReminderStore(url: file).mutate { $0.reminders = [reminder(action: .new, cwd: home.app)] }
+        let result = CLI.run(["edit", "bbbb0001", "--prompt-file", "-"], store: ReminderStore(url: file, repair: false), env: home.env, now: t0, stdin: {
+            XCTFail("there is nothing to read for")
+            return Data()
+        })
+        XCTAssertEqual(result.error, "agent-reminders: no reminder bbbb0001")
+    }
+
+    func testTheAppGivesUpOnALockedFileAndTriesAgain() {
+        let app = ReminderStore(url: file, patience: 0.2)
+        XCTAssertNotNil(app.attempt { $0.reminders = [reminder()] })
+        let fd = open(file.deletingLastPathComponent().appendingPathComponent("reminders.lock").path, O_RDWR)
+        defer { close(fd) }
+        XCTAssertEqual(flock(fd, LOCK_EX), 0)
+        let start = Date()
+        XCTAssertEqual(app.load(), ReminderFile())
+        XCTAssertTrue(app.isBusy)
+        XCTAssertNil(app.attempt { _ in XCTFail("the file is not ours") })
+        XCTAssertLessThan(Date().timeIntervalSince(start), 1)
+        XCTAssertNil(app.failure, "busy is no problem with the file")
+        flock(fd, LOCK_UN)
+        XCTAssertEqual(app.load().reminders.count, 1)
+        XCTAssertFalse(app.isBusy)
+    }
+}

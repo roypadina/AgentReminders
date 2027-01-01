@@ -92,6 +92,9 @@ struct LaunchFailure: Equatable {
     @ObservationIgnored var automaticRunner: ((String) async -> Void)?
     /// Tests: substitute a launcher without starting an app or command.
     @ObservationIgnored var fixtureRun: ((Reminder) async -> String?)?
+    /// Tests: the time for the schedule, and what `notify` said (a test never opens a pop-up).
+    @ObservationIgnored var date: () -> Date = Date.init
+    @ObservationIgnored private(set) var fixtureNotes: [String] = []
     /// Renders and tests: Settings › Agents › Allow automatic runs.
     @ObservationIgnored var fixtureAllowsAutomaticRuns = false
     /// Renders and tests: Settings › Phone.
@@ -133,13 +136,16 @@ struct LaunchFailure: Equatable {
         load()
     }
 
+    /// The main thread waits this long for a command that holds the reminders file.
+    static let patience: TimeInterval = 0.5
+
     /// The running app: the real file, or `AGENT_REMINDERS_DEMO=1` with the fixtures in a scratch `AGENT_REMINDERS_STORE` (memory only when
     /// it is not set, so the demo never touches the real reminders).
     static func launch() -> Store {
         let env = ProcessInfo.processInfo.environment
-        guard env["AGENT_REMINDERS_DEMO"] == "1" else { return Store(file: ReminderStore(url: ReminderStore.defaultURL), mode: .app) }
+        guard env["AGENT_REMINDERS_DEMO"] == "1" else { return Store(file: ReminderStore(url: ReminderStore.defaultURL, patience: patience), mode: .app) }
         let scratch = env["AGENT_REMINDERS_STORE"].map { !$0.isEmpty } ?? false
-        let store = Store(file: ReminderStore(url: scratch ? ReminderStore.defaultURL : nil), mode: .demo)
+        let store = Store(file: ReminderStore(url: scratch ? ReminderStore.defaultURL : nil, patience: patience), mode: .demo)
         let now = Date()
         store.change(nil) { $0 = Fixtures.reminders(now: now) }
         store.failures = Fixtures.failures
@@ -283,7 +289,9 @@ struct LaunchFailure: Equatable {
 
     private func load() {
         let old = reminders
-        reminders = file.load().reminders
+        let loaded = file.load()
+        guard !file.isBusy else { return }  // the next tick reads it
+        reminders = loaded.reminders
         if !old.isEmpty, file.failure == nil, !file.repaired {
             let current = Set(reminders.map(\.id))
             deletedHistoryReminders.formUnion(old.lazy.map(\.id).filter { !current.contains($0) })
@@ -374,7 +382,7 @@ struct LaunchFailure: Equatable {
 
     /// After every change and tick: the clock, the panels (none while paused), and the timer for the next fire.
     private func sync() {
-        now = Date()
+        now = date()
         guard clock != nil else { return }  // fixtures, and before `start`: no panels or timers
         if file.repaired {
             file.repaired = false
@@ -576,14 +584,15 @@ struct LaunchFailure: Equatable {
     // MARK: Changes (Undo: UND-1)
 
     /// Every change: under the file lock, then the panels follow. `undo` names the Undo item; nil = not undoable (a launch,
-    /// the prune, the demo's fixtures). Undo puts back only the records this change touched, by id.
+    /// the prune, the demo's fixtures). Undo puts back only the records this change touched, by id. false = nothing was saved.
+    @discardableResult
     func change(_ undo: String?, resync: Bool = true, by origin: ReminderNotices.Origin = .app, deleting: Bool = false,
-                _ body: (inout [Reminder]) -> Void) {
-        guard fileProblem == nil else { return }
+                _ body: (inout [Reminder]) -> Void) -> Bool {
+        guard fileProblem == nil else { return false }
         var records: [String: Reminder?] = [:]
         var changes: [ReminderNotices.Change] = []
         var deleted: Set<String> = []
-        file.mutate { file in
+        let done: Void? = file.attempt { file in
             let before = file.reminders
             body(&file.reminders)
             Reminder.followSeries(&file.reminders, now: Date())  // a repeat closed: its next occurrence, in the same Undo
@@ -591,6 +600,10 @@ struct LaunchFailure: Equatable {
             changes = ReminderNotices.steps(from: before, to: file.reminders, by: origin, now: Date())
             if deleting { deleted = Set(before.map(\.id)).subtracting(file.reminders.map(\.id)) }
             reminders = file.reminders
+        }
+        guard done != nil else {
+            if undo != nil { notify(Self.busyTitle, Self.busyText) }
+            return false
         }
         modified = fileDate()
         fileProblem = file.failure
@@ -605,6 +618,16 @@ struct LaunchFailure: Equatable {
             undoManager.removeAllActions()
         }
         if resync { sync() }
+        return fileProblem == nil
+    }
+
+    static let busyTitle = "Reminders File Is Busy"
+    static let busyText = "An agent-reminders command is still using it, so nothing was changed. Try again in a moment."
+
+    /// A note as a pop-up.
+    func notify(_ title: String, _ text: String) {
+        guard mode != .fixture else { return fixtureNotes.append("\(title): \(text)") }
+        AlertPanels.shared.showNote(title: title, text: text, store: self)
     }
 
     private func removeHistory(_ ids: Set<String>) -> [NoticeEntry] {
@@ -622,7 +645,7 @@ struct LaunchFailure: Equatable {
             var changes: [ReminderNotices.Change] = []
             var removedIDs: Set<String> = []
             var restoredIDs: Set<String> = []
-            store.file.mutate { file in
+            let done: Void? = store.file.attempt { file in
                 let before = file.reminders
                 redo = Reminder.swap(&file.reminders, to: records)
                 changes = ReminderNotices.steps(from: before, to: file.reminders, by: .undo, now: Date())
@@ -631,6 +654,7 @@ struct LaunchFailure: Equatable {
                 restoredIDs = deleting.intersection(newIDs.subtracting(oldIDs))
                 store.reminders = file.reminders
             }
+            guard done != nil else { return store.notify(Self.busyTitle, Self.busyText) }
             store.modified = store.fileDate()
             store.fileProblem = store.file.failure
             if store.fileProblem == nil {
@@ -713,7 +737,7 @@ struct LaunchFailure: Equatable {
         (r.handledAt, r.lastRunAt, r.exitStatus) = (nil, nil, nil)  // Duplicate: the copy has not fired or run
         r.clearAgentMarks()
         let new = r
-        change("New Reminder") { $0.append(new) }
+        guard change("New Reminder", { $0.append(new) }) else { return nil }
         UsageData.count("remindersCreated")
         return new.id
     }
@@ -725,9 +749,11 @@ struct LaunchFailure: Equatable {
         var refusal: String?
         let result = old.edited(now: Date()) { $0 = draft.keepingRunState(of: $0) }  // handled or run while the editor was open
         switch result {
-        case .success(let edited): change("Edit Reminder") { list in
-            if let i = list.firstIndex(where: { $0.id == edited.id }) { list[i] = edited }
-        }
+        case .success(let edited):
+            let saved = change("Edit Reminder") { list in
+                if let i = list.firstIndex(where: { $0.id == edited.id }) { list[i] = edited }
+            }
+            if !saved { refusal = fileProblem ?? Self.busyText }
         case .failure(let why): refusal = why.localizedDescription
         }
         return refusal

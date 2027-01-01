@@ -165,6 +165,9 @@ public enum CLI {
         let settings: () -> LaunchSettings
         let version: String
         let stdin: () -> Data
+        /// `--prompt-file` and `--run-file`, read once: `edit` needs the text twice.
+        let texts = Texts()
+        final class Texts { var read: [String: Data] = [:] }
 
         var home: String { env["HOME"] ?? NSHomeDirectory() }
         var selfSession: String? { env["CLAUDE_CODE_SESSION_ID"].flatMap { $0.isEmpty ? nil : $0 } }
@@ -362,7 +365,7 @@ public enum CLI {
             let o = try parse(args, values: addValues, flags: addFlags.union(["remind-only", "no-close-when-done", "no-auto", "clear-late-rules", "no-repeat"]),
                               positional: 1, pairs: addPairs)
             guard !o.values.isEmpty || !o.flags.subtracting(["json"]).isEmpty || !o.pairs.isEmpty else { throw Usage(message: "edit needs at least one option to change") }
-            let saved = try changeWithHistory { file -> Reminder in
+            let change = { (file: inout ReminderFile) throws -> Reminder in
                 let i = try index(o.positional[0], in: file)
                 let r = file.reminders[i]
                 guard r.status == .scheduled else { throw Failure(message: "\(r.id): \(Reminder.Refusal.notScheduled(r.status).localizedDescription)") }
@@ -374,6 +377,12 @@ public enum CLI {
                 }
                 return file.reminders[i]
             }
+            // First on a copy: an input that never closes must not hold the lock, which the app and every other command wait for.
+            if o.has("prompt-file") || o.has("run-file") {
+                var copy = store.load()
+                _ = try change(&copy)
+            }
+            let saved = try changeWithHistory(change)
             if o.has("json") { return try json(item(saved, warnAutomatic: true)) }
             return (["Reminder \(saved.id) changed: \(Remind.label(saved.fireAt, now: now)), \(phrase(saved))."]
                     + warnings(saved, appRunning: nil)).joined(separator: "\n")
@@ -651,7 +660,7 @@ public enum CLI {
                 data = Data(text.utf8)
             } else {
                 let path = o.value(file)!
-                if path == "-" { data = stdin() } else {
+                if let read = texts.read[file] { data = read } else if path == "-" { data = stdin() } else {
                     guard let handle = FileHandle(forReadingAtPath: LaunchPlanner.expand(path, home: home)),
                           let read = try? handle.read(upToCount: maxBytes + 1) ?? Data() else {
                         throw Usage(message: "can't read --\(file) \(path)")
@@ -659,6 +668,7 @@ public enum CLI {
                     try? handle.close()
                     data = read
                 }
+                texts.read[file] = data
             }
             guard data.count <= maxBytes else { throw Usage(message: "the \(what) is longer than \(size)") }
             guard let text = String(data: data, encoding: .utf8) else { throw Usage(message: "the \(what) is not UTF-8 text") }

@@ -426,7 +426,7 @@ struct ReminderEditorView: View {
             (edited.command, edited.auto, edited.lateRules, edited.push) = (r.command, r.auto, r.lateRules, r.push)
             refusal = store.save(edited)
         } else {
-            refusal = store.add(r) == nil ? "There are \(Reminder.maxScheduled) scheduled reminders already; close some first." : nil
+            refusal = store.add(r) != nil ? nil : store.file.isBusy ? Store.busyText : store.fileProblem ?? "There are \(Reminder.maxScheduled) scheduled reminders already; close some first."
         }
         if refusal == nil { dismiss() }
     }
