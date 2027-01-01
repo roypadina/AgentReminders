@@ -35,6 +35,9 @@ struct ReminderEditorView: View {
     /// Run Now waits for its launch: nothing can be typed that its success would throw away.
     @State private var running = false
     @State private var refusal: String?
+    /// A new reminder is not wrong before anything is typed: a field's problem shows once it was changed, or after Save.
+    @State private var touched: Set<Reminder.Field> = []
+    @State private var triedSave = false
     @State private var recents: [ClaudeSessions.Recent] = []
 
     init(store: Store, request: EditorRequest, home: String = NSHomeDirectory(),
@@ -65,6 +68,25 @@ struct ReminderEditorView: View {
         return r.problems(now: timeChanged ? Date() : nil, home: home)
     }
 
+    private var visibleProblems: [(field: Reminder.Field, message: String)] {
+        let isBlank = request.reminderID == nil && request.template == nil
+        return Self.visible(problems, touched: isBlank && !triedSave ? touched : nil)
+    }
+
+    /// `touched` nil = all of them.
+    static func visible(_ problems: [(field: Reminder.Field, message: String)], touched: Set<Reminder.Field>?) -> [(field: Reminder.Field, message: String)] {
+        problems.filter { touched?.contains($0.field) ?? true }
+    }
+
+    static func changedFields(_ a: Reminder, _ b: Reminder) -> Set<Reminder.Field> {
+        let same: [(Reminder.Field, Bool)] = [
+            (.title, a.title == b.title), (.notes, a.notes == b.notes), (.when, a.dueAt == b.dueAt), (.session, a.sessionID == b.sessionID),
+            (.folder, a.cwd == b.cwd), (.prompt, a.prompt == b.prompt), (.command, a.command == b.command), (.auto, a.auto == b.auto),
+            (.late, a.lateRules == b.lateRules),
+        ]
+        return Set(same.filter { !$0.1 }.map(\.0))
+    }
+
     var body: some View {
         PDSheet(heading, icon: PDIcon(original.map { Look.symbol($0, $0.state(now: store.now)) } ?? "plus"), role: original.map { Look.role($0.state(now: store.now)) } ?? .news) {
             PDPane {
@@ -84,6 +106,7 @@ struct ReminderEditorView: View {
         .windowLook()
         .onAppear { if !readOnly { recents = recent() } }
         .onChange(of: draft != opened) { store.hasUnsavedEditor = $1 }
+        .onChange(of: draft) { touched.formUnion(Self.changedFields($0, $1)) }
         .onDisappear { store.hasUnsavedEditor = false }
     }
 
@@ -385,13 +408,13 @@ struct ReminderEditorView: View {
                 Button("Close") { dismiss() }.keyboardShortcut(.defaultAction).pdButton(.filled, tip: "Close this (↩)")
             } else {
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction).pdButton(tip: "Close without saving (Esc)")
-                Button("Save", action: save).keyboardShortcut(.defaultAction).pdButton(.filled, tip: "Save (↩)").disabled(!problems.isEmpty || running || store.fileProblem != nil)
+                Button("Save", action: save).keyboardShortcut(.defaultAction).pdButton(.filled, tip: "Save (↩)").disabled(!visibleProblems.isEmpty || running || store.fileProblem != nil)
             }
         }
     }
 
     @ViewBuilder private func problemLines(_ fields: [Reminder.Field]) -> some View {
-        let messages = problems.filter { fields.contains($0.field) }.map(\.message)
+        let messages = visibleProblems.filter { fields.contains($0.field) }.map(\.message)
         if !messages.isEmpty, !readOnly {
             PDBlock { PDProblem(messages.joined(separator: ". ")) }
         }
@@ -423,6 +446,8 @@ struct ReminderEditorView: View {
 
     /// Cleaned like the CLI's input; the folder saved absolute. Only the editable fields reach an existing reminder.
     private func save() {
+        triedSave = true
+        guard problems.isEmpty else { return }
         var r = draft
         r.title = Reminder.cleanTitle(r.title)
         r.notes = Reminder.cleanNotes(r.notes)

@@ -24,6 +24,7 @@ All notable changes to Agent Reminders are documented here. The format follows
 - A session whose agent is missing or fails right after its start is no longer marked done. Its pop-up shows the exit status.
 - Saving in the editor keeps what an agent changed in the meantime, and Run Now no longer runs a prompt the editor does not show. Turning on “Run automatically” is refused when the action has changed since you opened the editor.
 - Undo no longer brings back a reminder that an agent has deleted, or takes back a newer change or run.
+- A planned time runs once. When you start a reminder early and then undo a change, edit its prompt, or Agent Reminders closes before the run has ended, it does not run again by itself at its time: it waits for your click.
 - `agent-reminders edit <id> --prompt-file -` no longer freezes the app and other commands while it waits for its text.
 - The ntfy access token is sent only to the server you entered it for. After you change the server, enter the token for the new one.
 - Removing the Claude Code skill leaves other files in its folder, and the Codex note is refused, not guessed, when its markers in `AGENTS.md` are damaged.
@@ -33,6 +34,9 @@ All notable changes to Agent Reminders are documented here. The format follows
 - An agent’s “seen” while its session is still starting, and its note, are kept.
 - An open menu-bar menu no longer snoozes, closes or runs a reminder that was moved after you opened the menu, or runs one whose action has changed.
 - A command file with Windows line ends is accepted.
+- **Codex in its usual sandbox** may not write to the reminders folder. The command now says so and tells the agent to ask you for access, and never to change the sandbox settings. The guide and the Codex note say it too, and how Codex comes back to its own session. Run `agent-reminders setup install --codex` again to get the new note.
+- `agent-reminders setup uninstall --codex` no longer leaves an empty `AGENTS.md` behind.
+- A new reminder no longer shows “The title is empty” before you have typed anything.
 - Settings › Phone no longer shows “Sent” next to a server or topic you have not tested, and Copy for Agent says “Copied” only when something was copied.
 - A note tells when a command’s output could not be written because the disk is full, and output older than 7 days goes also when nothing runs.
 - The Welcome window and the guide say what is true about automatic runs, the rows of a group and the folder.

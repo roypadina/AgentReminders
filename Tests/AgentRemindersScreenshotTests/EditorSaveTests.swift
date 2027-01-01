@@ -41,6 +41,19 @@ final class EditorSaveTests: XCTestCase {
         return store.save(cleaned, draft: Reminder.Draft(record: record, opened: opened, shown: shown))
     }
 
+    /// Nothing is red before something is typed; a field that was typed in and emptied again is.
+    func testANewReminderShowsAProblemOnlyOnceItsFieldWasChanged() {
+        let blank = Reminder(id: "", title: "", dueAt: Date().addingTimeInterval(3600), createdAt: Date(), createdBy: "user")
+        var typed = blank
+        typed.title = "C"
+        XCTAssertEqual(ReminderEditorView.changedFields(blank, blank), [])
+        XCTAssertEqual(ReminderEditorView.changedFields(blank, typed), [.title])
+        XCTAssertEqual(blank.problems().map(\.message), ["The title is empty"])
+        XCTAssertEqual(ReminderEditorView.visible(blank.problems(), touched: []).map(\.message), [])
+        XCTAssertEqual(ReminderEditorView.visible(blank.problems(), touched: [.title]).map(\.message), ["The title is empty"])
+        XCTAssertEqual(ReminderEditorView.visible(blank.problems(), touched: nil).map(\.message), ["The title is empty"], "after Save, and for a saved reminder")
+    }
+
     func testSaveKeepsWhatAnAgentChangedMeanwhile() {
         let store = makeStore()
         let due = Date(timeIntervalSince1970: (Date().timeIntervalSince1970 + 7200).rounded(.down))
