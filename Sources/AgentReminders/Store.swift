@@ -900,10 +900,13 @@ final class PatientUndoManager: UndoManager {
                     var r = file.reminders[i]
                     defer { file.reminders[i] = r }
                     let fire = ReminderNotices.Fire(r)
-                    if store.running[r.id].map(ReminderNotices.Fire.init) == fire { r.claim = .running; continue }
-                    if store.hadRun.contains(fire) { store.markRun(&r) }
+                    let running = store.running[r.id].flatMap { ReminderNotices.Fire($0) == fire ? $0 : nil }
+                    if let running {
+                        r.claim = .running
+                        if running.runsTheSame(as: r) { continue }  // another action, which has not run: as below
+                    } else if store.hadRun.contains(fire) { store.markRun(&r) }
                     // Only its words changed, its turn is still to come, or a quit had cut it off: as it is.
-                    if r.claim != nil || before.contains(where: { $0.status == .scheduled && ReminderNotices.Fire($0) == fire && $0.runsTheSame(as: r) }) { continue }
+                    if running == nil && r.claim != nil || before.contains(where: { $0.status == .scheduled && ReminderNotices.Fire($0) == fire && $0.runsTheSame(as: r) }) { continue }
                     if r.needsRoll(now: at) { r.roll(now: at, calendar: .current) }
                     if r.needsHandling(now: at), r.handling(lateness: at.timeIntervalSince(r.fireAt), allowed: true) == .run { r.handledAt = at }
                 }
@@ -1005,7 +1008,7 @@ final class PatientUndoManager: UndoManager {
         r.createdBy = "user"
         r.status = .scheduled
         (r.snoozedUntil, r.closedAt, r.closedBy, r.launchedAt, r.launchedSessionID) = (nil, nil, "", nil, nil)
-        (r.handledAt, r.lastRunAt, r.exitStatus, r.lastRunFor) = (nil, nil, nil, nil)  // Duplicate: the copy has not fired or run
+        (r.handledAt, r.lastRunAt, r.exitStatus, r.lastRunFor, r.ranTimes) = (nil, nil, nil, nil, nil)  // Duplicate: the copy has not fired or run
         r.clearAgentMarks()
         let new = r
         guard change("New Reminder", { $0.append(new) }) else { return nil }

@@ -2033,6 +2033,244 @@
         "repair" : true
       },
       "name" : "invalid UTF-8 repair=true"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-18T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-18T08:00:00Z\",\n      \"id\" : \"abcd0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"ranTimes\" : [\n        \"2027-01-19T08:00:00Z\"\n      ],\n      \"status\" : \"scheduled\",\n      \"title\" : \"A title  with spaces\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"ranTimes\":[\"2027-01-19T08:00:00Z\"]}]}",
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+            {
+              "action" : "remind",
+              "agent" : "claude",
+              "auto" : false,
+              "closedBy" : "",
+              "closeWhenDone" : false,
+              "command" : "",
+              "createdAt" : "2027-01-18T08:00:00Z",
+              "createdBy" : "cli",
+              "dueAt" : "2027-01-18T08:00:00Z",
+              "id" : "abcd0001",
+              "lateRules" : [
+
+              ],
+              "notes" : "",
+              "prompt" : "",
+              "ranTimes" : [
+                "2027-01-19T08:00:00Z"
+              ],
+              "status" : "scheduled",
+              "title" : "A title  with spaces"
+            }
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"ranTimes\":[\"2027-01-19T08:00:00Z\"]}]}",
+        "path" : "{home}/file-23-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "ran times repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-18T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-18T08:00:00Z\",\n      \"id\" : \"abcd0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"ranTimes\" : [\n        \"2027-01-19T08:00:00Z\"\n      ],\n      \"status\" : \"scheduled\",\n      \"title\" : \"A title  with spaces\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"ranTimes\":[\"2027-01-19T08:00:00Z\"]}]}",
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+            {
+              "action" : "remind",
+              "agent" : "claude",
+              "auto" : false,
+              "closedBy" : "",
+              "closeWhenDone" : false,
+              "command" : "",
+              "createdAt" : "2027-01-18T08:00:00Z",
+              "createdBy" : "cli",
+              "dueAt" : "2027-01-18T08:00:00Z",
+              "id" : "abcd0001",
+              "lateRules" : [
+
+              ],
+              "notes" : "",
+              "prompt" : "",
+              "ranTimes" : [
+                "2027-01-19T08:00:00Z"
+              ],
+              "status" : "scheduled",
+              "title" : "A title  with spaces"
+            }
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"ranTimes\":[\"2027-01-19T08:00:00Z\"]}]}",
+        "path" : "{home}/file-23-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "ran times repair=true"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-18T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-18T08:00:00Z\",\n      \"id\" : \"abcd0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"A title  with spaces\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"ranTimes\":\"soon\"}]}",
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+            {
+              "action" : "remind",
+              "agent" : "claude",
+              "auto" : false,
+              "closedBy" : "",
+              "closeWhenDone" : false,
+              "command" : "",
+              "createdAt" : "2027-01-18T08:00:00Z",
+              "createdBy" : "cli",
+              "dueAt" : "2027-01-18T08:00:00Z",
+              "id" : "abcd0001",
+              "lateRules" : [
+
+              ],
+              "notes" : "",
+              "prompt" : "",
+              "status" : "scheduled",
+              "title" : "A title  with spaces"
+            }
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"ranTimes\":\"soon\"}]}",
+        "path" : "{home}/file-24-false/reminders.json",
+        "repair" : false
+      },
+      "name" : "bad ran times are dropped repair=false"
+    },
+    {
+      "expected" : {
+        "after" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-18T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-18T08:00:00Z\",\n      \"id\" : \"abcd0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"A title  with spaces\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"version\" : 1\n}",
+        "afterNoChange" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"ranTimes\":\"soon\"}]}",
+        "broken" : null,
+        "failure" : null,
+        "loaded" : {
+          "reminders" : [
+            {
+              "action" : "remind",
+              "agent" : "claude",
+              "auto" : false,
+              "closedBy" : "",
+              "closeWhenDone" : false,
+              "command" : "",
+              "createdAt" : "2027-01-18T08:00:00Z",
+              "createdBy" : "cli",
+              "dueAt" : "2027-01-18T08:00:00Z",
+              "id" : "abcd0001",
+              "lateRules" : [
+
+              ],
+              "notes" : "",
+              "prompt" : "",
+              "status" : "scheduled",
+              "title" : "A title  with spaces"
+            }
+          ],
+          "version" : 1
+        },
+        "repaired" : false
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "before" : "{\"reminders\":[{\"id\":\"abcd0001\",\"title\":\"  A title\\t with spaces \",\"dueAt\":\"2027-01-18T08:00:00Z\",\"ranTimes\":\"soon\"}]}",
+        "path" : "{home}/file-24-true/reminders.json",
+        "repair" : true
+      },
+      "name" : "bad ran times are dropped repair=true"
     }
   ]
 }

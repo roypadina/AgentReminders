@@ -309,4 +309,17 @@ final class RepeatTests: XCTestCase {
         let due = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: store.load().reminders[1].dueAt)
         XCTAssertEqual([due.year, due.month, due.day, due.hour, due.minute], [2099, 1, 31, 0, 0], "a date alone starts at the start of that day")
     }
+
+    /// A mark of a later fire (an undone snooze) uses up one of the times, not one at each slot.
+    func testALaterRunMarkCountsOnce() throws {
+        var r = reminder()
+        r.dueAt = t0
+        r.repeating = Repeat(.every(1, .h), left: 2)
+        r.lastRunFor = t0.addingTimeInterval(5400)
+        r.roll(now: t0.addingTimeInterval(3600), calendar: .current)
+        XCTAssertEqual(r.repeating?.left, 1)
+        r.roll(now: t0.addingTimeInterval(7200), calendar: .current)
+        XCTAssertEqual(r.repeating?.left, 1)
+        XCTAssertEqual(r.dueAt, t0.addingTimeInterval(7200))
+    }
 }

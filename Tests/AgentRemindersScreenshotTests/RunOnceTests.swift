@@ -464,6 +464,126 @@ final class RunOnceTests: XCTestCase {
         }
     }
 
+    /// Run early, moved away and back with a restart in between: that time had its run. The app or a command moves it.
+    func testATimeThatRanStaysRunAfterARestartAndAMove() async throws {
+        for (during, byCommand) in [("prompt", false), ("prompt", true), ("move", false), ("move", true), ("move, crash", false), ("move, crash", true)] {
+            let name = "\(during) byCommand=\(byCommand)"
+            clock = noon
+            seed([row(id, due: 600)])
+            let launcher = Launcher(), store = makeStore(launcher)
+            let run = try XCTUnwrap(store.run(id))
+            await settled()
+            func move(_ store: Store, _ minutes: Double) {
+                let body: (inout Reminder) -> Void = { $0.dueAt = self.at(minutes) }
+                guard byCommand else { return edit(store, body) }
+                ReminderStore(url: url).mutate { [clock, folder] in $0.reminders[0] = try! $0.reminders[0].edited(now: clock, home: folder!.path, body).get() }
+                store.tick()
+            }
+            if during == "prompt" { edit(store) { $0.prompt = "Another prompt" } } else { move(store, 20) }
+            if during != "move, crash" {
+                launcher.answer(id)
+                _ = await run.value
+            }
+            let next = Launcher(), after = makeStore(next)
+            if during == "prompt" { move(after, 20) }
+            let again = makeStore(next)
+            move(again, 10)
+            clock = at(10)
+            await pass(again)
+            XCTAssertEqual(next.started.count, 0, name)
+            XCTAssertEqual(again.panelDue.map(\.id), [id], name)
+            await finish(launcher, next)
+        }
+    }
+
+    /// The same when its repeat comes to that time: by a roll, or as the next one in the series.
+    func testARepeatComesToATimeThatRan() async throws {
+        for closes in [false, true] {
+            clock = noon
+            var r = row(id, due: 120)
+            r.repeating = Repeat(.every(1, .h))
+            seed([r])
+            let launcher = Launcher(), store = makeStore(launcher)
+            edit(store) { $0.dueAt = self.at(62) }
+            let run = try XCTUnwrap(store.run(id))
+            await settled()
+            edit(store) { $0.dueAt = self.at(2); $0.auto = closes }
+            launcher.answer(id)
+            _ = await run.value
+            let next = Launcher(), after = makeStore(next)
+            clock = at(2)
+            await pass(after)
+            if closes { next.answer(id); await settled() } else { edit(after) { $0.auto = true } }
+            let before = next.started.count
+            clock = at(62)
+            await pass(after)
+            XCTAssertEqual(next.started.count, before, "closes=\(closes)")
+            XCTAssertEqual(after.panelDue.map(\.dueAt), [at(62)], "closes=\(closes)")
+            clock = at(122)
+            await pass(after)
+            XCTAssertEqual(next.started.last?.dueAt, at(122), "closes=\(closes)")
+            await finish(launcher, next)
+        }
+    }
+
+    /// Edited and deleted while it ran, and undone after its time: the edited one has not run, and only a click starts it.
+    func testUndoOfADeleteDuringARunStartsNothing() async throws {
+        for error in [nil, "It did not start"] {
+            clock = noon
+            let (store, launcher) = begin()
+            let run = try XCTUnwrap(store.run(id))
+            await settled()
+            edit(store) { $0.prompt = "Another prompt" }
+            grouped(store) { store.delete([id]) }
+            clock = at(3)
+            await pass(store)
+            store.undoManager.undo()
+            launcher.answer(id, error)
+            _ = await run.value
+            await pass(store)
+            XCTAssertEqual(launcher.started.count, 1, error ?? "ran")
+            XCTAssertEqual(store.panelDue.map(\.prompt), ["Another prompt"], error ?? "ran")
+            await finish(launcher)
+        }
+    }
+
+    /// Edited, run just before its time, and the edit undone just after it: what comes back has not run either.
+    func testUndoOfAnEditDuringARunStartsNothing() async throws {
+        let (store, launcher) = begin()
+        edit(store) { $0.prompt = "Another prompt" }
+        let run = try XCTUnwrap(store.run(id))
+        await settled()
+        clock = at(3)
+        await pass(store)
+        store.undoManager.undo()
+        launcher.answer(id, "It did not start")
+        _ = await run.value
+        await pass(store)
+        XCTAssertEqual(launcher.started.map(\.prompt), ["Another prompt"])
+        XCTAssertEqual(store.panelDue.map(\.prompt), ["Check example"])
+        await finish(launcher)
+    }
+
+    /// A time that had its run takes none of the places of a catch-up.
+    func testATimeThatRanTakesNoPlace() async throws {
+        let others = (1...Reminder.automaticRunsPerPass).map { row("bbbb000\($0)", due: 130) }
+        seed([row(id, due: 120)] + others)
+        let launcher = Launcher(), store = makeStore(launcher)
+        let run = try XCTUnwrap(store.run(id))
+        await settled()
+        edit(store) { $0.prompt = "Another prompt" }
+        launcher.answer(id)
+        _ = await run.value
+        ReminderStore(url: url).mutate { [clock, folder] in
+            for minutes in [10, 2.0] { $0.reminders[0] = try! $0.reminders[0].edited(now: clock, home: folder!.path) { $0.dueAt = self.at(minutes) }.get() }
+        }
+        clock = at(3)
+        await pass(store)
+        XCTAssertEqual(store.skippedAutomatic, [])
+        XCTAssertEqual(store.runningAutomatically, Set(others.map(\.id)))
+        await finish(launcher)
+    }
+
     /// A second, failed run by hand before the time does not take the first one back.
     func testAFailedSecondRunKeepsTheFirst() async throws {
         let count = folder.appendingPathComponent("count"), fail = folder.appendingPathComponent("fail")
@@ -533,7 +653,7 @@ final class RunOnceTests: XCTestCase {
             }
         }
         let often = ["run", "run", "run", "move", "move", "prompt", "delete", "dismiss", "done", "undo", "undo", "undo", "undo", "undo", "redo",
-                     "end", "end", "end", "fail", "snooze", "wait", "wait", "wait", "wait", "restart", "end other", "auto", "auto"]
+                     "end", "end", "end", "fail", "snooze", "wait", "wait", "wait", "wait", "restart", "end other", "auto", "auto", "move back", "move back"]
         let seeds = ProcessInfo.processInfo.environment["RUN_ONCE_SEEDS"].flatMap(UInt64.init) ?? 200
         var byItself = 0
         let first = ProcessInfo.processInfo.environment["RUN_ONCE_FIRST"].flatMap(UInt64.init) ?? 0
@@ -565,6 +685,8 @@ final class RunOnceTests: XCTestCase {
                     var due = clock.addingTimeInterval(TimeInterval(Int.random(in: 1..<200, using: &random)))
                     while !times.insert(due).inserted { due.addTimeInterval(1) }  // never the same time twice
                     edit(store) { $0.dueAt = due }
+                case "move back":
+                    if let due = times.filter({ $0 > clock }).sorted().randomElement(using: &random) { edit(store) { $0.dueAt = due } }
                 case "prompt": edit(store) { $0.prompt = "Prompt \(step)" }
                 case "auto": edit(store) { $0.auto.toggle() }
                 case "delete": grouped(store) { store.delete([id]) }

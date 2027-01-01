@@ -281,6 +281,10 @@ extension VectorTests {
                     ["reminder": try stored(ranEarly.ranCommand(status: 1, startedAt: at(-5), now: now)),
                      "logName": optional(ranEarly.ranCommand(status: 1, startedAt: at(-5), now: now).lastLogName)])
             try change("edited", "move a time that had its run", ranEarly, ["patch": ["dueAt": stamp(at(60))]], ranEarly.edited(now: now, home: home.path) { $0.dueAt = self.at(60) })
+            // Moved away from a time that had its run and back, in two edits: a restart between them changes nothing.
+            let movedAway = try ranEarly.edited(now: now, home: home.path) { $0.dueAt = self.at(60) }.get()
+            try change("edited", "back to a time that had its run", movedAway, ["patch": ["dueAt": stamp(ranEarly.dueAt)]],
+                       movedAway.edited(now: now, home: home.path) { $0.dueAt = ranEarly.dueAt })
             var snoozed = try due.snoozed(until: at(900), now: now).get()
             snoozed.handledAt = at(-300)
             for (name, r, target) in [("move snoozed", snoozed, at(3600)), ("move to past", snoozed, at(-1)),
@@ -352,6 +356,28 @@ extension VectorTests {
                                         ["reminders": try stored(output), "runs": handled.runs, "skipped": handled.skipped]))
                 }
             }
+            var slot = [rolling]
+            _ = Reminder.handleDue(&slot, now: now, allowed: false, calendar: calendar())
+            for (name, ranTimes, lastRunFor) in [("rolls to a time that had its run", [slot[0].dueAt], nil),
+                                                 ("rolls past a later run mark", nil, slot[0].dueAt.addingTimeInterval(60))] as [(String, [Date]?, Date?)] {
+                var moved = rolling
+                moved.repeating?.left = 2
+                (moved.auto, moved.ranTimes, moved.lastRunFor) = (true, ranTimes, lastRunFor)
+                var output = [moved]
+                let handled = Reminder.handleDue(&output, now: now, allowed: true, maxRuns: 5, calendar: calendar())
+                cases.append(record("handleDue \(name)", ["operation": "handleDue", "reminders": try stored([moved]), "now": stamp(now), "allowed": true, "maxRuns": 5, "zone": utc],
+                                    ["reminders": try stored(output), "runs": handled.runs, "skipped": handled.skipped]))
+            }
+            var closing = rolling
+            closing.status = .done
+            closing.repeating?.left = 3
+            var series = [closing]
+            Reminder.followSeries(&series, now: now, calendar: calendar())
+            closing.ranTimes = [series[1].dueAt]
+            series = [closing]
+            Reminder.followSeries(&series, now: now, calendar: calendar())
+            series[1].id = "{id}"
+            cases.append(record("followSeries next time had its run", ["operation": "followSeries", "reminders": try stored([closing]), "now": stamp(now), "zone": utc], try stored(series)))
             for (status, left, until) in [(ReminderStatus.done, 3, nil), (.done, 0, nil), (.expired, 3, nil),
                                            (.dismissed, 3, nil), (.scheduled, 3, nil), (.done, 3, now)] {
                 var old = rolling
@@ -430,6 +456,8 @@ extension VectorTests {
             ("partial JSON", Data(#"{"reminders":["#.utf8)),
             ("top-level array", Data("[]".utf8)), ("whitespace only", Data(" \n\t".utf8)),
             ("invalid UTF-8", Data([0xff, 0xfe, 0xff])),
+            ("ran times", Data(wrapping(#""ranTimes":["2027-01-19T08:00:00Z"]"#).utf8)),
+            ("bad ran times are dropped", Data(wrapping(#""ranTimes":"soon""#).utf8)),
         ]
         func bytes(_ data: Data?) -> Any {
             guard let data else { return NSNull() }

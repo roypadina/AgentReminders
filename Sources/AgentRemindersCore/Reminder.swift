@@ -71,6 +71,9 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
     public var exitStatus: Int?
     /// Set when that run started early and was still running at this planned time: it was that time's run.
     public var lastRunFor: Date?
+    /// Other planned times, still ahead, that had their run before the reminder was moved away from them. Back at one of them,
+    /// only a click runs it again. nil = none.
+    public var ranTimes: [Date]?
     /// Send to phone (ntfy): only true sends; nil (older files, never set) = off. The CLI's `--push on|off` and the editor set it.
     public var push: Bool?
     /// The session that set it (agent-written, display only; never in a launch, a prompt or a phone push): its human name,
@@ -133,6 +136,7 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         lastRunAt = try c.decodeIfPresent(Date.self, forKey: .lastRunAt)
         exitStatus = try c.decodeIfPresent(Int.self, forKey: .exitStatus)
         lastRunFor = try c.decodeIfPresent(Date.self, forKey: .lastRunFor)
+        ranTimes = try? c.decodeIfPresent([Date].self, forKey: .ranTimes)
         push = try c.decodeIfPresent(Bool.self, forKey: .push)
         // Display only, so a bad value is dropped, never refused: older files have none of these.
         sessionName = (try? c.decodeIfPresent(String.self, forKey: .sessionName)).flatMap { Self.cleanOrigin($0, max: Self.sessionNameMax) }
@@ -492,7 +496,13 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         guard status == .scheduled else { return .failure(.notScheduled(status)) }
         var r = self
         change(&r)
-        if r.dueAt != dueAt { (r.snoozedUntil, r.handledAt, r.claim, r.lastRunFor) = (nil, nil, nil, nil) }  // a new fire, handled anew
+        if r.dueAt != dueAt {
+            (r.snoozedUntil, r.handledAt, r.claim, r.lastRunFor) = (nil, nil, nil, nil)  // a new fire, handled anew
+            // A run that goes on, or that a quit cut off, counts: nobody knows better when the reminder comes back.
+            let hadRun = lastRunFor == dueAt || claim == .running || claim == .unknown
+            r.ranTimes = Self.ahead((ranTimes ?? []) + (hadRun ? [dueAt] : []), after: now)
+            r.recallRun()
+        }
         if let problem = r.problems(now: r.dueAt != dueAt ? now : nil, home: home).first { return .failure(.invalid(problem.message)) }
         return .success(r)
     }
@@ -538,6 +548,16 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         return next <= now
     }
 
+    /// The planned time is new. Was it there before, and had its run, it has it still.
+    private mutating func recallRun() {
+        if ranTimes?.contains(where: { ReminderNotices.sameTime($0, dueAt) }) == true { (handledAt, lastRunFor) = (dueAt, dueAt) }
+    }
+
+    private static func ahead(_ times: [Date], after now: Date?) -> [Date]? {
+        let times = Set(times).filter { time in now.map { time > $0 } ?? true }.sorted()
+        return times.isEmpty ? nil : times
+    }
+
     /// The latest slot not after `now` becomes the new fire: one fire however long the Mac slept, handled anew. It is the
     /// same occurrence moved, so `--times` is not used up, unless its command ran for it (and failed): that was one of its times.
     public mutating func roll(now: Date, calendar: Calendar) {
@@ -547,7 +567,9 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
             repeating?.left = left - 1
         }
         (dueAt, snoozedUntil, handledAt) = (latest, nil, nil)
+        if let at = lastRunFor, at >= latest { lastRunFor = nil }  // counted above, not once more at the next slot
         clearAgentMarks()
+        recallRun()
     }
 
     /// Each done or expired occurrence that still repeats gets its successor: a new reminder at the first slot after its
@@ -565,6 +587,8 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
             (r.configDir, r.command, r.auto, r.lateRules, r.push) = (old.configDir, old.command, old.auto, old.lateRules, old.push)
             (r.sessionName, r.subject, r.originSessionID, r.originCwd, r.originAgent) = (old.sessionName, old.subject, old.originSessionID, old.originCwd, old.originAgent)
             r.repeating = series
+            r.ranTimes = ahead(old.ranTimes ?? [], after: now)
+            r.recallRun()
             reminders.append(r)
         }
     }
@@ -628,6 +652,7 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         if let at = current.handledAt, r.handledAt.map({ $0 < at }) ?? true { r.handledAt = at }
         r.claim = current.claim ?? (r.claim?.isInterrupted == true ? r.claim : nil)
         if let at = current.lastRunAt, r.lastRunAt.map({ $0 < at }) ?? true { (r.lastRunAt, r.exitStatus, r.lastRunFor) = (at, current.exitStatus, current.lastRunFor) }
+        r.ranTimes = Self.ahead((r.ranTimes ?? []) + (current.ranTimes ?? []), after: nil)
         // The agent's marks (the CLI) are newer news too.
         if let at = [current.seenAt, current.agentDoneAt].compactMap({ $0 }).max(), [r.seenAt, r.agentDoneAt].compactMap({ $0 }).max().map({ $0 < at }) ?? true {
             (r.seenAt, r.agentDoneAt, r.agentBy, r.agentNote) = (current.seenAt, current.agentDoneAt, current.agentBy, current.agentNote)
