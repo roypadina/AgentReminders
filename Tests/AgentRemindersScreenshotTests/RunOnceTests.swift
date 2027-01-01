@@ -111,6 +111,7 @@ final class RunOnceTests: XCTestCase {
             launcher.answer(id)
             _ = await run.value
             scene.after(store)
+            XCTAssertEqual(saved()?.prompt, scene.name == "prompt" ? "Interim" : "Check example", scene.name)
             clock = noon.addingTimeInterval(140)
             await pass(store)
             await pass(store)
@@ -366,6 +367,26 @@ final class RunOnceTests: XCTestCase {
             if isCommand { XCTAssertEqual(try String(contentsOf: count, encoding: .utf8), "x\n") } else { XCTAssertEqual(launcher.started.count, 1) }
             await finish(launcher)
         }
+    }
+
+    /// Moved while it ran, and the move undone: that was its only time.
+    func testUndoOfAMoveAddsNoTime() async throws {
+        var r = row(id, due: 120)
+        r.repeating = Repeat(.every(1, .h), left: 0)
+        seed([r])
+        let launcher = Launcher(), store = makeStore(launcher)
+        let run = try XCTUnwrap(store.run(id))
+        await settled()
+        edit(store) { $0.dueAt = self.at(10) }
+        launcher.answer(id)
+        _ = await run.value
+        store.undoManager.undo()
+        for minutes in [2, 62.0] {
+            clock = at(minutes)
+            await pass(store)
+        }
+        XCTAssertEqual(launcher.started.count, 1)
+        await finish(launcher)
     }
 
     /// Nothing could say that it ran, so it does not start.

@@ -662,8 +662,12 @@ final class PatientUndoManager: UndoManager {
     /// What was edited into it while it ran waits for a click, and it was one of its `--times`.
     private func countRun(_ notice: Reminder, in list: inout [Reminder]) {
         guard let i = list.firstIndex(where: { ReminderNotices.Fire($0) == ReminderNotices.Fire(notice) && $0.status == .scheduled }) else { return }
-        if list[i].handledAt.map({ $0 < list[i].fireAt }) ?? true { list[i].handledAt = list[i].fireAt }
-        list[i].lastRunFor = list[i].fireAt
+        markRun(&list[i])
+    }
+
+    private func markRun(_ r: inout Reminder) {
+        if r.handledAt.map({ $0 < r.fireAt }) ?? true { r.handledAt = r.fireAt }
+        r.lastRunFor = r.fireAt
     }
 
     /// An automatic run ended: its panel comes back on a failure; a success shows "Ran automatically". Either goes to the
@@ -889,7 +893,7 @@ final class PatientUndoManager: UndoManager {
                 for i in file.reminders.indices where records[file.reminders[i].id] != nil && file.reminders[i].status == .scheduled {
                     let r = file.reminders[i], fire = ReminderNotices.Fire(r)
                     if store.running[r.id].map(ReminderNotices.Fire.init) == fire { file.reminders[i].claim = .running }
-                    else if store.hadRun.contains(fire), r.handledAt.map({ $0 < r.fireAt }) ?? true { file.reminders[i].handledAt = r.fireAt }
+                    else if store.hadRun.contains(fire) { store.markRun(&file.reminders[i]) }
                 }
                 after = Reminder.changes(from: file.reminders, to: before)
                 changes = ReminderNotices.steps(from: before, to: file.reminders, by: .undo, now: Date())
@@ -1214,8 +1218,8 @@ final class PatientUndoManager: UndoManager {
             switch result {
             case .success(let ran):
                 error = ran.timedOut ? CommandRunner.timeoutMessage : ran.status == 0 ? nil : "The command exited with status \(ran.status)"
-                let counts = counts(notice, error: error)
-                if counts { hadRun.insert(ReminderNotices.Fire(notice)) }
+                let itsRun = counts(notice, error: error)
+                if itsRun { hadRun.insert(ReminderNotices.Fire(notice)) }
                 if !fromClosed || error == nil {
                     _ = await changeWhenFree(by: .launch(notice, action: .command, automatic: automatic, timedOut: ran.timedOut)) { list in
                         savedOutcome = false
@@ -1223,7 +1227,7 @@ final class PatientUndoManager: UndoManager {
                             list[i] = list[i].ranCommand(status: ran.status, startedAt: start, now: date(), fromClosed: fromClosed, before: notice)
                             settle(&list[i])
                             savedOutcome = true
-                        } else if counts {
+                        } else if itsRun {
                             countRun(notice, in: &list)
                         }
                     }

@@ -642,7 +642,8 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
             let current = reminders.first { $0.id == id }
             guard let old, let current else { return old == nil && current == nil }
             var same = old.keepingRunState(of: current)
-            (same.lastRunAt, same.lastRunFor, same.exitStatus) = (old.lastRunAt, old.lastRunFor, old.exitStatus)
+            (same.lastRunAt, same.exitStatus) = (old.lastRunAt, old.exitStatus)
+            same.lastRunFor = current.lastRunAt == old.lastRunAt ? current.lastRunFor : old.lastRunFor  // alone it is only a mark: its run was of what was there before
             return stored(same) == stored(current)
         }
     }
