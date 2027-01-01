@@ -90,6 +90,14 @@ final class AlertPanels {
         let state: PopupState
     }
 
+    enum Presentation: Hashable {
+        case due(ReminderNotices.Fire), ran(ReminderNotices.Fire)
+    }
+
+    private var presented: Set<Presentation> = []
+    /// The fire that ran, even if an edit changes the reminder before the launcher returns.
+    private var receipts: [String: Reminder] = [:]
+
     private var entry: Entry?
     private var move = PopupMove()
     private var previewMove = PopupMove()
@@ -127,6 +135,7 @@ final class AlertPanels {
         self.store = store
         // Deleted since it ran, or its agent answered while the app was writing (a mark no read saw).
         ran.removeAll { id in store.reminder(id).map { $0.seenAt != nil || $0.agentDoneAt != nil } ?? true }
+        receipts = receipts.filter { ran.contains($0.key) }
         marks.removeAll { store.reminder($0.id) == nil }
         let new = due.filter { !items.contains(.reminder($0.id)) }
         items = due.map { AlertItem.reminder($0.id) } + ran.map { .ran($0) } + marks.map { .mark($0.id) } + (note == nil ? [] : [.note])
@@ -154,10 +163,14 @@ final class AlertPanels {
     }
 
     /// "Ran automatically · <title>": a quiet pop-up (or a row) after an automatic run that worked, until closed.
-    func showRan(_ id: String, store: Store) {
+    func showRan(_ id: String, store: Store, notice: Reminder) {
+        endReceipt(id, store: store, what: .replaced, who: .app, code: "newer")
         ran.removeAll { $0 == id }
         ran.append(id)
-        if ran.count > 3 { ran.removeFirst() }
+        receipts[id] = notice
+        if ran.count > 3 {
+            endReceipt(ran.removeFirst(), store: store, what: .replaced, who: .app, code: "newer")
+        }
         sync(store.isPaused ? [] : store.panelDue, store: store)
         announce("Ran automatically: \(store.reminder(id)?.title ?? "")")
     }
@@ -168,6 +181,7 @@ final class AlertPanels {
         guard let r = store.reminder(id) else { return }
         let open = items.contains(.reminder(id)) || items.contains(.ran(id))
         ran.removeAll { $0 == id }
+        receipts.removeValue(forKey: id)
         guard open || (!store.isPaused && store.popupPrefs.shows(.marks, for: r)) else { return apply() }
         marks.removeAll { $0.id == id }
         marks.append((id, mark, Date()))
@@ -226,14 +240,52 @@ final class AlertPanels {
         } else if let entry, let host = entry.panel.contentView as? PDFirstMouseHostingView<AnyView> {
             host.rootView = root(entry.item, store: store, state: entry.state)  // the rows, a newer note
         }
+        recordPresentations(store)
         if items.isEmpty, move.hasPlacement { move = PopupMove() }
         refit()
+    }
+
+    /// Keep a card's identity while a preview masks it or the window is being replaced. Only an actual
+    /// row that has never appeared in this stretch of visibility is a new presentation.
+    nonisolated static func presentations(previous: Set<Presentation>, wanted: Set<Presentation>, visible: [Presentation])
+        -> (keeping: Set<Presentation>, appeared: [Presentation]) {
+        let appeared = visible.filter { !previous.contains($0) }
+        return (previous.intersection(wanted).union(visible), appeared)
+    }
+
+    private func recordPresentations(_ store: Store) {
+        func reminder(_ item: AlertItem) -> (Presentation, Reminder)? {
+            switch item {
+            case .reminder(let id): return store.reminder(id).map { (.due(ReminderNotices.Fire($0)), $0) }
+            case .ran(let id): return receipts[id].map { (.ran(ReminderNotices.Fire($0)), $0) }
+            default: return nil
+            }
+        }
+        let wanted = Set(items.compactMap { reminder($0)?.0 })
+        let onScreen = entry.map { $0.item == .block ? rows : [$0.item] } ?? []
+        let visible = onScreen.compactMap(reminder)
+        let result = Self.presentations(previous: presented, wanted: wanted, visible: visible.map { $0.0 })
+        presented = result.keeping
+        for (key, r) in visible where result.appeared.contains(key) {
+            switch key {
+            case .due: store.presentReminderNotice(r)
+            case .ran: store.history.step(ReminderNotices.id(r), NoticeStep(what: .shown, who: .app, code: "ran"))
+            }
+        }
+    }
+
+    private func endReceipt(_ id: String, store: Store, what: NoticeStep.What, who: NoticeStep.Who, code: String? = nil) {
+        guard let r = receipts.removeValue(forKey: id), presented.remove(.ran(ReminderNotices.Fire(r))) != nil else { return }
+        store.history.step(ReminderNotices.id(r), NoticeStep(what: what, who: who, code: code))
     }
 
     private func close(_ item: AlertItem) {
         switch item {
         case .preview: preview = nil
-        case .ran(let id): ran.removeAll { $0 == id }; items.removeAll { $0 == item }
+        case .ran(let id):
+            if let store { endReceipt(id, store: store, what: .closed, who: .you) }
+            ran.removeAll { $0 == id }
+            items.removeAll { $0 == item }
         case .mark(let id): marks.removeAll { $0.id == id }; items.removeAll { $0 == item }
         case .note: note = nil; items.removeAll { $0 == .note }
         case .reminder, .block: return

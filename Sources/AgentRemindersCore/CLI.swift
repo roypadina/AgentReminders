@@ -362,7 +362,7 @@ public enum CLI {
             let o = try parse(args, values: addValues, flags: addFlags.union(["remind-only", "no-close-when-done", "no-auto", "clear-late-rules", "no-repeat"]),
                               positional: 1, pairs: addPairs)
             guard !o.values.isEmpty || !o.flags.subtracting(["json"]).isEmpty || !o.pairs.isEmpty else { throw Usage(message: "edit needs at least one option to change") }
-            let saved = try store.mutate { file -> Reminder in
+            let saved = try changeWithHistory { file -> Reminder in
                 let i = try index(o.positional[0], in: file)
                 let r = file.reminders[i]
                 guard r.status == .scheduled else { throw Failure(message: "\(r.id): \(Reminder.Refusal.notScheduled(r.status).localizedDescription)") }
@@ -410,7 +410,12 @@ public enum CLI {
 
         func remove(_ args: [String]) throws -> String {
             let o = try parse(args, values: [], flags: ["json"], positional: 1)
-            let removed = try store.mutate { file in file.reminders.remove(at: try index(o.positional[0], in: file)) }
+            let removed = try store.mutate({ file in
+                file.reminders.remove(at: try index(o.positional[0], in: file))
+            }, afterSave: { removed in
+                let history = NoticeHistory(url: ReminderNotices.historyURL(beside: store.url))
+                _ = try? history.removeReminders([removed.id])
+            })
             return o.has("json") ? try json(item(removed)) : "Reminder \(removed.id) deleted."
         }
 
@@ -456,9 +461,23 @@ public enum CLI {
 
         // MARK: Helpers
 
+        /// The CLI must finish its history write before returning. The app's file reload only updates its reminders.
+        func changeWithHistory(_ body: (inout ReminderFile) throws -> Reminder) rethrows -> Reminder {
+            let (saved, _) = try store.mutate({ file in
+                let before = file.reminders
+                let saved = try body(&file)
+                return (saved, ReminderNotices.steps(from: before, to: file.reminders, by: .cli(agentSession?.kind), now: now))
+            }, afterSave: { _, changes in
+                if !changes.isEmpty {
+                    NoticeHistory(url: ReminderNotices.historyURL(beside: store.url)).record(changes, synchronously: true)
+                }
+            })
+            return saved
+        }
+
         /// Runs one §3.1 operation on the reminder `id` under the lock; a refusal is exit 1 with its reason.
         func change(_ id: String, _ operation: (Reminder) -> Result<Reminder, Reminder.Refusal>) throws -> Reminder {
-            try store.mutate { file in
+            try changeWithHistory { file in
                 let i = try index(id, in: file)
                 switch operation(file.reminders[i]) {
                 case .success(let r):

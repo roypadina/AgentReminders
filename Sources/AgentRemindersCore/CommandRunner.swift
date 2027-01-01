@@ -39,7 +39,7 @@ public enum CommandRunner {
     }
 
     public static func run(_ command: String, cwd: String, env: [String: String], log: URL, timeout: TimeInterval = timeout,
-                           grace: TimeInterval = grace, outputMax: Int = outputMax) throws -> Result {
+                           grace: TimeInterval = grace, outputMax: Int = outputMax, didStart: () -> Void = {}) throws -> Result {
         guard FileManager.default.createFile(atPath: log.path, contents: nil, attributes: [.posixPermissions: 0o600]),
               let logHandle = FileHandle(forWritingAtPath: log.path) else { throw CocoaError(.fileWriteUnknown) }
         defer { try? logHandle.close() }
@@ -73,6 +73,7 @@ public enum CommandRunner {
         let spawned = posix_spawn(&pid, "/bin/zsh", &actions, &attr, argv, envp)
         close(fds[1])
         guard spawned == 0 else { throw POSIXError(POSIXErrorCode(rawValue: spawned) ?? .EIO) }
+        didStart()
 
         // Drained as it comes (a full pipe would stall the command), kept up to `outputMax`.
         let output = Output(log: logHandle, max: outputMax)

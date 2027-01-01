@@ -38,13 +38,25 @@ public final class ReminderStore: @unchecked Sendable {
     /// flock → load → body → atomic save (only when changed) → unlock. Returns what body returns; a throwing body saves nothing.
     @discardableResult
     public func mutate<R>(_ body: (inout ReminderFile) throws -> R) rethrows -> R {
-        guard let url else { return try memoryLock.withLock { try body(&memory) } }
+        try mutate(body, afterSave: { _ in })
+    }
+
+    /// Lets the CLI finish history for this save before another process can read or change the reminders.
+    func mutate<R>(_ body: (inout ReminderFile) throws -> R, afterSave: (R) -> Void) rethrows -> R {
+        guard let url else {
+            return try memoryLock.withLock {
+                let result = try body(&memory)
+                afterSave(result)
+                return result
+            }
+        }
         return try locked(url) {
             let loaded = read(url)
             var file = loaded ?? ReminderFile()
             let before = file
             let result = try body(&file)
             if file != before, loaded != nil { write(file, to: url) }
+            if loaded != nil, failure == nil { afterSave(result) }
             return result
         }
     }
