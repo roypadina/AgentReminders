@@ -724,8 +724,6 @@ struct AlertContent: View {
 
     private func reminderNotice(_ r: Reminder, oneLine: Bool) -> PDNotice {
         let failure = store.failures[r.id]
-        let busy = store.launching.contains(r.id)
-        let blocked = store.fileProblem != nil
         let run = r.effective  // a late rule's prompt or command in place
         let late = store.lateNote(r)
         var look = Self.state(PopupCase.of(r, now: store.now), snoozed: r.snoozedUntil != nil)
@@ -741,6 +739,24 @@ struct AlertContent: View {
         let quote = [failure?.message ?? late, run.action == .remind && !run.notes.isEmpty ? run.notes : nil].compactMap { $0 }
         n.quote = quote.isEmpty ? nil : quote.joined(separator: "\n")
 
+        let buttons = Self.reminderButtons(r, store: store, style: state.style)
+        n.primary = buttons.first?.action
+        n.actions = buttons.dropFirst().dropLast().map(\.action)
+        n.close = buttons.last?.action
+        return n
+    }
+
+    enum ReminderButton: String {
+        case run, done, output, startNew, snooze, snoozeOptions, details, copy, dismiss
+    }
+
+    /// In pop-up order: the primary action, then the row's buttons, then the close button.
+    static func reminderButtons(_ r: Reminder, store: Store, style: PopupStyle) -> [(id: ReminderButton, action: PDNoticeAction)] {
+        let failure = store.failures[r.id]
+        let busy = store.launching.contains(r.id)
+        let blocked = store.fileProblem != nil
+        let run = r.effective
+
         func off(_ action: PDNoticeAction, _ disabled: Bool = false) -> PDNoticeAction {
             var action = action
             action.disabled = blocked || disabled
@@ -748,32 +764,33 @@ struct AlertContent: View {
         }
         let done = off(PDNoticeAction("Done", symbol: "checkmark", display: run.action == .remind ? .titleAndIcon : .title, prominent: run.action == .remind,
                                       tip: "Mark as Done: it happened", short: run.action == .remind ? "Done" : nil) { store.close([r.id], .done) })
+        var buttons: [(id: ReminderButton, action: PDNoticeAction)] = []
         if run.action == .remind {
-            n.primary = done
+            buttons.append((.done, done))
         } else {
             let command = run.action == .command, again = command ? "Run Again" : "Try Again", starting = command ? "Running…" : "Starting…"
-            n.primary = off(PDNoticeAction(busy ? starting : failure == nil ? run.primaryTitle : again, symbol: failure == nil ? run.primarySymbol : "arrow.clockwise", prominent: true,
-                                           tip: "\(run.primaryTitle): \(run.context)", short: busy ? starting : failure == nil ? run.shortTitle : again) { store.run(r.id) }, busy)
+            buttons.append((.run, off(PDNoticeAction(busy ? starting : failure == nil ? run.primaryTitle : again, symbol: failure == nil ? run.primarySymbol : "arrow.clockwise", prominent: true,
+                                           tip: "\(run.primaryTitle): \(run.context)", short: busy ? starting : failure == nil ? run.shortTitle : again) { store.run(r.id) }, busy)))
             if let log = failure?.output {
-                n.actions.append(PDNoticeAction("Show Output", symbol: "doc.text", display: .title, tip: "Open the command's output") { NSWorkspace.shared.open(log) })
+                buttons.append((.output, PDNoticeAction("Show Output", symbol: "doc.text", display: .title, tip: "Open the command's output") { NSWorkspace.shared.open(log) }))
             }
             if failure?.error?.offersNewSession == true {
-                n.actions.append(off(PDNoticeAction("Start New Session", symbol: "plus.bubble", display: .title, tip: "Start a new session with the same prompt") { store.run(r.id, startNew: true) }, busy))
+                buttons.append((.startNew, off(PDNoticeAction("Start New Session", symbol: "plus.bubble", display: .title, tip: "Start a new session with the same prompt") { store.run(r.id, startNew: true) }, busy)))
             }
         }
         let option = store.defaultSnooze
-        n.actions += [off(PDNoticeAction("Snooze", symbol: "moon.zzz", display: .title, tip: "Snooze for \(option.title.lowercased())", inMenu: true) { store.snooze([r.id], option) }),
-                      off(PDNoticeAction("Snooze Options", symbol: "moon.zzz", display: .icon, tip: "Snooze until another time", menu: SnoozeMenu.items(store, r.id)))]
-        if run.action != .remind { n.actions.append(done) }
+        buttons.append((.snooze, off(PDNoticeAction("Snooze", symbol: "moon.zzz", display: .title, tip: "Snooze for \(option.title.lowercased())", inMenu: true) { store.snooze([r.id], option) })))
+        buttons.append((.snoozeOptions, off(PDNoticeAction("Snooze Options", symbol: "moon.zzz", display: .icon, tip: "Snooze until another time", menu: SnoozeMenu.items(store, r.id)))))
+        if run.action != .remind { buttons.append((.done, done)) }
         // An icon on Hairline and when Start New Session needs the room.
-        n.actions.append(PDNoticeAction("Details", symbol: "info.circle", display: state.style == .hairline || failure?.error?.offersNewSession == true ? .icon : .title, tip: "Show the reminder and its full prompt") { MainWindow.shared.show(select: r.id) })
+        buttons.append((.details, PDNoticeAction("Details", symbol: "info.circle", display: style == .hairline || failure?.error?.offersNewSession == true ? .icon : .title, tip: "Show the reminder and its full prompt") { MainWindow.shared.show(select: r.id) }))
         let copied = store.copiedForAgent == r.id && store.copyFeedback == .popup
         var copy = PDNoticeAction(copied ? "Copied" : Store.copyForAgentTitle, symbol: copied ? "checkmark" : "doc.on.doc",
                                   display: .icon, tip: Store.copyForAgentTip) { store.copyForAgent(r.id, feedback: .popup) }
         copy.disabled = !store.canCopyForAgent(r.id)
-        n.actions.append(copy)
-        n.close = off(PDNoticeAction("Dismiss Reminder", symbol: "xmark", tip: "Dismiss Reminder: it will not happen") { store.close([r.id], .dismissed) }, busy)
-        return n
+        buttons.append((.copy, copy))
+        buttons.append((.dismiss, off(PDNoticeAction("Dismiss Reminder", symbol: "xmark", tip: "Dismiss Reminder: it will not happen") { store.close([r.id], .dismissed) }, busy)))
+        return buttons
     }
 
     /// Settings' Preview: made-up data, every button closes it.
