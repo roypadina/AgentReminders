@@ -32,6 +32,13 @@ struct LaunchFailure: Equatable {
     var closedDue: Date?
 }
 
+/// Undo and Redo use up their step before it runs: with a busy file they must not begin.
+final class PatientUndoManager: UndoManager {
+    nonisolated(unsafe) var isReady: () -> Bool = { true }
+    override func undo() { if isReady() { super.undo() } }
+    override func redo() { if isReady() { super.redo() } }
+}
+
 /// The reminders the app shows: `reminders.json` (shared with the `agent-reminders` CLI, which writes it directly) re-read when its
 /// modification date changes, plus the clock. Every change goes through `change`, under the file lock, with Undo.
 @MainActor @Observable final class Store {
@@ -66,7 +73,7 @@ struct LaunchFailure: Equatable {
     @ObservationIgnored private var heldNotices: [ReminderNotices.Fire: String] = [:]
     @ObservationIgnored private var lastHistoryTrim = Date.distantPast
     @ObservationIgnored let mode: Mode
-    @ObservationIgnored let undoManager = UndoManager()
+    @ObservationIgnored let undoManager = PatientUndoManager()
     private(set) var reminders: [Reminder] = []
     private(set) var now = Date()
     /// The main window's selection (its list binds it); the Reminder menu acts on it.
@@ -159,6 +166,11 @@ struct LaunchFailure: Equatable {
             ntfyFallbackURL = Keychain.get(Keychain.ntfyFallbackService)
         }
         load()
+        undoManager.isReady = { [weak self] in
+            guard let self, self.file.attempt({ _ in }) == nil else { return true }
+            MainActor.assumeIsolated { self.notify(Self.busyTitle, Self.busyText) }
+            return false
+        }
     }
 
     /// The main thread waits this long for a command that holds the reminders file.
@@ -578,6 +590,9 @@ struct LaunchFailure: Equatable {
         return false
     }
 
+    /// It runs by itself as soon as the run before it has ended.
+    func isWaitingForItsTurn(_ id: String) -> Bool { runningAutomatically.contains(id) && reminder(id)?.claim == .waiting }
+
     /// A run's turn and its result are not lost because a command holds the file just now.
     private func changeWhenFree(by origin: ReminderNotices.Origin, _ body: (inout [Reminder]) -> Void) async -> Bool {
         while !change(nil, resync: false, by: origin, body) {
@@ -620,7 +635,7 @@ struct LaunchFailure: Equatable {
     /// It ran for its current time, whatever came of it: that time is handled and not run again by itself.
     private func settle(_ r: inout Reminder) {
         r.claim = nil
-        if r.needsHandling(now: date()), !r.needsRoll(now: date()) { r.handledAt = r.fireAt }
+        if r.needsHandling(now: date()) { r.handledAt = r.fireAt }  // its repeat still goes on: a new time is not handled
     }
 
     /// An automatic run ended: its panel comes back on a failure; a success shows "Ran automatically". Either goes to the
@@ -628,9 +643,10 @@ struct LaunchFailure: Equatable {
     private func finishAutomatic(_ id: String, ran: Bool = false, changed: Bool = false, notice: Reminder? = nil) {
         let wasAutomatic = runningAutomatically.remove(id) != nil
         if reminder(id)?.claim != nil {
+            let fire = reminder(id).map(ReminderNotices.Fire.init)
             let release: (inout [Reminder]) -> Void = { [unowned self] list in
-                if let i = list.firstIndex(where: { $0.id == id }), !runningAutomatically.contains(id) {
-                    if changed { list[i].claim = nil } else { settle(&list[i]) }  // a changed one can be due for its new time already
+                if let i = list.firstIndex(where: { $0.id == id && $0.claim != nil }), !runningAutomatically.contains(id) {
+                    if changed || ReminderNotices.Fire(list[i]) != fire { list[i].claim = nil } else { settle(&list[i]) }  // a changed one can be due for its new time already
                 }
             }
             if !change(nil, resync: false, release), file.isBusy { Task { _ = await changeWhenFree(by: .app, release) } }
@@ -828,12 +844,12 @@ struct LaunchFailure: Equatable {
                 stale = !Reminder.isUnchanged(before, since: expecting)
                 guard !stale else { return store.reminders = before }
                 redo = Reminder.swap(&file.reminders, to: records)
-                // One that waited for its turn: it still does, or it is handled anew.
+                // One that waited for its turn: it still does, or, when this change had taken it out of the queue, it is handled anew.
                 for i in file.reminders.indices {
                     guard case let old?? = records[file.reminders[i].id], let claim = old.claim, !claim.isInterrupted else { continue }
                     let id = file.reminders[i].id
                     if store.runningAutomatically.contains(id) { file.reminders[i].claim = claim }
-                    else if claim == .waiting { (file.reminders[i].handledAt, file.reminders[i].claim) = (nil, nil) }
+                    else if claim == .waiting, (expecting[id] ?? nil)?.claim != .waiting { (file.reminders[i].handledAt, file.reminders[i].claim) = (nil, nil) }
                     else { file.reminders[i].claim = nil }
                 }
                 after = Reminder.changes(from: file.reminders, to: before)
@@ -843,13 +859,7 @@ struct LaunchFailure: Equatable {
                 restoredIDs = deleting.intersection(newIDs.subtracting(oldIDs))
                 store.reminders = file.reminders
             }
-            guard done != nil else {
-                // The step is used up: put it back, so Undo can be tried again.
-                if store.undoManager.isUndoing {
-                    DispatchQueue.main.async { store.registerUndo(records, expecting: expecting, name: name, deleting: deleting, restoring: restoring) }
-                }
-                return store.notify(Self.busyTitle, Self.busyText)
-            }
+            guard done != nil else { return store.notify(Self.busyTitle, Self.busyText) }
             store.modified = store.fileDate()
             store.fileProblem = store.file.failure
             if stale {
@@ -1001,7 +1011,10 @@ struct LaunchFailure: Equatable {
             if automatic { finishAutomatic(id) }
             return nil
         }
-        if !automatic, runningAutomatically.contains(id) {
+        if !automatic, runningAutomatically.contains(id), !isWaitingForItsTurn(id) {  // moved or snoozed meanwhile: its turn is off
+            automaticQueue.removeAll { $0 == id }
+            runningAutomatically.remove(id)
+        } else if !automatic, runningAutomatically.contains(id) {
             notify("It Runs by Itself", "“\(notice.title)” waits for the run before it to end, and starts then.")
             return nil
         }

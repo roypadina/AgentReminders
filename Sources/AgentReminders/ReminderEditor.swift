@@ -354,7 +354,7 @@ struct ReminderEditorView: View {
                         if let error { refusal = error } else { dismiss() }
                     }
                 }
-                .disabled(draft != opened || store.launching.contains(original.id) || store.runningAutomatically.contains(original.id) || store.fileProblem != nil)
+                .disabled(draft != opened || store.launching.contains(original.id) || store.isWaitingForItsTurn(original.id) || store.fileProblem != nil)
                 .pdButton(tip: draft != opened ? "Save or undo your changes first" : original.context)
             }
             if let original {
@@ -376,7 +376,8 @@ struct ReminderEditorView: View {
                 Button("Duplicate…") { store.editing = EditorRequest(template: original) }.pdButton(tip: "Make a new reminder like this one").disabled(store.fileProblem != nil)
                 Button("Reopen") {
                     store.reopen([original.id])
-                    guard let r = store.reminder(original.id) else { return }
+                    // What was typed before it was closed stays, with what it was typed on (Save merges).
+                    guard draft == opened, let r = store.reminder(original.id), r.status == .scheduled else { return }
                     (record, draft) = (r, r)
                     draft.cwd = r.cwd.map { ($0 as NSString).abbreviatingWithTildeInPath }
                     opened = draft

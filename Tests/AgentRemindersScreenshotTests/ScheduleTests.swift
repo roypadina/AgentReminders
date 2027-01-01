@@ -371,6 +371,65 @@ final class ScheduleTests: XCTestCase {
         await wait("its result") { !store.isRunning }
     }
 
+    /// The only time of a repeat, run by a click that fails after that time and the next one have passed.
+    func testTheLastTimeOfARepeatIsNotRunAgain() async throws {
+        let launcher = Launcher()
+        var r = command(1, "true", due: 10)
+        r.repeating = Repeat(.cron(try Cron("* * * * *")), left: 0)
+        r.dueAt = noon.addingTimeInterval(60)
+        let gate = folder.appendingPathComponent("gate"), count = folder.appendingPathComponent("count")
+        r.command = "echo x >> '\(count.path)'; while [ ! -e '\(gate.path)' ]; do sleep 0.05; done; exit 23"
+        let store = makeStore([r], launcher)
+        store.tick()
+        let run = try XCTUnwrap(store.run(r.id))
+        clock = noon.addingTimeInterval(125)
+        try Data().write(to: gate)
+        _ = await run.value
+        pass(store)
+        await wait("nothing runs") { !store.isRunning }
+        XCTAssertEqual(try String(contentsOf: count, encoding: .utf8), "x\n")
+    }
+
+    /// Undo of a new title does not run a reminder again that had its turn meanwhile.
+    func testUndoOfATitleStartsNothing() async {
+        let launcher = Launcher()
+        let store = makeStore([session(1), session(2)], launcher)
+        store.undoManager.groupsByEvent = false
+        pass(store)
+        await wait("the first run") { launcher.started.count == 1 }
+        store.undoManager.beginUndoGrouping()
+        store.change("Edit Reminder") { $0[1].title = "Another title" }
+        store.undoManager.endUndoGrouping()
+        launcher.answer("aaaa0001")
+        await wait("the second run") { launcher.started.count == 2 }
+        launcher.answer("aaaa0002", "It did not start")
+        await wait("its result") { !store.isRunning }
+        store.undoManager.undo()
+        pass(store)
+        XCTAssertEqual(saved("aaaa0002")?.title, "Check 2")
+        XCTAssertFalse(store.isRunning)
+        XCTAssertEqual(launcher.started.count, 2)
+    }
+
+    /// Moved to later while it waited: its turn is off, so a click runs it.
+    func testAClickRunsOneWhoseTurnIsOff() async throws {
+        let launcher = Launcher()
+        let store = makeStore([session(1), session(2)], launcher)
+        pass(store)
+        await wait("the first run") { launcher.started.count == 1 }
+        edit { $0[1] = try! $0[1].edited(now: self.clock) { $0.dueAt = self.clock.addingTimeInterval(3600) }.get() }
+        store.tick()
+        let run = try XCTUnwrap(store.run("aaaa0002"))
+        await wait("the click's run") { launcher.started.count == 2 }
+        launcher.answer("aaaa0002")
+        _ = await run.value
+        XCTAssertEqual(saved("aaaa0002")?.status, .done)
+        XCTAssertNil(saved("aaaa0002")?.automaticRunAt)
+        launcher.answer("aaaa0001")
+        await wait("the queue is empty") { !store.isRunning }
+        XCTAssertEqual(launcher.started.count, 2)
+    }
+
     /// A new title is no change of what ran.
     func testANewTitleDuringTheStartIsStillDone() async {
         let launcher = Launcher()

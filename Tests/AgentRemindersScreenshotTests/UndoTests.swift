@@ -86,6 +86,27 @@ final class UndoTests: XCTestCase {
         XCTAssertEqual(store.fixtureNotes, [])
     }
 
+    /// A busy file uses up neither the Undo nor the Redo step.
+    func testABusyFileKeepsUndoAndRedo() {
+        let store = Store(file: ReminderStore(url: url, patience: 0.05), mode: .fixture)
+        store.undoManager.groupsByEvent = false
+        store.change(nil) { [due] in $0 = [Reminder(id: "aaaa0001", title: "Old", dueAt: due, createdAt: due, createdBy: "user")] }
+        rename(store, "A")
+        rename(store, "B")
+        store.undoManager.undo()
+        let lock = open(folder.appendingPathComponent("reminders.lock").path, O_RDWR)
+        defer { close(lock) }
+        flock(lock, LOCK_EX)
+        store.undoManager.undo()
+        store.undoManager.redo()
+        XCTAssertEqual(store.fixtureNotes.count, 2)
+        XCTAssertTrue(store.undoManager.canUndo)
+        XCTAssertTrue(store.undoManager.canRedo)
+        flock(lock, LOCK_UN)
+        store.undoManager.redo()
+        XCTAssertEqual(saved.first?.title, "B")
+    }
+
     /// A reminder that ran since is not what the change left.
     func testUndoLeavesANewerRun() {
         let store = makeStore()
