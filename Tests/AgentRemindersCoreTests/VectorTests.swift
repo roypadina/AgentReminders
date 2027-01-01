@@ -281,6 +281,8 @@ extension VectorTests {
                     ["reminder": try stored(ranEarly.ranCommand(status: 1, startedAt: at(-5), now: now)),
                      "logName": optional(ranEarly.ranCommand(status: 1, startedAt: at(-5), now: now).lastLogName)])
             try change("edited", "move a time that had its run", ranEarly, ["patch": ["dueAt": stamp(at(60))]], ranEarly.edited(now: now, home: home.path) { $0.dueAt = self.at(60) })
+            let launchedEarly = try future.launched(sessionID: session, now: now).get()
+            try change("reopened", "launched before its time", launchedEarly, [:], launchedEarly.reopened())
             // Moved away from a time that had its run and back, in two edits: a restart between them changes nothing.
             let movedAway = try ranEarly.edited(now: now, home: home.path) { $0.dueAt = self.at(60) }.get()
             try change("edited", "back to a time that had its run", movedAway, ["patch": ["dueAt": stamp(ranEarly.dueAt)]],

@@ -564,6 +564,108 @@ final class RunOnceTests: XCTestCase {
         await finish(launcher)
     }
 
+    /// The move is undone while the later time runs: that one is remembered too.
+    func testUndoOfAMoveRemembersTheTimeThatRuns() async throws {
+        let (store, launcher) = begin()
+        edit(store) { $0.dueAt = self.at(10) }
+        let run = try XCTUnwrap(store.run(id))
+        await settled()
+        store.undoManager.undo()
+        XCTAssertEqual(saved()?.dueAt, at(2))
+        launcher.answer(id)
+        _ = await run.value
+        let after = makeStore(launcher)
+        edit(after) { $0.dueAt = self.at(10) }
+        clock = at(10)
+        await pass(after)
+        XCTAssertEqual(launcher.started.map(\.dueAt), [at(10)])
+        await finish(launcher)
+    }
+
+    /// It waits for its turn while its repeat comes to a time that had its run.
+    func testAWaitingRepeatComesToATimeThatRan() async throws {
+        var r = row(id, due: 180)
+        r.repeating = Repeat(.cron(try Cron("* * * * *")))
+        seed([r, row("bbbb0002", due: 119)])
+        let launcher = Launcher(), store = makeStore(launcher)
+        let run = try XCTUnwrap(store.run(id))
+        await settled()
+        edit(store) { $0.dueAt = self.at(2) }
+        launcher.answer(id)
+        _ = await run.value
+        let after = makeStore(launcher)
+        clock = at(2)
+        await pass(after)
+        XCTAssertTrue(after.isWaitingForItsTurn(id))
+        clock = at(3)
+        launcher.answer("bbbb0002")
+        await settled()
+        XCTAssertEqual(launcher.started.filter { $0.id == id }.map(\.dueAt), [at(3)])
+        XCTAssertEqual(after.panelDue.map(\.id), [id])
+        await finish(launcher)
+    }
+
+    /// Brought back to a late rule that only reminds, while another run goes on: the next rule does not start it.
+    func testUndoDuringARunKeepsItsLateRule() async throws {
+        var r = row(id, due: 120)
+        r.lateRules = [LateRule(after: 60, then: .remind), LateRule(after: 120, then: .run)]
+        seed([r])
+        let launcher = Launcher(), store = makeStore(launcher)
+        edit(store) { $0.dueAt = self.at(10) }
+        clock = at(4).addingTimeInterval(-2)
+        let run = try XCTUnwrap(store.run(id))
+        await settled()
+        store.undoManager.undo()
+        await pass(store)
+        clock = at(4)
+        launcher.answer(id)
+        _ = await run.value
+        await pass(store)
+        XCTAssertEqual(launcher.started.map(\.dueAt), [at(10)])
+        XCTAssertEqual(store.panelDue.map(\.dueAt), [at(2)])
+        await finish(launcher)
+    }
+
+    /// Run early, done, and reopened before its time, also after a restart.
+    func testAReopenedReminderHadItsRun() async throws {
+        let (store, launcher) = begin()
+        let run = try XCTUnwrap(store.run(id))
+        await settled()
+        launcher.answer(id)
+        _ = await run.value
+        XCTAssertEqual(saved()?.status, .done)
+        let after = makeStore(launcher)
+        grouped(after) { after.reopen([id]) }
+        clock = at(2)
+        await pass(after)
+        XCTAssertEqual(launcher.started.count, 1)
+        XCTAssertEqual(after.panelDue.map(\.id), [id])
+        await finish(launcher)
+    }
+
+    /// The edit is undone during the run of the last time, and the next slot has come: no run is added.
+    func testUndoDuringTheLastTimeAddsNone() async throws {
+        var r = row(id, due: 120)
+        r.repeating = Repeat(.cron(try Cron("* * * * *")), left: 0)
+        seed([r])
+        let launcher = Launcher(), store = makeStore(launcher)
+        edit(store) { $0.prompt = "Second" }
+        clock = at(3).addingTimeInterval(-2)
+        await pass(store)
+        XCTAssertEqual(launcher.started.map(\.prompt), ["Second"])
+        clock = at(3)
+        store.undoManager.undo()
+        launcher.answer(id)
+        try await ended(store)
+        for minutes in [3, 4.0] {
+            clock = at(minutes)
+            await pass(store)
+        }
+        XCTAssertEqual(launcher.started.count, 1)
+        XCTAssertEqual(store.panelDue.map(\.prompt), ["Check example"])
+        await finish(launcher)
+    }
+
     /// A time that had its run takes none of the places of a catch-up.
     func testATimeThatRanTakesNoPlace() async throws {
         let others = (1...Reminder.automaticRunsPerPass).map { row("bbbb000\($0)", due: 130) }

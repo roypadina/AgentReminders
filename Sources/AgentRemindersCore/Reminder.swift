@@ -486,6 +486,7 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         r.closedAt = nil
         r.closedBy = ""
         r.snoozedUntil = nil
+        if closedBy == "launch", handledAt.map({ $0 < dueAt }) ?? true { (r.handledAt, r.lastRunFor) = (dueAt, dueAt) }  // started early: it had its run
         r.clearAgentMarks()
         return .success(r)
     }
@@ -498,9 +499,8 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         change(&r)
         if r.dueAt != dueAt {
             (r.snoozedUntil, r.handledAt, r.claim, r.lastRunFor) = (nil, nil, nil, nil)  // a new fire, handled anew
-            // A run that goes on, or that a quit cut off, counts: nobody knows better when the reminder comes back.
-            let hadRun = lastRunFor == dueAt || claim == .running || claim == .unknown
-            r.ranTimes = Self.ahead((ranTimes ?? []) + (hadRun ? [dueAt] : []), after: now)
+            r.ranTimes = ranTimes
+            r.rememberRun(of: self, now: now)
             r.recallRun()
         }
         if let problem = r.problems(now: r.dueAt != dueAt ? now : nil, home: home).first { return .failure(.invalid(problem.message)) }
@@ -546,6 +546,12 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         // A slot after the current fire (a snooze past a slot keeps its time) that has come.
         guard let repeating, state(now: now) == .due, let next = repeating.next(after: dueAt, now: fireAt, calendar: calendar) else { return false }
         return next <= now
+    }
+
+    /// It leaves the planned time of `old`. A run that goes on, or that a quit cut off, counts: nobody knows better when it comes back.
+    public mutating func rememberRun(of old: Reminder, now: Date?) {
+        let hadRun = old.lastRunFor == old.dueAt || old.claim == .running || old.claim == .unknown
+        ranTimes = Self.ahead((ranTimes ?? []) + (hadRun ? [old.dueAt] : []), after: now)
     }
 
     /// The planned time is new. Was it there before, and had its run, it has it still.

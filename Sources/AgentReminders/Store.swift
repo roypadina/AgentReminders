@@ -578,9 +578,10 @@ final class PatientUndoManager: UndoManager {
             }
             // It waited past its next time: one run for both.
             if list[i].needsRoll(now: now) { list[i].roll(now: now, calendar: .current) }
+            let ran = list[i].lastRunFor == list[i].fireAt || hadRun.contains(ReminderNotices.Fire(list[i]))
             let handling = list[i].handling(lateness: now.timeIntervalSince(list[i].fireAt), allowed: allowsAutomaticRuns)
             list[i].handledAt = now
-            if handling == .run, !waitsForClick(list[i]), !hadRun.contains(ReminderNotices.Fire(list[i])) {
+            if handling == .run, !waitsForClick(list[i]), !ran {
                 list[i].claim = .running
                 runs = true
                 return
@@ -887,6 +888,7 @@ final class PatientUndoManager: UndoManager {
                     guard case let old?? = records[file.reminders[i].id], let current = before.first(where: { $0.id == old.id }),
                           ReminderNotices.Fire(current) != ReminderNotices.Fire(old) else { continue }
                     (file.reminders[i].handledAt, file.reminders[i].claim) = (old.handledAt, old.claim)  // those of another time are not its own
+                    if !ReminderNotices.sameTime(current.dueAt, old.dueAt) { file.reminders[i].rememberRun(of: current, now: store.date()) }
                 }
                 for i in file.reminders.indices {
                     guard case let old?? = records[file.reminders[i].id], let claim = old.claim, !claim.isInterrupted else { continue }
@@ -907,8 +909,11 @@ final class PatientUndoManager: UndoManager {
                     } else if store.hadRun.contains(fire) { store.markRun(&r) }
                     // Only its words changed, its turn is still to come, or a quit had cut it off: as it is.
                     if running == nil && r.claim != nil || before.contains(where: { $0.status == .scheduled && ReminderNotices.Fire($0) == fire && $0.runsTheSame(as: r) }) { continue }
-                    if r.needsRoll(now: at) { r.roll(now: at, calendar: .current) }
-                    if r.needsHandling(now: at), r.handling(lateness: at.timeIntervalSince(r.fireAt), allowed: true) == .run { r.handledAt = at }
+                    if running == nil, r.needsRoll(now: at) { r.roll(now: at, calendar: .current) }  // else after its run, which counts
+                    guard r.needsHandling(now: at) else { continue }
+                    // While another run goes on, nothing else looks at it: a later late rule must not start it then.
+                    let handling = r.handling(lateness: at.timeIntervalSince(r.fireAt), allowed: true)
+                    if handling == .run || handling == .panel && store.launching.contains(r.id) { r.handledAt = at }
                 }
                 after = Reminder.changes(from: file.reminders, to: before)
                 changes = ReminderNotices.steps(from: before, to: file.reminders, by: .undo, now: Date())
