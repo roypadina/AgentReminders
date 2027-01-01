@@ -414,6 +414,79 @@ final class RunOnceTests: XCTestCase {
         }
     }
 
+    /// An hourly repeat with one time, run early and changed during that run, which succeeds.
+    private func ranEarly(_ change: @escaping (inout Reminder) -> Void) async throws -> (Store, Launcher) {
+        clock = noon
+        var r = row(id, due: 3600)
+        r.repeating = Repeat(.every(1, .h), left: 0)
+        seed([r])
+        let launcher = Launcher(), store = makeStore(launcher)
+        let run = try XCTUnwrap(store.run(id))
+        await settled()
+        edit(store, change)
+        launcher.answer(id)
+        _ = await run.value
+        return (store, launcher)
+    }
+
+    /// Moved to an earlier time, where the start fails: that time had no run, so the next one comes.
+    func testAMovedTimeHasNotUsedUpTheSeries() async throws {
+        let (store, launcher) = try await ranEarly { $0.prompt = "Another prompt" }
+        edit(store) { $0.dueAt = self.at(30) }
+        clock = at(30)
+        await pass(store)
+        XCTAssertEqual(launcher.started.count, 2)
+        launcher.answer(id, "It did not start")
+        await settled()
+        clock = at(90)
+        await pass(store)
+        XCTAssertEqual(launcher.started.map(\.dueAt), [at(60), at(30), at(90)])
+        await finish(launcher)
+    }
+
+    /// Moved during the run and back after it, by the app or by a command: the run was the only time, also after a restart.
+    func testATimeMovedBackHasUsedUpTheSeries() async throws {
+        for way in ["app", "command", "restart"] {
+            var (store, launcher) = try await ranEarly { $0.dueAt = self.at(600) }
+            if way == "command" {
+                ReminderStore(url: url).mutate { [clock, folder] in $0.reminders[0] = try! $0.reminders[0].edited(now: clock, home: folder!.path) { $0.dueAt = self.at(60) }.get() }
+            } else {
+                edit(store) { $0.dueAt = self.at(60) }
+            }
+            if way == "restart" { store = makeStore(launcher) }
+            for minutes in [60, 120.0] {
+                clock = at(minutes)
+                await pass(store)
+            }
+            XCTAssertEqual(launcher.started.count, 1, way)
+            XCTAssertEqual(store.panelDue.map(\.id), [id], way)
+            await finish(launcher)
+        }
+    }
+
+    /// A second, failed run by hand before the time does not take the first one back.
+    func testAFailedSecondRunKeepsTheFirst() async throws {
+        let count = folder.appendingPathComponent("count"), fail = folder.appendingPathComponent("fail")
+        var r = row(id, due: 3600)
+        r.repeating = Repeat(.every(1, .h), left: 0)
+        (r.action, r.command, r.prompt) = (.command, "echo x >> '\(count.path)'; sleep 0.3; [ ! -e '\(fail.path)' ]", "")
+        seed([r])
+        let store = makeStore(Launcher())
+        var run = try XCTUnwrap(store.run(id))
+        edit(store) { $0.command += " # changed" }
+        _ = await run.value
+        XCTAssertEqual(saved()?.status, .scheduled)
+        try Data().write(to: fail)
+        run = try XCTUnwrap(store.run(id))
+        _ = await run.value
+        for minutes in [60, 120.0] {
+            clock = at(minutes)
+            await pass(store)
+            try await ended(store)
+        }
+        XCTAssertEqual(try String(contentsOf: count, encoding: .utf8), "x\nx\n")
+    }
+
     /// Moved while it ran, and the move undone: that was its only time.
     func testUndoOfAMoveAddsNoTime() async throws {
         var r = row(id, due: 120)

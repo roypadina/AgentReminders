@@ -275,6 +275,12 @@ extension VectorTests {
                             ["reminder": try stored(output), "logName": optional(output.lastLogName)])
                 }
             }
+            var ranEarly = future
+            ranEarly.lastRunFor = future.fireAt
+            try add("ranCommand", "again before its time, which had its run", ranEarly, ["status": Int32(1), "startedAt": stamp(at(-5))],
+                    ["reminder": try stored(ranEarly.ranCommand(status: 1, startedAt: at(-5), now: now)),
+                     "logName": optional(ranEarly.ranCommand(status: 1, startedAt: at(-5), now: now).lastLogName)])
+            try change("edited", "move a time that had its run", ranEarly, ["patch": ["dueAt": stamp(at(60))]], ranEarly.edited(now: now, home: home.path) { $0.dueAt = self.at(60) })
             var snoozed = try due.snoozed(until: at(900), now: now).get()
             snoozed.handledAt = at(-300)
             for (name, r, target) in [("move snoozed", snoozed, at(3600)), ("move to past", snoozed, at(-1)),

@@ -499,7 +499,9 @@ final class PatientUndoManager: UndoManager {
             pending = list.filter(isPending)
             (runs, skipped) = Reminder.handleDue(&list, now: at, allowed: allowed, except: leftAlone)
             for i in list.indices where runs.contains(list[i].id) {
-                if waitsForClick(list[i]) || hadRun.contains(ReminderNotices.Fire(list[i])) { runs.removeAll { $0 == list[i].id } } else { list[i].claim = .waiting }  // its panel instead (below)
+                let ran = hadRun.contains(ReminderNotices.Fire(list[i]))  // a command has moved it back, or its repeat came to it
+                if ran { markRun(&list[i]) }
+                if ran || waitsForClick(list[i]) { runs.removeAll { $0 == list[i].id } } else { list[i].claim = .waiting }  // its panel instead (below)
             }
         }
         guard saved else { return }
@@ -819,6 +821,10 @@ final class PatientUndoManager: UndoManager {
             let before = file.reminders
             body(&file.reminders)
             Reminder.followSeries(&file.reminders, now: date())  // a repeat closed: its next occurrence, in the same Undo
+            for i in file.reminders.indices where file.reminders[i].status == .scheduled {  // moved back to a time that had its run
+                let fire = ReminderNotices.Fire(file.reminders[i])
+                if hadRun.contains(fire), !before.contains(where: { ReminderNotices.Fire($0) == fire }) { markRun(&file.reminders[i]) }
+            }
             records = Reminder.changes(from: before, to: file.reminders)
             expected = Reminder.changes(from: file.reminders, to: before)
             changes = ReminderNotices.steps(from: before, to: file.reminders, by: origin, now: date())

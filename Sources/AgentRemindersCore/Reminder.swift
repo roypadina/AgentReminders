@@ -391,7 +391,8 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         r.claim = nil
         r.lastRunAt = startedAt
         r.exitStatus = Int(status)
-        r.lastRunFor = startedAt < fireAt && now >= fireAt ? fireAt : nil
+        // One that had its run already keeps it: a second one before its time takes nothing back.
+        r.lastRunFor = startedAt < fireAt && now >= fireAt || lastRunFor == fireAt ? fireAt : nil
         return r
     }
 
@@ -491,7 +492,7 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         guard status == .scheduled else { return .failure(.notScheduled(status)) }
         var r = self
         change(&r)
-        if r.dueAt != dueAt { (r.snoozedUntil, r.handledAt, r.claim) = (nil, nil, nil) }  // a new fire, handled anew
+        if r.dueAt != dueAt { (r.snoozedUntil, r.handledAt, r.claim, r.lastRunFor) = (nil, nil, nil, nil) }  // a new fire, handled anew
         if let problem = r.problems(now: r.dueAt != dueAt ? now : nil, home: home).first { return .failure(.invalid(problem.message)) }
         return .success(r)
     }
