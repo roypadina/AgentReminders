@@ -30,6 +30,10 @@ struct ReminderEditorView: View {
     @State private var draft: Reminder
     /// The draft as it opened: Run Now is off while the draft differs (it launches the saved reminder).
     @State private var opened: Reminder
+    /// The saved reminder it opened on. An agent can change it meanwhile: Save merges, Run Now refuses.
+    @State private var record: Reminder?
+    /// Run Now waits for its launch: nothing can be typed that its success would throw away.
+    @State private var running = false
     @State private var refusal: String?
     @State private var recents: [ClaudeSessions.Recent] = []
 
@@ -46,6 +50,7 @@ struct ReminderEditorView: View {
         if draft.cwd != nil { draft.cwd = (draft.cwd! as NSString).abbreviatingWithTildeInPath }
         _draft = State(initialValue: draft)
         _opened = State(initialValue: draft)
+        _record = State(initialValue: request.reminderID.flatMap(store.reminder))
     }
 
     /// The saved reminder this edits; nil for New Reminder and Duplicate.
@@ -56,14 +61,14 @@ struct ReminderEditorView: View {
     private var problems: [(field: Reminder.Field, message: String)] {
         var r = draft
         if r.action == .remind, !hasCommandRule { r.cwd = nil }
-        let timeChanged = original.map { $0.dueAt != draft.dueAt } ?? true
+        let timeChanged = original == nil || draft.dueAt != opened.dueAt
         return r.problems(now: timeChanged ? Date() : nil, home: home)
     }
 
     var body: some View {
         PDSheet(heading, icon: PDIcon(original.map { Look.symbol($0, $0.state(now: store.now)) } ?? "plus"), role: original.map { Look.role($0.state(now: store.now)) } ?? .news) {
             PDPane {
-                Group { editable }.disabled(readOnly)
+                Group { editable }.disabled(readOnly || running)
                 if let original, [original.sessionName, original.subject, original.originSessionID, original.originCwd].contains(where: { $0 != nil }) {
                     fromSession(original)
                 }
@@ -78,6 +83,8 @@ struct ReminderEditorView: View {
         .frame(minHeight: 420, idealHeight: 680)
         .windowLook()
         .onAppear { if !readOnly { recents = recent() } }
+        .onChange(of: draft != opened) { store.hasUnsavedEditor = $1 }
+        .onDisappear { store.hasUnsavedEditor = false }
     }
 
     private var heading: String { original == nil ? "New Reminder" : readOnly ? "Reminder" : "Edit Reminder" }
@@ -338,7 +345,10 @@ struct ReminderEditorView: View {
                 Button(original.state(now: store.now) == .due ? original.primaryTitle : "Run Now") {
                     refusal = nil
                     let id = original.id
+                    guard let record, store.isCurrent(record, runs: true) else { return refusal = Reminder.Draft.changedMeanwhile + "." }
+                    running = true
                     Task {
+                        defer { running = false }
                         let error = if let launch = store.run(id) { await launch.value } else { store.failures[id]?.message }
                         if let error { refusal = error } else { dismiss() }
                     }
@@ -363,11 +373,11 @@ struct ReminderEditorView: View {
             Spacer()
             if readOnly, let original {
                 Button("Duplicate…") { store.editing = EditorRequest(template: original) }.pdButton(tip: "Make a new reminder like this one").disabled(store.fileProblem != nil)
-                Button("Reopen") { store.reopen([original.id]) }.pdButton(tip: "Bring it back to the list").disabled(store.fileProblem != nil)
+                Button("Reopen") { store.reopen([original.id]); record = store.reminder(original.id) }.pdButton(tip: "Bring it back to the list").disabled(store.fileProblem != nil)
                 Button("Close") { dismiss() }.keyboardShortcut(.defaultAction).pdButton(.filled, tip: "Close this (↩)")
             } else {
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction).pdButton(tip: "Close without saving (Esc)")
-                Button("Save", action: save).keyboardShortcut(.defaultAction).pdButton(.filled, tip: "Save (↩)").disabled(!problems.isEmpty || store.fileProblem != nil)
+                Button("Save", action: save).keyboardShortcut(.defaultAction).pdButton(.filled, tip: "Save (↩)").disabled(!problems.isEmpty || running || store.fileProblem != nil)
             }
         }
     }
@@ -418,13 +428,8 @@ struct ReminderEditorView: View {
         if let cwd = r.cwd { r.cwd = (try? LaunchPlanner.directory(cwd, home: home)) ?? cwd }
         // The recorded config folder belongs to the session it was recorded for (Edit and Duplicate alike).
         if (r.action, r.agent, r.sessionID) != (opened.action, opened.agent, opened.sessionID) { r.configDir = nil }
-        if let original {
-            var edited = original
-            (edited.title, edited.notes, edited.dueAt, edited.action, edited.agent) = (r.title, r.notes, r.dueAt, r.action, r.agent)
-            (edited.sessionID, edited.cwd, edited.prompt, edited.closeWhenDone) = (r.sessionID, r.cwd, r.prompt, r.closeWhenDone)
-            edited.configDir = r.configDir
-            (edited.command, edited.auto, edited.lateRules, edited.push) = (r.command, r.auto, r.lateRules, r.push)
-            refusal = store.save(edited)
+        if let record {
+            refusal = store.save(r, draft: Reminder.Draft(record: record, opened: opened, shown: draft))
         } else {
             refusal = store.add(r) != nil ? nil : store.file.isBusy ? Store.busyText : store.fileProblem ?? "There are \(Reminder.maxScheduled) scheduled reminders already; close some first."
         }

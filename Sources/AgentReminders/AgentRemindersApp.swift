@@ -61,6 +61,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         GuideLauncher.start(existingInstall: existingInstall, quietLaunch: quietLaunch)  // waits for Welcome
     }
 
+    /// Every quit comes here, also the one that installs an update.
+    @MainActor func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let store = Self.store, store.mode == .app, let warning = store.quitWarning else { return .terminateNow }
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        (alert.messageText, alert.informativeText) = (warning.title, warning.text)
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Quit Anyway").hasDestructiveAction = true
+        return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
+    }
+
+    @MainActor func applicationWillTerminate(_ notification: Notification) {
+        Self.store?.stopCommands()
+        Self.store?.history.flush()
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     /// Opening Agent Reminders again (Finder, Raycast) shows the main window: the way in when the icon is hidden (MBX-8).

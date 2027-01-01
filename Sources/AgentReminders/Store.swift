@@ -75,6 +75,8 @@ struct LaunchFailure: Equatable {
     private(set) var reveals = 0
     /// The editor sheet on the main window; nil = closed.
     var editing: EditorRequest?
+    /// Its fields have changes that are not saved: a quit asks first.
+    @ObservationIgnored var hasUnsavedEditor = false
     /// Settings › General › Show the count: observed, so the status item re-renders on a change.
     var showCount = true {
         didSet { if mode == .app { UserDefaults.standard.set(showCount, forKey: DefaultsKey.showCount) } }
@@ -549,6 +551,14 @@ struct LaunchFailure: Equatable {
     /// Something a quit would cut off.
     var isRunning: Bool { !launching.isEmpty || !runningAutomatically.isEmpty }
 
+    /// What a quit, also one for an update, should ask first; nil = nothing would be lost.
+    var quitWarning: (title: String, text: String)? {
+        if hasUnsavedEditor { return ("Quit Without Saving?", "The reminder in the editor has changes that are not saved.") }
+        guard isRunning else { return nil }
+        let titles = reminders.filter { launching.contains($0.id) || runningAutomatically.contains($0.id) }.map { "“\($0.title)”" }
+        return ("Quit While a Reminder Runs?", "Not finished: \(titles.joined(separator: ", ")). Quitting stops a running command and loses its result, and what still waits for its turn will not run by itself.")
+    }
+
     /// The app ends, and its commands with it: nothing would stop them after 10 minutes or write down their result.
     func stopCommands() {
         guard !commands.isEmpty else { return }
@@ -867,21 +877,30 @@ struct LaunchFailure: Equatable {
         return new.id
     }
 
-    /// The editor's Save for an existing scheduled reminder (a new due time clears its snooze). Returns why it was refused.
-    func save(_ draft: Reminder) -> String? {
+    /// The editor's Save for an existing scheduled reminder (a new due time clears its snooze), on the newest record. `draft`:
+    /// what the user changed, nil = everything. Returns why it was refused.
+    func save(_ r: Reminder, draft: Reminder.Draft? = nil) -> String? {
         if let fileProblem { return fileProblem }
-        guard let old = reminder(draft.id) else { return "The reminder is gone." }
         var refusal: String?
-        let result = old.edited(now: Date()) { $0 = draft.keepingRunState(of: $0) }  // handled or run while the editor was open
-        switch result {
-        case .success(let edited):
-            let saved = change("Edit Reminder") { list in
-                if let i = list.firstIndex(where: { $0.id == edited.id }) { list[i] = edited }
+        let saved = change("Edit Reminder") { list in
+            guard let i = list.firstIndex(where: { $0.id == r.id }) else { return refusal = "The reminder is gone." }
+            let edited = (draft?.merged(r, onto: list[i]) ?? .success(r.keepingRunState(of: list[i])))  // handled or run while the editor was open
+                .flatMap { new in list[i].edited(now: date()) { $0 = new } }
+            switch edited {
+            case .success(let edited): list[i] = edited
+            case .failure(let why): refusal = why.localizedDescription
             }
-            if !saved { refusal = fileProblem ?? Self.busyText }
-        case .failure(let why): refusal = why.localizedDescription
         }
-        return refusal
+        return saved ? refusal : fileProblem ?? Self.busyText
+    }
+
+    /// The reminder is still what a button or menu item showed when it was drawn; `runs`: what it would run is too. An agent can have
+    /// changed it since, so the file is read first. false = the click must do nothing, which the history says.
+    func isCurrent(_ shown: Reminder, runs: Bool = false) -> Bool {
+        refreshHistoryReminders()
+        if let r = reminder(shown.id), r.status == shown.status, ReminderNotices.Fire(r) == ReminderNotices.Fire(shown), !runs || r.runsTheSame(as: shown) { return true }
+        refused(shown)
+        return false
     }
 
     /// The Ko-fi prompt's value moment: reminders acted on (launched or done). An automatic run counts but never arms

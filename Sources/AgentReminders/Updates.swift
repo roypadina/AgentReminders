@@ -6,7 +6,7 @@ import Sparkle
     static let notice = UpdateNotice(
         name: GuideApp.name, theme: GuideApp.theme,
         releaseNotes: URL(string: "https://github.com/roypadina/AgentReminders/blob/main/CHANGELOG.md")!,
-        isBusy: { GuideApp.isBusy || GuideWindow.isShowing || !AlertPanels.shared.isEmpty },
+        isBusy: { GuideApp.isBusy || GuideWindow.isShowing || !AlertPanels.shared.isEmpty || AppDelegate.store?.quitWarning != nil },
         makeWay: { SupportPrompt.shared.makeWay() },
         userCheck: { StatusItem.shared.closePopover(); $0.checkForUpdates() }
     )

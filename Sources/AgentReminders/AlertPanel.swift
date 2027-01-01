@@ -612,11 +612,11 @@ enum SnoozeMenu {
             + [.divider] + choices.suffix(1).map { PDMenuItem($0.title, run: $0.run) }
     }
 
-    @MainActor static func make(_ store: Store, _ id: String) -> NSMenu {
+    @MainActor static func make(_ store: Store, _ r: Reminder) -> NSMenu {
         let menu = NSMenu()
-        for option in Remind.Option.snooze { menu.addItem(ClosureMenuItem(title: option.title) { store.snooze([id], option) }) }
+        for option in Remind.Option.snooze { menu.addItem(ClosureMenuItem(title: option.title) { if store.isCurrent(r) { store.snooze([r.id], option, dueAt: r.dueAt) } }) }
         menu.addItem(.separator())
-        menu.addItem(ClosureMenuItem(title: "Custom…") { ReminderEditor.show(store: store, id: id) })
+        menu.addItem(ClosureMenuItem(title: "Custom…") { ReminderEditor.show(store: store, id: r.id) })
         return menu
     }
 }

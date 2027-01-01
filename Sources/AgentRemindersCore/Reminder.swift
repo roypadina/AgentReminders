@@ -489,6 +489,35 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         return .success(r)
     }
 
+    /// What an editor opened on (`record`; `opened` as its fields show it) and what its fields show now: what the user changed.
+    public struct Draft {
+        public static let changedMeanwhile = "This reminder was changed while the editor was open. Close it and open it again to see the change"
+
+        public var record: Reminder, opened: Reminder, shown: Reminder
+        public init(record: Reminder, opened: Reminder, shown: Reminder) { (self.record, self.opened, self.shown) = (record, opened, shown) }
+
+        /// The user's changes on the newest record: a field the user left alone keeps what an agent wrote meanwhile. `cleaned`:
+        /// `shown`, ready to be saved. Refused: turning automatic runs on for something the editor did not show.
+        public func merged(_ cleaned: Reminder, onto current: Reminder) -> Result<Reminder, Refusal> {
+            if shown.auto, !opened.auto, !record.runsTheSame(as: current) || record.lateRules != current.lateRules {
+                return .failure(.invalid(Self.changedMeanwhile))
+            }
+            let newAction = shown.action != opened.action
+            func pick<T: Equatable>(_ field: KeyPath<Reminder, T>) -> T {
+                if shown[keyPath: field] != opened[keyPath: field] { return cleaned[keyPath: field] }
+                // Another action clears the fields it does not use, but not what an agent wrote there meanwhile.
+                return newAction && current[keyPath: field] == record[keyPath: field] ? cleaned[keyPath: field] : current[keyPath: field]
+            }
+            var r = current
+            (r.title, r.notes, r.dueAt, r.action, r.agent) = (pick(\.title), pick(\.notes), pick(\.dueAt), pick(\.action), pick(\.agent))
+            (r.sessionID, r.cwd, r.prompt, r.closeWhenDone) = (pick(\.sessionID), pick(\.cwd), pick(\.prompt), pick(\.closeWhenDone))
+            (r.command, r.auto, r.lateRules, r.push) = (pick(\.command), pick(\.auto), pick(\.lateRules), pick(\.push))
+            // The recorded config folder belongs to the session it was recorded for.
+            if (r.action, r.agent, r.sessionID) != (current.action, current.agent, current.sessionID) { r.configDir = nil }
+            return .success(r)
+        }
+    }
+
     // MARK: Repeats
 
     /// A repeating occurrence still open (its run failed, nobody clicked) when its next slot comes: it moves on.

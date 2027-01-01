@@ -157,24 +157,25 @@ final class StatusItem: NSObject, NSPopoverDelegate {
     }
 
     /// One due reminder's actions (MBX-22: everything a panel does): the status menu's submenu, the status panel's row menu
-    /// (without the primary action, which is the row's button).
+    /// (without the primary action, which is the row's button). An open menu does not follow the file, so each item that changes
+    /// something first checks that `r` is still what it was (`Store.isCurrent`).
     static func reminderMenu(_ store: Store, _ r: Reminder, primary: Bool = true) -> NSMenu {
         let menu = NSMenu()
         if primary, r.effective.action != .remind {
-            let run = ClosureMenuItem(title: r.effective.primaryTitle) { store.run(r.id) }
+            let run = ClosureMenuItem(title: r.effective.primaryTitle) { if store.isCurrent(r, runs: true) { store.run(r.id) } }
             run.isEnabled = !store.launching.contains(r.id)
             menu.addItem(run)
             if store.failures[r.id]?.error?.offersNewSession == true {
-                let fresh = ClosureMenuItem(title: "Start New Session") { store.run(r.id, startNew: true) }
+                let fresh = ClosureMenuItem(title: "Start New Session") { if store.isCurrent(r, runs: true) { store.run(r.id, startNew: true) } }
                 fresh.isEnabled = run.isEnabled
                 menu.addItem(fresh)
             }
         }
         let snooze = NSMenuItem(title: "Snooze", action: nil, keyEquivalent: "")
-        snooze.submenu = SnoozeMenu.make(store, r.id)
+        snooze.submenu = SnoozeMenu.make(store, r)
         menu.addItem(snooze)
-        menu.addItem(ClosureMenuItem(title: "Mark as Done") { store.close([r.id], .done) })
-        menu.addItem(ClosureMenuItem(title: "Dismiss") { store.close([r.id], .dismissed) })
+        menu.addItem(ClosureMenuItem(title: "Mark as Done") { if store.isCurrent(r) { store.close([r.id], .done, dueAt: r.dueAt) } })
+        menu.addItem(ClosureMenuItem(title: "Dismiss") { if store.isCurrent(r) { store.close([r.id], .dismissed, dueAt: r.dueAt) } })
         if store.fileProblem != nil { menu.items.forEach { $0.isEnabled = false } }  // changes are off (`Store.fileProblem`)
         let copy = ClosureMenuItem(title: Store.copyForAgentTitle) { store.copyForAgent(r.id) }
         copy.image = NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: nil)
