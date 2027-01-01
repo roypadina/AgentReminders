@@ -356,7 +356,8 @@ final class ScheduleTests: XCTestCase {
         _ = await run.value
         await wait("the queue is empty") { !store.isRunning }
         let now = try XCTUnwrap(saved(r.id))
-        XCTAssertEqual(now.lastRunAt, r.dueAt)
+        XCTAssertEqual(now.lastRunAt, noon)
+        XCTAssertEqual(now.lastRunFor, r.dueAt)
         let log = folder.appendingPathComponent("runs").appendingPathComponent(try XCTUnwrap(now.lastLogName))
         XCTAssertEqual(try String(contentsOf: log, encoding: .utf8), "output\n")
         clock = noon.addingTimeInterval(3700)

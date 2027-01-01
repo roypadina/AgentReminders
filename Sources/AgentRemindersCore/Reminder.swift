@@ -69,6 +69,8 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
     /// The last command run: when it started (its log's name, `logName`) and its exit status (128 + signal when killed).
     public var lastRunAt: Date?
     public var exitStatus: Int?
+    /// Set when that run started early and was still running at this planned time: it was that time's run.
+    public var lastRunFor: Date?
     /// Send to phone (ntfy): only true sends; nil (older files, never set) = off. The CLI's `--push on|off` and the editor set it.
     public var push: Bool?
     /// The session that set it (agent-written, display only; never in a launch, a prompt or a phone push): its human name,
@@ -130,6 +132,7 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         lateRules = try c.decodeIfPresent([LateRule].self, forKey: .lateRules) ?? []
         lastRunAt = try c.decodeIfPresent(Date.self, forKey: .lastRunAt)
         exitStatus = try c.decodeIfPresent(Int.self, forKey: .exitStatus)
+        lastRunFor = try c.decodeIfPresent(Date.self, forKey: .lastRunFor)
         push = try c.decodeIfPresent(Bool.self, forKey: .push)
         // Display only, so a bad value is dropped, never refused: older files have none of these.
         sessionName = (try? c.decodeIfPresent(String.self, forKey: .sessionName)).flatMap { Self.cleanOrigin($0, max: Self.sessionNameMax) }
@@ -385,6 +388,7 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         r.claim = nil
         r.lastRunAt = startedAt
         r.exitStatus = Int(status)
+        r.lastRunFor = startedAt < fireAt && now >= fireAt ? fireAt : nil
         return r
     }
 
@@ -528,10 +532,10 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
     }
 
     /// The latest slot not after `now` becomes the new fire: one fire however long the Mac slept, handled anew. It is the
-    /// same occurrence moved, so `--times` is not used up, unless its command ran and failed: that was one of its times.
+    /// same occurrence moved, so `--times` is not used up, unless its command ran for it (and failed): that was one of its times.
     mutating func roll(now: Date, calendar: Calendar) {
         guard let latest = repeating?.latest(after: dueAt, notAfter: now, calendar: calendar), latest > fireAt else { return }
-        if let left = repeating?.left, let lastRunAt, lastRunAt >= dueAt {
+        if let left = repeating?.left, [lastRunAt, lastRunFor].contains(where: { $0.map { $0 >= dueAt } ?? false }) {
             guard left > 0 else { return repeating = nil }  // the last one failed: it stays due, for a click
             repeating?.left = left - 1
         }
@@ -616,7 +620,7 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         var r = self
         if let at = current.handledAt, r.handledAt.map({ $0 < at }) ?? true { r.handledAt = at }
         r.claim = current.claim ?? (r.claim?.isInterrupted == true ? r.claim : nil)
-        if let at = current.lastRunAt, r.lastRunAt.map({ $0 < at }) ?? true { (r.lastRunAt, r.exitStatus) = (at, current.exitStatus) }
+        if let at = current.lastRunAt, r.lastRunAt.map({ $0 < at }) ?? true { (r.lastRunAt, r.exitStatus, r.lastRunFor) = (at, current.exitStatus, current.lastRunFor) }
         // The agent's marks (the CLI) are newer news too.
         if let at = [current.seenAt, current.agentDoneAt].compactMap({ $0 }).max(), [r.seenAt, r.agentDoneAt].compactMap({ $0 }).max().map({ $0 < at }) ?? true {
             (r.seenAt, r.agentDoneAt, r.agentBy, r.agentNote) = (current.seenAt, current.agentDoneAt, current.agentBy, current.agentNote)

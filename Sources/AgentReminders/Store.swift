@@ -888,7 +888,7 @@ struct LaunchFailure: Equatable {
         r.createdBy = "user"
         r.status = .scheduled
         (r.snoozedUntil, r.closedAt, r.closedBy, r.launchedAt, r.launchedSessionID) = (nil, nil, "", nil, nil)
-        (r.handledAt, r.lastRunAt, r.exitStatus) = (nil, nil, nil)  // Duplicate: the copy has not fired or run
+        (r.handledAt, r.lastRunAt, r.exitStatus, r.lastRunFor) = (nil, nil, nil, nil)  // Duplicate: the copy has not fired or run
         r.clearAgentMarks()
         let new = r
         guard change("New Reminder", { $0.append(new) }) else { return nil }
@@ -1051,12 +1051,11 @@ struct LaunchFailure: Equatable {
     /// A command reminder's run (`CommandRunner`): up to 10 minutes off the main thread, its output in `runs/`. Exit 0 marks
     /// it done; anything else keeps it due with the error, the status recorded on the reminder either way.
     private func runCommand(_ r: Reminder, notice: Reminder, automatic: Bool, historyDue: String?) -> Task<String?, Never>? {
-        let id = r.id
-        var start = date()
+        let id = r.id, start = date()
         let fromClosed = historyDue != nil && notice.canRunFromHistory
         let closedDue = fromClosed ? notice.dueAt : nil
         let plan: (cwd: String, command: String)
-        var log: URL
+        let log: URL
         do {
             plan = try LaunchPlanner.commandPlan(r, home: home)
             guard let name = Reminder.logName(id: id, at: start) else { throw LaunchError.badCommand("The reminder's id is not valid") }
@@ -1076,7 +1075,7 @@ struct LaunchFailure: Equatable {
             var env = ProcessInfo.processInfo.environment
             if fixtureHome != nil { env["HOME"] = home }
             let began = ReminderNotices.Change(notice, ReminderNotices.runStarted(notice, action: .command, automatic: automatic, now: start), startsEntry: automatic)
-            let result = await withCheckedContinuation { [env, log] continuation in
+            let result = await withCheckedContinuation { [env] continuation in
                 DispatchQueue.global(qos: .userInitiated).async {
                     AgentLauncher.removeOldRuns(in: runsDir)
                     continuation.resume(returning: Result {
@@ -1091,12 +1090,6 @@ struct LaunchFailure: Equatable {
             var savedOutcome = false
             switch result {
             case .success(let ran):
-                // Started early and still running at its own time: it was that time's run.
-                if start < notice.fireAt, date() >= notice.fireAt, let name = Reminder.logName(id: id, at: notice.fireAt) {
-                    start = notice.fireAt
-                    let its = runsDir.appendingPathComponent(name)
-                    if (try? FileManager.default.moveItem(at: log, to: its)) != nil { log = its }
-                }
                 error = ran.timedOut ? CommandRunner.timeoutMessage : ran.status == 0 ? nil : "The command exited with status \(ran.status)"
                 if !fromClosed || error == nil {
                     _ = await changeWhenFree(by: .launch(notice, action: .command, automatic: automatic, timedOut: ran.timedOut)) { list in
