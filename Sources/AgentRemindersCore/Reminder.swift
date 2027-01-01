@@ -196,6 +196,9 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
 
     public enum Field: String, Sendable { case title, notes, when, session, folder, prompt, command, auto, late }
 
+    /// A command's text as it is saved: Windows line ends become the ones zsh reads.
+    public static func cleanCommand(_ text: String) -> String { text.replacingOccurrences(of: "\r\n", with: "\n") }
+
     /// Why this shell command can't be saved; nil = fine.
     public static func commandProblem(_ text: String) -> String? {
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "The command is empty" }
@@ -723,7 +726,7 @@ public struct LateRule: Codable, Equatable, Sendable {
         guard let kind = Then(rawValue: parts[0]), (parts.count == 2) == (kind == .prompt || kind == .command) else {
             throw When.Invalid(message: "--if-late \(duration) takes run, remind, expire, prompt=<text> or command=<text>, not '\(then)'")
         }
-        return LateRule(after: after, then: kind, text: parts.count == 2 ? parts[1] : "")
+        return LateRule(after: after, then: kind, text: parts.count != 2 ? "" : kind == .command ? Reminder.cleanCommand(parts[1]) : parts[1])
     }
 
     /// The CLI form of `then`: "remind", "prompt=<text>".

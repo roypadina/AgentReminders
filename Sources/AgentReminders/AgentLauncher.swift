@@ -194,7 +194,6 @@ enum AgentLauncher {
     }
 
     /// Prompts and scripts older than 7 days.
-    static func removeOldRuns() { removeOldRuns(in: runsDir) }
 
     static func removeOldRuns(in runsDir: URL) {
         let fm = FileManager.default

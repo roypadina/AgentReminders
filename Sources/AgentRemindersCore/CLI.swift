@@ -558,7 +558,7 @@ public enum CLI {
             case "new-session": (r.action, r.sessionID) = (.new, nil)
             case "remind-only": (r.action, r.sessionID, r.prompt, r.closeWhenDone, r.auto) = (.remind, nil, "", false, false)
             case "run", "run-file":
-                let command = try text(o, "run", "run-file", maxBytes: Reminder.commandMaxBytes, what: "command", size: "8 KB")
+                let command = try text(o, "run", "run-file", maxBytes: Reminder.commandMaxBytes, what: "command", size: "8 KB", clean: Reminder.cleanCommand)
                 if let problem = Reminder.commandProblem(command) { throw Usage(message: problem.lowercased()) }
                 (r.action, r.command, r.sessionID, r.prompt, r.closeWhenDone) = (.command, command, nil, "", false)
             default: break
@@ -653,7 +653,8 @@ public enum CLI {
         }
 
         /// `--<inline> <text>` or `--<file> <path|->`, verbatim, non-empty UTF-8 of at most `maxBytes` (a file is read no further).
-        func text(_ o: Options, _ inline: String, _ file: String, maxBytes: Int, what: String, size: String) throws -> String {
+        /// `clean`: applied before the size is checked; it can halve the text.
+        func text(_ o: Options, _ inline: String, _ file: String, maxBytes: Int, what: String, size: String, clean: ((String) -> String)? = nil) throws -> String {
             guard !(o.has(inline) && o.has(file)) else { throw Usage(message: "use --\(inline) or --\(file), not both") }
             let data: Data
             if let text = o.value(inline) {
@@ -662,7 +663,7 @@ public enum CLI {
                 let path = o.value(file)!
                 if let read = texts.read[file] { data = read } else if path == "-" { data = stdin() } else {
                     guard let handle = FileHandle(forReadingAtPath: LaunchPlanner.expand(path, home: home)),
-                          let read = try? handle.read(upToCount: maxBytes + 1) ?? Data() else {
+                          let read = try? handle.read(upToCount: (clean == nil ? 1 : 2) * maxBytes + 1) ?? Data() else {
                         throw Usage(message: "can't read --\(file) \(path)")
                     }
                     try? handle.close()
@@ -670,8 +671,11 @@ public enum CLI {
                 }
                 texts.read[file] = data
             }
-            guard data.count <= maxBytes else { throw Usage(message: "the \(what) is longer than \(size)") }
-            guard let text = String(data: data, encoding: .utf8) else { throw Usage(message: "the \(what) is not UTF-8 text") }
+            let long = Usage(message: "the \(what) is longer than \(size)")
+            guard data.count <= (clean == nil ? 1 : 2) * maxBytes else { throw long }
+            guard var text = String(data: data, encoding: .utf8) else { throw data.count > maxBytes ? long : Usage(message: "the \(what) is not UTF-8 text") }
+            if let clean { text = clean(text) }
+            guard text.utf8.count <= maxBytes else { throw long }
             guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw Usage(message: "the \(what) is empty") }
             return text
         }

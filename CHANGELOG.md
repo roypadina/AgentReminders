@@ -13,6 +13,7 @@ All notable changes to Agent Reminders are documented here. The format follows
 ### Changed
 - The guide for agents (`agent-reminders setup guide`, the Claude Code skill and the Codex note) is one text for macOS and Windows.
 - A command that fails now counts as one of its `--times`, once per time. `--every 1h --times 3` with a command that always fails ends after three times; the last one stays due until you run or close it.
+- ⌘D and ⌘↩ leave you alone while you type in Search. They act on the selected reminder only when the list has the keyboard.
 - Quitting, also to install an update, asks first when a reminder is still running or the editor has unsaved changes.
 
 ### Fixed
@@ -29,6 +30,12 @@ All notable changes to Agent Reminders are documented here. The format follows
 - Every damaged reminders file is kept. Before, a second one replaced the copy of the first.
 - Pop-ups: the next one no longer appears under your pointer in the place of the one you just closed, rows no longer open by themselves under it, and the sound plays when the reminder is really on screen.
 - An agent’s “seen” or “done” mark that waits below the visible rows stays long enough to be seen, and a problem note is no longer hidden behind a preview.
+- An agent’s “seen” while its session is still starting, and its note, are kept.
+- An open menu-bar menu no longer snoozes, closes or runs a reminder that was moved or changed after you opened the menu.
+- A command file with Windows line ends is accepted.
+- Settings › Phone no longer shows “Sent” next to a server or topic you have not tested, and “Copied” appears only when something was copied.
+- A note tells when a command’s output could not be written because the disk is full, and output older than 7 days goes also when nothing runs.
+- The Welcome window and the guide say what is true about automatic runs, the rows of a group and the folder.
 
 ## [0.7.0] - 2026-12-31
 

@@ -53,6 +53,8 @@ struct LaunchFailure: Equatable {
     private(set) var copyFeedback: CopyFeedback?
     @ObservationIgnored private var copyReset: Task<Void, Never>?
     @ObservationIgnored var writeCopiedPrompt: ((String) -> Void)?
+    /// Tests: stands in for the clipboard; false = another program holds it.
+    @ObservationIgnored var clipboard: ((String) -> Bool)?
 
     static let log = Logger(subsystem: "com.padina.agentreminders", category: "store")
     @ObservationIgnored let file: ReminderStore
@@ -122,6 +124,7 @@ struct LaunchFailure: Equatable {
     @ObservationIgnored private var clock: Timer?
     @ObservationIgnored private var fire: Timer?
     @ObservationIgnored private var lastPrune = Date.distantPast
+    @ObservationIgnored private var lastCleanUp = Date.distantPast
     @ObservationIgnored private var shownFailure: String?
     @ObservationIgnored private var observers: [(NotificationCenter, NSObjectProtocol)] = []
     /// Settings › Phone's secrets: the login keychain in the app only; memory in the demo, renders and tests.
@@ -222,11 +225,16 @@ struct LaunchFailure: Equatable {
               let prompt = CopyForAgent.prompt(r, now: now, binary: binary) else { return }
         if let writeCopiedPrompt {
             writeCopiedPrompt(prompt)
-        } else if mode != .fixture {
-            NSPasteboard.general.clearContents()
-            if NSPasteboard.general.setString(prompt, forType: .string) {
-                history.step(ReminderNotices.id(r), NoticeStep(what: .acted, who: .you, code: "copied"))
+        } else if mode != .fixture || clipboard != nil {
+            let copied = clipboard?(prompt) ?? {
+                NSPasteboard.general.clearContents()
+                return NSPasteboard.general.setString(prompt, forType: .string)
+            }()
+            guard copied else {
+                (copiedForAgent, copyFeedback) = (nil, nil)
+                return notify("Nothing Was Copied", "Another program is using the clipboard. Try again in a moment.")
             }
+            history.step(ReminderNotices.id(r), NoticeStep(what: .acted, who: .you, code: "copied"))
         }
         (copiedForAgent, copyFeedback) = (id, feedback)
         if mode != .fixture, let app = NSApp {
@@ -359,6 +367,11 @@ struct LaunchFailure: Equatable {
         if mode == .app, Date().timeIntervalSince(lastPrune) > 86_400 {
             lastPrune = Date()
             change(nil) { Reminder.prune(&$0, now: Date()) }
+        }
+        // Old prompts and output go also when nothing runs for weeks.
+        if mode == .app || fixtureHome != nil, date().timeIntervalSince(lastCleanUp) > 86_400 {
+            lastCleanUp = date()
+            DispatchQueue.global(qos: .utility).async { [runsDir] in AgentLauncher.removeOldRuns(in: runsDir) }
         }
         sync()
         if mode == .app { UsageData.sendIfDue(installDate: SupportPrompt.installDate, settings: usageSettings()) }
@@ -1109,6 +1122,9 @@ struct LaunchFailure: Equatable {
             }
             launching.remove(id)
             commands[id] = nil
+            if case .success(let ran) = result, ran.outputLost {
+                notify("Output Is Not Complete", "The output of “\(notice.title)” could not be written to the disk, which may be full. The command itself was not stopped.")
+            }
             let same = reminder(id).map { savedOutcome || sameRunTarget($0, as: notice, historyDue: historyDue) }
             let changed = same == false && historyDue == nil
             defer { if !automatic { sync() } }

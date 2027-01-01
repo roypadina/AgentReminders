@@ -13,6 +13,8 @@ public enum CommandRunner {
         /// The exit status, or 128 + the signal that ended it.
         public var status: Int32
         public var timedOut: Bool
+        /// Some of the output could not be written (a full disk).
+        public var outputLost = false
     }
 
     /// The pipe's reader and the log, shared with the readability handler.
@@ -20,14 +22,15 @@ public enum CommandRunner {
         let lock = NSLock()
         let log: FileHandle
         let max: Int
-        var kept = 0, cut = false
+        let write: (FileHandle, Data) throws -> Void
+        var kept = 0, cut = false, lost = false
         let eof = DispatchSemaphore(value: 0)
-        init(log: FileHandle, max: Int) { self.log = log; self.max = max }
+        init(log: FileHandle, max: Int, write: @escaping (FileHandle, Data) throws -> Void) { self.log = log; self.max = max; self.write = write }
 
         func take(_ data: Data) {
             lock.lock(); defer { lock.unlock() }
             let room = Swift.max(0, max - kept)
-            if room > 0 { try? log.write(contentsOf: data.prefix(room)) }
+            if room > 0 { do { try write(log, data.prefix(room)) } catch { lost = true } }
             kept += Swift.min(room, data.count)
             if data.count > room { cut = true }
         }
@@ -53,7 +56,8 @@ public enum CommandRunner {
     }
 
     public static func run(_ command: String, cwd: String, env: [String: String], log: URL, timeout: TimeInterval = timeout,
-                           grace: TimeInterval = grace, outputMax: Int = outputMax, didStart: () -> Void = {}) throws -> Result {
+                           grace: TimeInterval = grace, outputMax: Int = outputMax,
+                           write: @escaping (FileHandle, Data) throws -> Void = { try $0.write(contentsOf: $1) }, didStart: () -> Void = {}) throws -> Result {
         guard FileManager.default.createFile(atPath: log.path, contents: nil, attributes: [.posixPermissions: 0o600]),
               let logHandle = FileHandle(forWritingAtPath: log.path) else { throw CocoaError(.fileWriteUnknown) }
         defer { try? logHandle.close() }
@@ -91,7 +95,7 @@ public enum CommandRunner {
         didStart()
 
         // Drained as it comes (a full pipe would stall the command), kept up to `outputMax`.
-        let output = Output(log: logHandle, max: outputMax)
+        let output = Output(log: logHandle, max: outputMax, write: write)
         reader.readabilityHandler = { handle in
             let data = handle.availableData
             if data.isEmpty {
@@ -124,8 +128,9 @@ public enum CommandRunner {
         output.lock.lock()
         if output.cut { try? logHandle.write(contentsOf: Data("\n[Agent Reminders: output cut at \(outputMax) bytes]\n".utf8)) }
         if timedOut { try? logHandle.write(contentsOf: Data("\n[Agent Reminders: \(timeoutMessage)]\n".utf8)) }
+        let lost = output.lost
         output.lock.unlock()
         let raw = exit.status
-        return Result(status: raw & 0x7f == 0 ? (raw >> 8) & 0xff : 128 + (raw & 0x7f), timedOut: timedOut)
+        return Result(status: raw & 0x7f == 0 ? (raw >> 8) & 0xff : 128 + (raw & 0x7f), timedOut: timedOut, outputLost: lost)
     }
 }

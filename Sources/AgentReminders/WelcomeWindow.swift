@@ -53,7 +53,7 @@ struct WelcomeView: View {
             row("clock.arrow.circlepath", "Agent Reminders lives in the menu bar.",
                 "Its icon shows a dot and a count when a reminder is due. Click it for what is due and what comes next.")
             row("terminal", "Agents add reminders with `agent-reminders`.",
-                "Set Up Agents installs a small skill so Claude Code and Codex know the command. Nothing runs until you click.")
+                "Set Up Agents installs a small skill so Claude Code and Codex know the command. Nothing runs until you click, unless you allow automatic runs in Settings.")
             row("questionmark.circle", "Icon missing?",
                 "Open Agent Reminders again from Applications to get its window, or check System Settings › Menu Bar.")
             PDGroup(caption: "Recommended: Agent Reminders can only alert you while it is open.") {

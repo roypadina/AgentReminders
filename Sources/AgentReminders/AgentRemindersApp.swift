@@ -124,6 +124,12 @@ struct ReminderMenuItems: View {
         return id
     }
 
+    /// ⌘D or ⌘↩ pressed while text is being typed (Search): the reminder selected behind it is not meant. A click in the menu is.
+    static func isTyping(_ event: NSEvent?, in responder: NSResponder?) -> Bool {
+        event?.type == .keyDown && event?.modifierFlags.contains(.command) == true && responder is NSTextView
+    }
+    private var isTyping: Bool { Self.isTyping(NSApp.currentEvent, in: NSApp.keyWindow?.firstResponder) }
+
     /// A not-due reminder has no panel to show a failed launch on: it shows in an alert.
     private func runNow(_ r: Reminder) {
         let due = r.state(now: store.now) == .due
@@ -145,7 +151,7 @@ struct ReminderMenuItems: View {
         let one = selected.count == 1 ? selected.first : nil
         let scheduled = selected.filter { $0.status == .scheduled }
         let due = !selected.isEmpty && selected.allSatisfy { $0.state(now: store.now) == .due }
-        Button(one.map { $0.state(now: store.now) == .due ? $0.primaryTitle : "Run Now" } ?? "Run Now") { one.map(runNow) }
+        Button(one.map { $0.state(now: store.now) == .due ? $0.primaryTitle : "Run Now" } ?? "Run Now") { if !isTyping { one.map(runNow) } }
             .keyboardShortcut(.return, modifiers: .command)
             .disabled(one.map { $0.status != .scheduled || $0.action == .remind } ?? true)
         Menu("Snooze") {
@@ -154,7 +160,7 @@ struct ReminderMenuItems: View {
             Button("Custom…") { ReminderEditor.show(store: store, id: one?.id) }.disabled(one == nil)
         }
         .disabled(!due)
-        Button("Mark as Done") { store.close(ids, .done) }.keyboardShortcut("d").disabled(scheduled.isEmpty)
+        Button("Mark as Done") { if !isTyping { store.close(ids, .done) } }.keyboardShortcut("d").disabled(scheduled.isEmpty)
         Button("Dismiss") {
             // ⌘⌫ deletes to line start while typing in a text field (KBD-6).
             if let text = NSApp.keyWindow?.firstResponder as? NSTextView { text.deleteToBeginningOfLine(nil) } else { store.close(ids, .dismissed) }
