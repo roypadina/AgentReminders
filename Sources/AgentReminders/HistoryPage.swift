@@ -46,19 +46,22 @@ struct HistoryPage: View {
             return NoticeLive(buttons: [details], why: moved ? "It has moved on to its next time." : "Its time was changed.")
         }
 
+        // Waiting for its turn or running: the pop-up is hidden then too, and a snooze would not stop it.
+        guard !store.runningAutomatically.contains(id) else { return NoticeLive(buttons: [details], why: "It is running automatically.") }
+
         let state = r.state(now: store.now)
         let busy = store.launching.contains(id)
         let blocked = store.fileProblem != nil
         let failure = store.failures[id]
-        let failed = !busy && failure != nil && (state == .due || failure?.closedDue == r.dueAt)
+        let failed = !busy && failure != nil && (state == .due || failure?.closedDue != nil)
         let missed = entry.outcome(showing: false) == .missed
 
         // The kit asks again at the click. A CLI edit can also land between polls.
         func checked(_ run: @escaping @MainActor () -> Void) -> @MainActor () -> Void {
             {
                 store.refreshHistoryReminders()
-                guard let current = store.reminder(id), current.dueAt == r.dueAt,
-                      current.fireAt == r.fireAt, current.state(now: store.now) == state else { return }
+                guard let current = store.reminder(id), ReminderNotices.Fire(current) == ReminderNotices.Fire(r),
+                      current.state(now: store.now) == state else { return }
                 run()
             }
         }
@@ -96,7 +99,7 @@ struct HistoryPage: View {
                                   disabled: blocked || busy, run: checked { store.reopen([id], dueAt: r.dueAt) })
         switch state {
         case .snoozed, .dismissed, .expired:
-            let run = state == .snoozed ? r.effective : r
+            let run = r.effective
             var buttons: [NoticeButton] = []
             if run.action != .remind {
                 buttons.append(NoticeButton(id: "run", title: failed ? "Try Again" : run.primaryTitle,

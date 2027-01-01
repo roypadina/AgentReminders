@@ -150,6 +150,9 @@ final class NotificationHistoryTests: XCTestCase {
         let entry = try XCTUnwrap(store.history.loadNow().entries.first)
         XCTAssertEqual(entry.id, ReminderNotices.id(r))
         XCTAssertEqual(entry.steps.map(\.code), ["paused", "due", "paused", "off"])
+        store.pause(until: now.addingTimeInterval(600))
+        store.recordHeldNotices([r], panels: [r])
+        XCTAssertEqual(store.history.loadNow().entries.first?.outcome(showing: false), .missed)
     }
 
     func testFixtureUsesMemoryAndPruningKeepsHistory() throws {

@@ -36,12 +36,18 @@ public enum ReminderNotices {
     }
 
     public static func historyURL(beside store: URL?) -> URL? {
-        store?.deletingLastPathComponent().appendingPathComponent("notices.jsonl")
+        // A reminder file the user named like the history would be taken for a broken one and moved away.
+        let taken = ["notices.jsonl", "notices.jsonl.lock", "notices.broken.jsonl"]
+        guard let store, ![store, store.resolvingSymlinksInPath()].contains(where: { taken.contains($0.lastPathComponent.lowercased()) }) else { return nil }
+        return store.deletingLastPathComponent().appendingPathComponent("notices.jsonl")
     }
 
     public static func seconds(_ date: Date) -> Int64 {
         Int64(date.timeIntervalSince1970.rounded(.towardZero))
     }
+
+    /// The file keeps whole seconds; a reminder changed in the app still has its fraction in memory.
+    public static func sameTime(_ a: Date, _ b: Date) -> Bool { seconds(a) == seconds(b) }
 
     public static func id(_ r: Reminder) -> UUID {
         NoticeHistory.id(from: "\(r.id)@\(seconds(r.dueAt))")
@@ -122,10 +128,9 @@ public enum ReminderNotices {
             for (code, mark, oldMark) in [("seen", r.seenAt, previous.seenAt), ("done", r.agentDoneAt, previous.agentDoneAt)] {
                 guard let mark, mark != oldMark else { continue }
                 let actor = who(by: r.agentBy ?? "", origin: origin)
-                let agent: AgentKind
-                if case .cli(let caller?) = origin { agent = caller }
-                else { agent = r.wasLaunched ? r.agent : r.originAgent ?? r.agent }
-                changes.append(Change(r, NoticeStep(at: now, what: .agentMark, who: actor, code: code, name: agent.title)))
+                var agent: AgentKind?
+                if case .cli(let caller) = origin { agent = caller }
+                changes.append(Change(r, NoticeStep(at: now, what: .agentMark, who: actor, code: code, name: actor == .agent ? agent?.title : nil)))
             }
             return changes
         }
@@ -166,6 +171,7 @@ public enum ReminderNotices {
 
     public static func words(_ step: NoticeStep) -> String? {
         if step.who == .elsewhere {
+            if step.what == .agentMark { return step.code == "seen" ? "Marked seen from the command line" : "Marked done from the command line" }
             var fromCLI = step
             fromCLI.who = .app
             return NoticeWords.sentence(fromCLI) + " from the command line"

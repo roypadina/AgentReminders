@@ -61,7 +61,7 @@ struct LaunchFailure: Equatable {
     private(set) var historyDays = 7
     private(set) var historyOpens = 0
     private(set) var deletedHistoryReminders: Set<String> = []
-    @ObservationIgnored private var heldNotices: [ReminderNotices.Fire: Set<String>] = [:]
+    @ObservationIgnored private var heldNotices: [ReminderNotices.Fire: String] = [:]
     @ObservationIgnored private var lastHistoryTrim = Date.distantPast
     @ObservationIgnored let mode: Mode
     @ObservationIgnored let undoManager = UndoManager()
@@ -149,7 +149,6 @@ struct LaunchFailure: Equatable {
     /// After launch: the folder watch, the 30 s tick, wake and activation re-read the file and re-check the clock (MBX-19).
     func start() {
         guard mode != .fixture else { return }
-        if fileDate() != modified { load() }
         startHistory(at: Date())
         let timer = Timer(timeInterval: 30, repeats: true) { _ in MainActor.assumeIsolated { self.tick() } }
         timer.tolerance = 5
@@ -172,12 +171,7 @@ struct LaunchFailure: Equatable {
         let fd = open(dir.path, O_EVTONLY)
         guard fd >= 0 else { return }
         let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: .write, queue: .main)
-        source.setEventHandler { [weak self] in
-            MainActor.assumeIsolated {
-                // History writes also touch this folder. Only a reminders write needs a tick.
-                if let self, self.fileDate() != self.modified { self.tick() }
-            }
-        }
+        source.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.tick() } }
         source.setCancelHandler { Darwin.close(fd) }
         source.resume()
         folderWatch = source
@@ -396,7 +390,7 @@ struct LaunchFailure: Equatable {
         let due = due
         let kept = failures.filter { id, failure in
             if let dueAt = failure.closedDue {
-                return reminder(id).map { $0.canRunFromHistory && $0.dueAt == dueAt } ?? false
+                return reminder(id).map { $0.canRunFromHistory && ReminderNotices.sameTime($0.dueAt, dueAt) } ?? false
             }
             return due.contains { $0.id == id }
         }
@@ -483,11 +477,13 @@ struct LaunchFailure: Equatable {
     }
 
     private func trimHistory(at date: Date) {
-        lastHistoryTrim = date
-        _ = try? history.trim(days: historyDays, now: date)
+        do {
+            try history.trim(days: historyDays, now: date)
+            lastHistoryTrim = date
+        } catch { Self.log.error("could not trim the notification history: \(error.localizedDescription, privacy: .public)") }
     }
 
-    func countOlderHistory(days: Int, at date: Date = Date()) -> Int {
+    func countOlderHistory(days: Int, at date: Date = Date()) -> Int? {
         history.count(olderThanDays: days, now: date)
     }
 
@@ -510,7 +506,7 @@ struct LaunchFailure: Equatable {
             guard let r = fires[entry.id], let code = entry.outcomeStep?.code,
                   entry.outcomeStep?.what == .notShown, code == "paused" || code == "off",
                   entry.outcomeStep?.at ?? .distantPast >= r.fireAt else { continue }
-            heldNotices[ReminderNotices.Fire(r), default: []].insert(code)
+            heldNotices[ReminderNotices.Fire(r)] = code
         }
         let ids = Set(fires.keys)
         history.interruptOpen(where: { entry in
@@ -529,7 +525,7 @@ struct LaunchFailure: Equatable {
             guard let code = ReminderNotices.heldCode(paused: isPaused, wouldShow: wouldShow.contains(r.id),
                                                      running: runningAutomatically.contains(r.id),
                                                      seen: r.seenThisFire && failures[r.id] == nil),
-                  heldNotices[ReminderNotices.Fire(r), default: []].insert(code).inserted else { continue }
+                  heldNotices.updateValue(code, forKey: ReminderNotices.Fire(r)) != code else { continue }
             history.record([.init(r, NoticeStep(at: now, what: .notShown, who: .app, code: code), startsEntry: true)])
         }
     }
@@ -600,7 +596,7 @@ struct LaunchFailure: Equatable {
         fileProblem = file.failure
         if fileProblem == nil {
             history.record(changes)
-            let removed = (try? history.removeReminders(deleted)) ?? []
+            let removed = removeHistory(deleted)
             deletedHistoryReminders.formUnion(deleted)
             if let undo, !records.isEmpty {
                 registerUndo(records, name: undo, deleting: deleted, restoring: removed)
@@ -609,6 +605,14 @@ struct LaunchFailure: Equatable {
             undoManager.removeAllActions()
         }
         if resync { sync() }
+    }
+
+    private func removeHistory(_ ids: Set<String>) -> [NoticeEntry] {
+        do { return try history.removeReminders(ids) }
+        catch {
+            Self.log.error("could not delete from the notification history: \(error.localizedDescription, privacy: .public)")
+            return []
+        }
     }
 
     private func registerUndo(_ records: [String: Reminder?], name: String, deleting: Set<String>, restoring: [NoticeEntry]) {
@@ -630,11 +634,12 @@ struct LaunchFailure: Equatable {
             store.modified = store.fileDate()
             store.fileProblem = store.file.failure
             if store.fileProblem == nil {
-                let removed = (try? store.history.removeReminders(removedIDs)) ?? []
+                let removed = store.removeHistory(removedIDs)
                 store.deletedHistoryReminders.formUnion(removedIDs)
                 store.deletedHistoryReminders.subtract(restoredIDs)
                 let restored = restoring.filter { $0.refs["reminder"].map(restoredIDs.contains) == true }
-                try? store.history.restore(restored)
+                do { try store.history.restore(restored) }
+                catch { Self.log.error("could not restore the notification history: \(error.localizedDescription, privacy: .public)") }
                 store.history.record(changes)
                 // A restored reminder can have several past notices. Each returns with one Undo step.
                 let changedIDs = Set(changes.map { $0.entry.id })
@@ -651,7 +656,7 @@ struct LaunchFailure: Equatable {
     /// `op` on each of `ids`; a refusal (not due, closed already) leaves that one as it is.
     private func apply(_ ids: some Collection<String>, _ undo: String, dueAt: Date? = nil, _ op: (Reminder) -> Result<Reminder, Reminder.Refusal>) {
         change(undo) { list in
-            for i in list.indices where ids.contains(list[i].id) && (dueAt == nil || dueAt == list[i].dueAt) {
+            for i in list.indices where ids.contains(list[i].id) && dueAt.map({ ReminderNotices.sameTime($0, list[i].dueAt) }) ?? true {
                 if case .success(let changed) = op(list[i]) { list[i] = changed }
             }
         }
@@ -751,11 +756,12 @@ struct LaunchFailure: Equatable {
             return nil
         }
         let fromClosed = historyDue != nil && notice.canRunFromHistory
-        guard notice.status == .scheduled || fromClosed else {
+        // Snoozed while it waited for its turn: it runs when it comes back.
+        guard automatic ? notice.state(now: Date()) == .due : notice.status == .scheduled || fromClosed else {
             if automatic { finishAutomatic(id) }
             return nil
         }
-        var r = fromClosed ? notice : notice.effective
+        var r = notice.effective
         guard r.action != .remind else {
             if automatic { finishAutomatic(id) }
             return nil
@@ -830,9 +836,9 @@ struct LaunchFailure: Equatable {
         }
     }
 
-    /// A history run can finish after a CLI edit or a repeat rolls. Its result must stay on the occurrence that ran.
+    /// A history run can finish after a snooze, a CLI edit or a repeat rolls. Its result must stay on the occurrence that ran.
     private func sameRunTarget(_ current: Reminder, as notice: Reminder, historyDue: String?) -> Bool {
-        current.id == notice.id && (historyDue == nil || (current.dueAt == notice.dueAt && current.status == notice.status))
+        current.id == notice.id && (historyDue == nil || (ReminderNotices.Fire(current) == ReminderNotices.Fire(notice) && current.status == notice.status))
     }
 
     /// A command reminder's run (`CommandRunner`): up to 10 minutes off the main thread, its output in `runs/`. Exit 0 marks
@@ -858,13 +864,15 @@ struct LaunchFailure: Equatable {
         AgentLauncher.log.info("running the command of \(id, privacy: .public)\(automatic ? " automatically" : "", privacy: .public)")
         return Task {
             let env = ProcessInfo.processInfo.environment
-            let history = history
             let began = ReminderNotices.Change(notice, ReminderNotices.runStarted(notice, action: .command, automatic: automatic, now: start), startsEntry: automatic)
             let result = await withCheckedContinuation { continuation in
                 DispatchQueue.global(qos: .userInitiated).async {
                     AgentLauncher.removeOldRuns()
                     continuation.resume(returning: Result {
-                        try CommandRunner.run(plan.command, cwd: plan.cwd, env: env, log: log) { history.record([began]) }
+                        try CommandRunner.run(plan.command, cwd: plan.cwd, env: env, log: log) {
+                            // Deleted meanwhile: its history must not come back.
+                            DispatchQueue.main.async { MainActor.assumeIsolated { if self.reminder(id) != nil { self.history.record([began]) } } }
+                        }
                     })
                 }
             }

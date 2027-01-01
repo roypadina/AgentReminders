@@ -612,14 +612,14 @@ private struct NoticeTimeline: View {
 
 @MainActor public struct NoticeDaysSetting: View {
     private let days: Int
-    private let countOlder: (Int) -> Int
+    private let countOlder: (Int) -> Int?
     private let apply: (Int) -> String?
     @State private var text: String
     @State private var pending: NoticeDaysQuestion.Change?
     @State private var problem = ""
     @FocusState private var editing: Bool
 
-    public init(days: Int, countOlder: @escaping (Int) -> Int, apply: @escaping (Int) -> String?) {
+    public init(days: Int, countOlder: @escaping (Int) -> Int?, apply: @escaping (Int) -> String?) {
         self.days = days
         self.countOlder = countOlder
         self.apply = apply
@@ -680,7 +680,11 @@ private struct NoticeTimeline: View {
         text = String(value)
         guard value != days else { return }
         problem = ""
-        let count = value < days ? countOlder(value) : 0
+        guard let count = value < days ? countOlder(value) : 0 else {
+            problem = "The notification history could not be read, so nothing was changed."
+            text = String(days)
+            return
+        }
         if count > 0 { pending = .init(days: value, count: count) }
         else { save(value) }
     }

@@ -141,6 +141,76 @@ final class HistoryPageTests: XCTestCase {
         XCTAssertEqual(store.reminder(id), moved)
     }
 
+    func testASnoozeDuringAHistoryRunStays() async throws {
+        let store = Fixtures.historyStore()
+        let id = "4d5e6f70"
+        let r = try XCTUnwrap(store.reminder(id))
+        store.fixtureRun = { _ in
+            store.snooze([id], .hour1)
+            return nil
+        }
+        let running = try XCTUnwrap(store.run(id, historyDue: String(ReminderNotices.seconds(r.dueAt))))
+        _ = await running.value
+        XCTAssertEqual(store.reminder(id)?.status, .scheduled)
+        XCTAssertNotNil(store.reminder(id)?.snoozedUntil)
+    }
+
+    func testNoActionWhileAnAutomaticRunWaits() async throws {
+        let store = Fixtures.historyStore()
+        let id = "4d5e6f70"
+        let entry = try XCTUnwrap(store.history.loadNow().entries.first { $0.refs["reminder"] == id })
+        store.automaticRunner = { _ in }
+        store.queueAutomatic([id])
+        XCTAssertEqual(HistoryActions.reminder(entry, store: store).buttons.map(\.id), ["details"])
+    }
+
+    func testASnoozeStopsAWaitingAutomaticRun() async throws {
+        let store = Fixtures.historyStore()
+        let id = "4d5e6f70"
+        store.snooze([id], .hour1)
+        var ran = 0
+        store.fixtureRun = { _ in ran += 1; return nil }
+        XCTAssertNil(store.run(id, automatic: true))
+        XCTAssertEqual(ran, 0)
+        XCTAssertEqual(store.reminder(id)?.status, .scheduled)
+    }
+
+    func testADismissedReminderRunsWhatItsPopupOffered() async throws {
+        let store = Fixtures.historyStore()
+        let id = "1a2b3c4d"
+        store.change(nil) { list in
+            let i = list.firstIndex { $0.id == id }!
+            list[i].lateRules = [try! LateRule.parse("1m", "command=echo late")]
+            list[i].handledAt = list[i].fireAt.addingTimeInterval(120)
+        }
+        let r = try XCTUnwrap(store.reminder(id))
+        let entry = try XCTUnwrap(store.history.loadNow().entries.first { $0.refs["reminder"] == id })
+        XCTAssertEqual(HistoryActions.reminder(entry, store: store).buttons.first?.title, "Run Command")
+        var ran: [String?] = []
+        store.fixtureRun = { ran.append($0.command); return nil }
+        let running = try XCTUnwrap(store.run(id, historyDue: String(ReminderNotices.seconds(r.dueAt))))
+        _ = await running.value
+        XCTAssertEqual(ran, ["echo late"])
+    }
+
+    /// The file keeps whole seconds, the app's memory the fraction: the button must still find its reminder.
+    func testAButtonWorksOnATimeWithAFraction() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = Store(file: ReminderStore(url: folder.appendingPathComponent("reminders.json")), mode: .demo)
+        let due = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down) - 30 + 0.7)
+        let r = Reminder(id: "abcd1234", title: "Check the build", dueAt: due, createdAt: due, createdBy: "user")
+        store.undoManager.groupsByEvent = false
+        store.change(nil) { $0 = [r] }
+        store.presentReminderNotice(r)
+        let entry = try XCTUnwrap(store.history.loadNow().entries.first)
+        store.undoManager.beginUndoGrouping()
+        XCTAssertTrue(NoticeHistoryApp(live: { HistoryActions.reminder($0, store: store) }).invoke("done", for: entry))
+        store.undoManager.endUndoGrouping()
+        XCTAssertEqual(store.reminder(r.id)?.status, .done)
+    }
+
     func testClosedCommandOnlyClearsTheRepeatOnSuccess() throws {
         let now = Date()
         var r = Reminder(id: "abcd1234", title: "Build", dueAt: now, createdAt: now, createdBy: "user")

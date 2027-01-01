@@ -105,7 +105,7 @@ final class ScreenshotRenderTests: XCTestCase {
             try renderHistoryWindow(Fixtures.emptyStore(), search: "", size: size, dark: dark,
                                     to: dir.appendingPathComponent("history-empty-\(dark ? "dark" : "light").png"))
             let store = Fixtures.historyStore(now: now)
-            let count = store.countOlderHistory(days: 1, at: now)
+            let count = try XCTUnwrap(store.countOlderHistory(days: 1, at: now))
             XCTAssertGreaterThan(count, 0)
             try save("history-days", PDPane {
                 HistorySettingsGroup(store: store, exampleQuestion: .init(days: 1, count: count))

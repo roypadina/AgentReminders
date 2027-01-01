@@ -132,6 +132,19 @@ final class ReminderNoticesTests: XCTestCase {
         }
     }
 
+    func testCommandLineMarkNamesNoAgentAndAFileNamedLikeTheHistoryHasNone() throws {
+        let r = reminder(due: t0)
+        let done = try r.markedDone(by: "cli", note: nil, now: t0).get()
+        let step = try XCTUnwrap(ReminderNotices.steps(from: [r], to: [done], by: .cli(nil), now: t0).first?.step)
+        XCTAssertNil(step.name)
+        XCTAssertEqual(ReminderNotices.words(step), "Marked done from the command line")
+        let terminal = try r.markedDone(by: "terminal", note: nil, now: t0).get()
+        XCTAssertNil(ReminderNotices.steps(from: [r], to: [terminal], by: .cli(nil), now: t0).first?.step.name)
+        let folder = URL(fileURLWithPath: "/made-up")
+        XCTAssertNil(ReminderNotices.historyURL(beside: folder.appendingPathComponent("Notices.jsonl")))
+        XCTAssertEqual(ReminderNotices.historyURL(beside: folder.appendingPathComponent("reminders.json"))?.path, "/made-up/notices.jsonl")
+    }
+
     func testOnlyAllowlistedFieldsReachTheFile() throws {
         let home = try FakeHome()
         let historyURL = home.url.appendingPathComponent("notices.jsonl")
