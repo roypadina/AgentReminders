@@ -125,6 +125,7 @@ struct LaunchFailure: Equatable {
     @ObservationIgnored private var fire: Timer?
     @ObservationIgnored private var lastPrune = Date.distantPast
     @ObservationIgnored private var lastCleanUp = Date.distantPast
+    @ObservationIgnored private var markedInterrupted = false
     @ObservationIgnored private var shownFailure: String?
     @ObservationIgnored private var observers: [(NotificationCenter, NSObjectProtocol)] = []
     /// Settings › Phone's secrets: the login keychain in the app only; memory in the demo, renders and tests.
@@ -184,7 +185,6 @@ struct LaunchFailure: Equatable {
     func start() {
         guard mode != .fixture else { return }
         startHistory(at: Date())
-        markInterrupted()
         let timer = Timer(timeInterval: 30, repeats: true) { _ in MainActor.assumeIsolated { self.tick() } }
         timer.tolerance = 5
         RunLoop.main.add(timer, forMode: .common)
@@ -363,6 +363,7 @@ struct LaunchFailure: Equatable {
     /// The tick, wake, activation and the popover opening: re-read the file when it changed (the CLI writes it), prune daily.
     func tick() {
         if file.url != nil, fileDate() != modified { load() }
+        if mode == .app { markInterrupted() }
         if mode != .fixture, Date().timeIntervalSince(lastHistoryTrim) >= 86_400 { trimHistory(at: Date()) }
         if mode == .app, Date().timeIntervalSince(lastPrune) > 86_400 {
             lastPrune = Date()
@@ -507,15 +508,17 @@ struct LaunchFailure: Equatable {
     /// At the start: the automatic runs that were waiting or running when the app ended. They never run again by themselves, for
     /// nobody knows how far they came; their pop-up says so, and a click runs them.
     func markInterrupted() {
+        guard !markedInterrupted else { return }
         var cut: [Reminder] = []
         let saved = change(nil, resync: false, by: .clock) { list in
             cut = []
-            for i in list.indices where list[i].status == .scheduled && (list[i].claim == .waiting || list[i].claim == .running) {
+            for i in list.indices where list[i].status == .scheduled && (list[i].claim == .waiting || list[i].claim == .running) && !runningAutomatically.contains(list[i].id) {
                 list[i].claim = list[i].claim == .waiting ? .missed : .unknown
                 cut.append(list[i])
             }
         }
-        guard saved else { return }
+        guard saved else { return }  // a busy file: the next tick
+        markedInterrupted = true
         history.record(cut.map { .init($0, NoticeStep(at: date(), what: .runFailed, who: .rule, code: $0.claim?.rawValue), startsEntry: true) })
     }
 
@@ -611,12 +614,14 @@ struct LaunchFailure: Equatable {
     /// An automatic run ended: its panel comes back on a failure; a success shows "Ran automatically". Either goes to the
     /// phone too when the reminder is set to send. `changed`: the reminder is not what ran any more (`earlierRunEnded`).
     private func finishAutomatic(_ id: String, ran: Bool = false, changed: Bool = false, notice: Reminder? = nil) {
+        let wasAutomatic = runningAutomatically.remove(id) != nil
         if reminder(id)?.claim != nil {
-            change(nil, resync: false) { list in
-                if let i = list.firstIndex(where: { $0.id == id }) { list[i].claim = nil }
+            let release: (inout [Reminder]) -> Void = { [unowned self] list in
+                if let i = list.firstIndex(where: { $0.id == id }), !runningAutomatically.contains(id) { list[i].claim = nil }
             }
+            if !change(nil, resync: false, release), file.isBusy { Task { _ = await changeWhenFree(by: .app, release) } }
         }
-        guard runningAutomatically.remove(id) != nil else { return }
+        guard wasAutomatic else { return }
         if changed, let notice { push(notice, ran ? .ran : .failed) }
         if ran, !changed, !isPaused, mode != .fixture, let r = reminder(id), popupPrefs.shows(.ran, for: r) { AlertPanels.shared.showRan(id, store: self, notice: notice ?? r) }
         if !changed, let r = reminder(id), ran || failures[id] != nil { push(r, ran ? .ran : .failed, notice: notice) }
@@ -845,7 +850,8 @@ struct LaunchFailure: Equatable {
     }
 
     /// `op` on each of `ids`; a refusal (not due, closed already) leaves that one as it is.
-    private func apply(_ ids: some Collection<String>, _ undo: String, dueAt: Date? = nil, _ op: (Reminder) -> Result<Reminder, Reminder.Refusal>) {
+    @discardableResult
+    private func apply(_ ids: some Collection<String>, _ undo: String, dueAt: Date? = nil, _ op: (Reminder) -> Result<Reminder, Reminder.Refusal>) -> Bool {
         change(undo) { list in
             for i in list.indices where ids.contains(list[i].id) && dueAt.map({ ReminderNotices.sameTime($0, list[i].dueAt) }) ?? true {
                 if case .success(let changed) = op(list[i]) { list[i] = changed }
@@ -855,7 +861,7 @@ struct LaunchFailure: Equatable {
 
     func snooze(_ ids: some Collection<String>, _ option: Remind.Option, dueAt: Date? = nil) {
         let at = option.date(from: Date())
-        apply(ids, "Snooze", dueAt: dueAt) { $0.snoozed(until: at, now: Date()) }
+        guard apply(ids, "Snooze", dueAt: dueAt, { $0.snoozed(until: at, now: Date()) }) else { return }
         UsageData.count("snoozed")
     }
 
@@ -864,13 +870,15 @@ struct LaunchFailure: Equatable {
         UserDefaults.standard.string(forKey: DefaultsKey.defaultSnooze).flatMap(Remind.Option.init(rawValue:)) ?? .hour1
     }
 
-    /// Mark as Done (`.done`) or Dismiss (`.dismissed`).
-    func close(_ ids: some Collection<String>, _ status: ReminderStatus, dueAt: Date? = nil) {
+    /// Mark as Done (`.done`) or Dismiss (`.dismissed`). false = nothing was saved.
+    @discardableResult
+    func close(_ ids: some Collection<String>, _ status: ReminderStatus, dueAt: Date? = nil) -> Bool {
         let failed = ids.contains { failures[$0] != nil }  // read first: apply() prunes the failures of reminders no longer due
-        apply(ids, status == .done ? "Mark as Done" : "Dismiss", dueAt: dueAt) { $0.closed(status, by: "user", now: Date()) }
+        guard apply(ids, status == .done ? "Mark as Done" : "Dismiss", dueAt: dueAt, { $0.closed(status, by: "user", now: Date()) }) else { return false }
         UsageData.count(status == .done ? "done" : "dismissed")
         // Done on a reminder whose launch failed counts but never arms the Ko-fi card (a stressful moment).
         if status == .done { countActed(automatic: failed) }
+        return true
     }
 
     func reopen(_ ids: some Collection<String>, dueAt: Date? = nil) { apply(ids, "Reopen", dueAt: dueAt) { $0.reopened() } }

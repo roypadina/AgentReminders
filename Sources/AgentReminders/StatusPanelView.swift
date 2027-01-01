@@ -96,8 +96,7 @@ struct StatusPanelView: View {
 
     /// Done or Dismiss on a row, with Undo.
     private func close(_ r: Reminder, _ status: ReminderStatus) {
-        store.close([r.id], status)
-        guard store.fileProblem == nil else { return }
+        guard store.close([r.id], status) else { return }
         let text = "\(status == .done ? "Done" : "Dismissed"): \(r.title)"
         closed = (text, store.undoManager.undoActionName)
         Task {

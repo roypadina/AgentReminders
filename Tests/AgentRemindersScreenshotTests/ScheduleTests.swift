@@ -141,6 +141,24 @@ final class ScheduleTests: XCTestCase {
         XCTAssertEqual(launcher.started.count, 1)
     }
 
+    /// A click while another command holds the file changes nothing and says so; a start then marks the cut-off runs later.
+    func testABusyFileRefusesAClickAndDelaysTheStart() throws {
+        var r = session(1)
+        (r.handledAt, r.claim) = (noon, .waiting)
+        let store = makeStore([r], Launcher())
+        let lock = open(folder.appendingPathComponent("reminders.lock").path, O_RDWR)
+        defer { close(lock) }
+        flock(lock, LOCK_EX)
+        XCTAssertFalse(store.close([r.id], .done))
+        XCTAssertEqual(store.fixtureNotes.count, 1)
+        XCTAssertFalse(store.undoManager.canUndo)
+        store.markInterrupted()
+        XCTAssertEqual(store.reminder(r.id)?.claim, .waiting)
+        flock(lock, LOCK_UN)
+        store.markInterrupted()
+        XCTAssertEqual(saved(r.id)?.claim, .missed)
+    }
+
     // MARK: A quit
 
     /// A start after a quit in the middle of automatic runs: they say what happened, and only a click runs them.
