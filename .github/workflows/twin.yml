@@ -2,7 +2,10 @@ name: Twin
 
 # What moved on in the Windows app since the commit in twin-seen. See AGENTS.md. Not a required check.
 on:
-  # By hand until the Windows app has its first version: then also on each push to main and once a day, as in the sibling repos.
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 5 * * *"
   workflow_dispatch:
 
 permissions:
