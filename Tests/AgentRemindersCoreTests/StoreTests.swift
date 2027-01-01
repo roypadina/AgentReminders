@@ -84,6 +84,21 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(ReminderStore(url: file).load().reminders.count, 1)
     }
 
+    func testEveryUnreadableFileIsKept() throws {
+        let folder = file.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for n in 1...3 {
+            try Data("broken \(n)".utf8).write(to: file)
+            let app = ReminderStore(url: file)
+            _ = app.load()
+            XCTAssertEqual(app.repairedName, n == 1 ? "reminders.broken.json" : "reminders.broken-\(n).json")
+        }
+        for n in 1...3 {
+            let copy = folder.appendingPathComponent(n == 1 ? "reminders.broken.json" : "reminders.broken-\(n).json")
+            XCTAssertEqual(try String(contentsOf: copy, encoding: .utf8), "broken \(n)")
+        }
+    }
+
     func testMissingKeysTakeDefaults() throws {
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data("{}".utf8).write(to: file)

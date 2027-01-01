@@ -176,8 +176,7 @@ struct PhoneTab: View {
     @Bindable var store: Store
     @AppStorage private var server: String
     @AppStorage private var topic: String
-    @State private var sending = false
-    @State private var testResult: Bool?
+    @State private var tested = PhoneTest()
 
     /// `defaults`: renders pass a scratch domain.
     init(store: Store, defaults: UserDefaults = .standard) {
@@ -197,10 +196,10 @@ struct PhoneTab: View {
                     HStack {
                         Button("Send Test Notification") { test() }
                             .pdButton(small: true, tip: "Send one test push to this topic")
-                            .disabled(topic.trimmingCharacters(in: .whitespaces).isEmpty || sending)
-                        if sending {
+                            .disabled(topic.trimmingCharacters(in: .whitespaces).isEmpty || tested.sending)
+                        if tested.sending {
                             ProgressView().controlSize(.small)
-                        } else if let ok = testResult {
+                        } else if let ok = tested.result {
                             Label {
                                 Text(ok ? "Sent. Check your phone." : "Couldn't send. Check the server, topic and token, then try again.")
                             } icon: {
@@ -212,15 +211,29 @@ struct PhoneTab: View {
                 }
             }
         }
+        .onChange(of: [server, topic, store.ntfyToken, store.ntfyFallbackURL]) { tested = PhoneTest() }
     }
 
     private func test() {
-        sending = true
-        testResult = nil
-        Task {
-            testResult = await store.sendTestPush()
-            sending = false
-        }
+        let id = tested.start()
+        Task { tested.finish(id, await store.sendTestPush()) }
+    }
+}
+
+/// Settings › Phone's test: its answer belongs to the server, topic and token it was sent with, so a change drops it.
+struct PhoneTest {
+    private var id: UUID?
+    private(set) var result: Bool?
+    var sending: Bool { id != nil }
+
+    mutating func start() -> UUID {
+        let new = UUID()
+        (id, result) = (new, nil)
+        return new
+    }
+
+    mutating func finish(_ id: UUID, _ ok: Bool) {
+        if id == self.id { (self.id, result) = (nil, ok) }
     }
 }
 

@@ -39,3 +39,52 @@ final class DuplicateStoreTests: XCTestCase {
         XCTAssertNil(added.exitStatus)
     }
 }
+
+/// Settings › Phone: the access token stays with the server it was typed for, and a test's answer with what was tested.
+@MainActor
+final class PhoneServerTests: XCTestCase {
+    func test_aNewServerDoesNotGetTheOldToken() {
+        let store = Fixtures.sampleStore()
+        store.fixturePhone.ntfyServer = "https://a.example"
+        store.ntfyToken = "tk_a"
+        store.fixturePhone.ntfyServer = "https://b.example"
+        XCTAssertEqual(store.ntfyConfig(store.phoneSettings).token, "")
+        XCTAssertEqual(store.ntfyToken, "", "the field shows what is sent")
+        store.ntfyToken = ""  // the empty field writes back what it shows
+        store.fixturePhone.ntfyServer = "https://a.example"
+        XCTAssertEqual(store.ntfyConfig(store.phoneSettings).token, "tk_a")
+        store.fixturePhone.ntfyServer = "https://b.example"
+        store.ntfyToken = "tk_b"
+        XCTAssertEqual(store.ntfyConfig(store.phoneSettings).token, "tk_b")
+    }
+
+    func test_anAnswerIsForWhatWasTested() {
+        var test = PhoneTest()
+        let first = test.start()
+        XCTAssertTrue(test.sending)
+        test = PhoneTest()  // the topic changed
+        test.finish(first, true)
+        XCTAssertNil(test.result)
+        test.finish(test.start(), true)
+        XCTAssertEqual(test.result, true)
+        XCTAssertFalse(test.sending)
+    }
+}
+
+final class DemoStoreTests: XCTestCase {
+    /// `AGENT_REMINDERS_DEMO=1` with a file that already has reminders.
+    @MainActor func test_theDemoLeavesExistingRemindersAlone() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("agent-reminders-demo-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("reminders.json"), now = Date(timeIntervalSince1970: 1_800_000_000)
+        let own = Reminder(id: "aaaa0001", title: "My own", dueAt: now, createdAt: now, createdBy: "user")
+        ReminderStore(url: url).mutate { $0.reminders = [own] }
+        Store(file: ReminderStore(url: url), mode: .demo).seedDemo(now: now)
+        XCTAssertEqual(ReminderStore(url: url).load().reminders, [own])
+        try FileManager.default.removeItem(at: url)
+        let empty = Store(file: ReminderStore(url: url), mode: .demo)
+        empty.seedDemo(now: now)
+        XCTAssertEqual(empty.reminders.count, Fixtures.reminders(now: now).count)
+    }
+}

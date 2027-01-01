@@ -22,8 +22,10 @@ public final class ReminderStore: @unchecked Sendable {
     /// The first file left alone (unreadable without `repair`, a read error, a newer version) or failed save; the CLI
     /// reports it and exits 1, the app shows it in a note.
     public private(set) var failure: String?
-    /// The app: the unreadable file was moved to `reminders.broken.json` (it shows a note). Cleared by the caller.
-    public var repaired = false
+    /// The app: the unreadable file was moved aside (`repairedName`; it shows a note). Cleared by the caller.
+    public var repaired: Bool { get { repairedName != nil } set { if !newValue { repairedName = nil } } }
+    /// `reminders.broken.json`, then `reminders.broken-2.json`…
+    public private(set) var repairedName: String?
     /// The app: the longest wait for a command that holds the lock, so it never freezes. nil (the CLI) waits.
     private let patience: TimeInterval?
     /// The last `load` or `attempt` gave up waiting: nothing was read or changed.
@@ -91,7 +93,7 @@ public final class ReminderStore: @unchecked Sendable {
         return try body()
     }
 
-    /// Missing or 0 bytes = empty. Unreadable = renamed to `reminders.broken.json`, empty; without `repair`, left alone. nil = left
+    /// Missing or 0 bytes = empty. Unreadable = renamed (`repairedName`), empty; without `repair`, left alone. nil = left
     /// alone and never written over: a read error other than a missing file, a file from a newer Agent Reminders, or unreadable
     /// without `repair`.
     private func read(_ url: URL) -> ReminderFile? {
@@ -114,11 +116,16 @@ public final class ReminderStore: @unchecked Sendable {
             failure = failure ?? "\(url.path) is unreadable; nothing was changed (fix the file or move it aside)"
             return nil
         } catch {
-            let broken = url.deletingLastPathComponent().appendingPathComponent("reminders.broken.json")
-            try? FileManager.default.removeItem(at: broken)
-            try? FileManager.default.moveItem(at: url, to: broken)
-            repaired = true
-            Self.log.error("reminders file unreadable, moved to reminders.broken.json")
+            // Every copy is kept: an older one can be all that is left of the reminders.
+            func copy(_ n: Int) -> URL { url.deletingLastPathComponent().appendingPathComponent(n == 1 ? "reminders.broken.json" : "reminders.broken-\(n).json") }
+            var n = 1
+            while FileManager.default.fileExists(atPath: copy(n).path) { n += 1 }
+            do { try FileManager.default.moveItem(at: url, to: copy(n)) } catch {
+                failure = failure ?? "\(url.path) is unreadable and could not be moved aside (\(error.localizedDescription)); nothing was changed"
+                return nil
+            }
+            repairedName = copy(n).lastPathComponent
+            Self.log.error("reminders file unreadable, moved to \(copy(n).lastPathComponent, privacy: .public)")
             return ReminderFile()
         }
     }

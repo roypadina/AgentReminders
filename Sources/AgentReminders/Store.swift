@@ -9,7 +9,7 @@ enum DefaultsKey {
     static let pausedUntil = "pausedUntil", playSound = "playSound", showCount = "showCount", defaultSnooze = "defaultSnooze",
                remindersActedOn = "remindersActedOn", didShowWelcome = "didShowWelcome", settingsTab = "settingsTab",
                mainFilter = "mainFilter", mainGroup = "mainGroup", alertStyles = "alertStyles", groupRows = "groupRows",
-               popupShow = "popupShow", historyDays = "historyDays"
+               popupShow = "popupShow", historyDays = "historyDays", ntfyTokenServer = "ntfyTokenServer"
 }
 
 /// What the editor sheet opens on: New Reminder (`reminderID` nil, `template` nil), Duplicate (`template`), or an existing one.
@@ -125,7 +125,18 @@ struct LaunchFailure: Equatable {
     @ObservationIgnored private var shownFailure: String?
     @ObservationIgnored private var observers: [(NotificationCenter, NSObjectProtocol)] = []
     /// Settings › Phone's secrets: the login keychain in the app only; memory in the demo, renders and tests.
-    var ntfyToken = "" { didSet { if mode == .app { Keychain.set(Keychain.ntfyTokenService, ntfyToken) } } }
+    /// The access token belongs to the server it was typed for: another server neither shows nor gets it.
+    var ntfyToken: String {
+        get { storedToken.server == phoneSettings.ntfyServer ? storedToken.token : "" }
+        set {
+            guard newValue != ntfyToken else { return }
+            storedToken = (newValue, phoneSettings.ntfyServer)
+            guard mode == .app else { return }
+            UserDefaults.standard.set(storedToken.server, forKey: DefaultsKey.ntfyTokenServer)
+            Keychain.set(Keychain.ntfyTokenService, newValue)
+        }
+    }
+    private var storedToken = (token: "", server: "")
     var ntfyFallbackURL = "" { didSet { if mode == .app { Keychain.set(Keychain.ntfyFallbackService, ntfyFallbackURL) } } }
 
     init(file: ReminderStore, mode: Mode) {
@@ -136,7 +147,10 @@ struct LaunchFailure: Equatable {
             historyDays = ReminderNotices.days(from: UserDefaults.standard.object(forKey: DefaultsKey.historyDays))
             pausedUntil = UserDefaults.standard.object(forKey: DefaultsKey.pausedUntil) as? Date
             showCount = UserDefaults.standard.object(forKey: DefaultsKey.showCount) as? Bool ?? true
-            ntfyToken = Keychain.get(Keychain.ntfyTokenService)
+            // Saved before the server was kept with it: it is the current server's.
+            let server = UserDefaults.standard.string(forKey: DefaultsKey.ntfyTokenServer) ?? phoneSettings.ntfyServer
+            storedToken = (Keychain.get(Keychain.ntfyTokenService), server)
+            if !storedToken.token.isEmpty { UserDefaults.standard.set(server, forKey: DefaultsKey.ntfyTokenServer) }
             ntfyFallbackURL = Keychain.get(Keychain.ntfyFallbackService)
         }
         load()
@@ -152,10 +166,15 @@ struct LaunchFailure: Equatable {
         guard env["AGENT_REMINDERS_DEMO"] == "1" else { return Store(file: ReminderStore(url: ReminderStore.defaultURL, patience: patience), mode: .app) }
         let scratch = env["AGENT_REMINDERS_STORE"].map { !$0.isEmpty } ?? false
         let store = Store(file: ReminderStore(url: scratch ? ReminderStore.defaultURL : nil, patience: patience), mode: .demo)
-        let now = Date()
-        store.change(nil) { $0 = Fixtures.reminders(now: now) }
-        store.failures = Fixtures.failures
+        store.seedDemo(now: Date())
         return store
+    }
+
+    /// The demo's reminders, only into an empty file: the path can be one with somebody's own reminders.
+    func seedDemo(now: Date) {
+        guard reminders.isEmpty, !file.isBusy else { return }
+        change(nil) { if $0.isEmpty { $0 = Fixtures.reminders(now: now) } }
+        failures = Fixtures.failures
     }
 
     /// After launch: the folder watch, the 30 s tick, wake and activation re-read the file and re-check the clock (MBX-19).
@@ -391,10 +410,10 @@ struct LaunchFailure: Equatable {
     private func sync() {
         now = date()
         guard clock != nil else { return }  // fixtures, and before `start`: no panels or timers
-        if file.repaired {
+        if let name = file.repairedName {
             file.repaired = false
             AlertPanels.shared.showNote(title: "Reminders File Was Unreadable",
-                                        text: "Agent Reminders moved it to reminders.broken.json beside it and started with an empty list.", store: self)
+                                        text: "Agent Reminders moved it to \(name) beside it and started with an empty list.", store: self)
         }
         // A file left alone (a newer version, a read error) or a failed save: shown once, never repaired.
         if let failure = file.failure, failure != shownFailure {
@@ -675,7 +694,7 @@ struct LaunchFailure: Equatable {
     /// Settings › Phone (and the rest of `LaunchSettings`); fixtures' own in the demo, renders and tests.
     var phoneSettings: LaunchSettings { mode == .app ? LaunchSettings.saved() : fixturePhone }
 
-    private func ntfyConfig(_ settings: LaunchSettings) -> NtfyConfig {
+    func ntfyConfig(_ settings: LaunchSettings) -> NtfyConfig {
         NtfyConfig(server: settings.ntfyServer, topic: settings.ntfyTopic, token: ntfyToken, fallbackURL: ntfyFallbackURL)
     }
 
