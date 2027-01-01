@@ -132,10 +132,10 @@ final class RunOnceTests: XCTestCase {
             let store = makeStore(Launcher())
             let run = try XCTUnwrap(store.run(id))
             grouped(store) { if deleted { store.delete([id]) } else { store.close([id], .dismissed) } }
+            clock = noon.addingTimeInterval(130)  // it is still running then
             _ = await run.value
             store.undoManager.undo()
             XCTAssertEqual(saved()?.status, deleted ? .scheduled : .dismissed, "a run since then: Undo leaves it")
-            clock = noon.addingTimeInterval(130)
             await pass(store)
             XCTAssertFalse(store.isRunning)
             XCTAssertEqual(try String(contentsOf: count, encoding: .utf8), "x\n")
@@ -162,6 +162,209 @@ final class RunOnceTests: XCTestCase {
             XCTAssertEqual(after.failures[id]?.message, "Agent Reminders closed before the result was known")
             launcher.end()
             await settled()
+        }
+    }
+
+    private func at(_ minutes: Double) -> Date { noon.addingTimeInterval(60 * minutes) }
+    private func begin(due minutes: Double = 2) -> (Store, Launcher) {
+        seed([row(id, due: minutes * 60)])
+        let launcher = Launcher()
+        return (makeStore(launcher), launcher)
+    }
+    private func finish(_ launchers: Launcher...) async {
+        launchers.forEach { $0.end() }
+        await settled()
+    }
+    private func ended(_ store: Store) async throws {
+        for _ in 0..<300 where store.isRunning { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertFalse(store.isRunning)
+    }
+
+    // MARK: What did not run still runs
+
+    func testAStartThatFailedAfterUndoDoesNotCount() async throws {
+        let (store, launcher) = begin()
+        let run = try XCTUnwrap(store.run(id))
+        await settled()
+        grouped(store) { store.delete([id]) }
+        store.undoManager.undo()
+        launcher.answer(id, "It did not start")
+        _ = await run.value
+        clock = at(2)
+        await pass(store)
+        XCTAssertEqual(launcher.started.count, 2)
+        await finish(launcher)
+    }
+
+    /// Snoozed while it ran: the snooze asks for one more run, also after Undo and Redo.
+    func testASnoozeKeepsItsOwnRun() async {
+        for way in ["delete, undo", "undo, redo"] {
+            clock = noon
+            let (store, launcher) = begin(due: 0)
+            await pass(store)
+            grouped(store) { store.snooze([id], .hour1) }
+            launcher.answer(id)
+            await settled()
+            if way == "delete, undo" { grouped(store) { store.delete([id]) } }
+            store.undoManager.undo()
+            if way == "undo, redo" { store.undoManager.redo() }
+            XCTAssertEqual(saved()?.fireAt, at(60), way)
+            clock = at(60)
+            await pass(store)
+            XCTAssertEqual(launcher.started.count, 2, way)
+            await finish(launcher)
+        }
+    }
+
+    func testASnoozeDuringARunFromTheHistoryKeepsItsOwnRun() async throws {
+        var r = row(id, due: -120)
+        r.lateRules = [LateRule(after: 60, then: .remind)]
+        seed([r])
+        let launcher = Launcher(), store = makeStore(launcher)
+        await pass(store)
+        let run = try XCTUnwrap(store.run(id, historyDue: String(ReminderNotices.seconds(r.dueAt))))
+        await settled()
+        ReminderStore(url: url).mutate { [clock] in $0.reminders[0] = try! $0.reminders[0].snoozed(until: clock.addingTimeInterval(60), now: clock).get() }
+        clock = at(1)
+        await pass(store)
+        launcher.answer(id)
+        _ = await run.value
+        await pass(store)
+        XCTAssertEqual(launcher.started.count, 2)
+        await finish(launcher)
+    }
+
+    /// Undo of a move: the run of the later time is not the run of the earlier one.
+    func testARunOfAnotherTimeDoesNotCountAfterUndo() async {
+        let (store, launcher) = begin()
+        edit(store) { $0.dueAt = self.at(10) }
+        XCTAssertNotNil(store.run(id))
+        await settled()
+        store.undoManager.undo()
+        XCTAssertEqual(saved()?.dueAt, at(2))
+        XCTAssertNil(saved()?.claim)
+        let next = Launcher(), after = makeStore(next)
+        clock = at(2)
+        await pass(after)
+        XCTAssertEqual(next.started.count, 1)
+        await finish(launcher, next)
+    }
+
+    func testAFailedRunOfAnotherTimeDoesNotCountAfterUndo() async {
+        let (store, launcher) = begin()
+        edit(store) { $0.dueAt = self.at(5) }
+        clock = at(5)
+        await pass(store)
+        launcher.answer(id, "It did not start")
+        await settled()
+        store.undoManager.undo()
+        await pass(store)
+        XCTAssertEqual(launcher.started.map(\.dueAt), [at(5), at(2)])
+        await finish(launcher)
+    }
+
+    // MARK: What ran does not run again
+
+    /// Changed by a command just before the click: nothing starts, and the new time is not marked.
+    func testAClickOnWhatWasJustChangedStartsNothing() async {
+        let (store, launcher) = begin()
+        var moved = row(id, due: 600)
+        moved.prompt = "Another prompt"
+        seed([moved])
+        XCTAssertNil(store.run(id))
+        await settled()
+        XCTAssertEqual(launcher.started.count, 0)
+        XCTAssertNil(saved()?.claim)
+    }
+
+    /// Dismissed, run from the history, the dismissal undone, and then the app ends.
+    func testARunFromTheHistoryBeforeACrashCountsAfterUndo() async {
+        let (store, launcher) = begin()
+        grouped(store) { store.close([id], .dismissed) }
+        XCTAssertNotNil(store.run(id, historyDue: String(ReminderNotices.seconds(at(2)))))
+        await settled()
+        store.undoManager.undo()
+        XCTAssertEqual(saved()?.status, .scheduled)
+        let next = Launcher(), after = makeStore(next)
+        clock = at(2)
+        await pass(after)
+        XCTAssertEqual(next.started.count, 0)
+        await finish(launcher, next)
+    }
+
+    /// The file is busy when the app starts after a crash: nothing runs before the cut off runs are found.
+    func testABusyStartAfterACrashRunsNothingAgain() async {
+        let (store, launcher) = begin()
+        XCTAssertNotNil(store.run(id))
+        await settled()
+        clock = at(2)
+        let lock = open(folder.appendingPathComponent("reminders.lock").path, O_RDWR)
+        defer { close(lock) }
+        let next = Launcher(), after = Store(file: ReminderStore(url: url, patience: 0.05), mode: .fixture)
+        after.fixtureAllowsAutomaticRuns = true
+        after.fixtureRun = { await next.run($0) }
+        after.date = { [unowned self] in clock }
+        flock(lock, LOCK_EX)
+        after.markInterrupted()
+        flock(lock, LOCK_UN)
+        await pass(after)
+        XCTAssertEqual(next.started.count, 0)
+        after.markInterrupted()
+        await pass(after)
+        XCTAssertEqual(after.panelDue.map(\.id), [id])
+        await finish(launcher, next)
+    }
+
+    func testATimeThatRanStaysRunAfterAMoveAndAfterARoll() async throws {
+        let (store, launcher) = begin()
+        var run = try XCTUnwrap(store.run(id))
+        await settled()
+        edit(store) { $0.prompt = "Another prompt" }
+        launcher.answer(id)
+        _ = await run.value
+        edit(store) { $0.dueAt = self.at(10) }
+        edit(store) { $0.dueAt = self.at(2) }
+        clock = at(2)
+        await pass(store)
+        XCTAssertEqual(launcher.started.count, 1)
+
+        clock = noon
+        var r = row(id, due: 120)
+        r.repeating = Repeat(.every(1, .h))
+        seed([r])
+        let other = Launcher(), series = makeStore(other)
+        edit(series) { $0.dueAt = self.at(62) }
+        run = try XCTUnwrap(series.run(id))
+        await settled()
+        series.undoManager.undo()
+        other.answer(id)
+        _ = await run.value
+        clock = at(62)
+        await pass(series)
+        XCTAssertEqual(other.started.map(\.dueAt), [at(62)])
+        await finish(launcher, other)
+    }
+
+    /// Changed while it ran: that was still one of its `--times`.
+    func testAnEditDuringTheLastTimeAddsNone() async throws {
+        for isCommand in [false, true] {
+            clock = noon
+            let count = folder.appendingPathComponent("count")
+            var r = row(id, due: 0)
+            r.repeating = Repeat(.every(1, .h), left: 0)
+            if isCommand { (r.action, r.command, r.prompt) = (.command, "echo x >> '\(count.path)'; sleep 0.3; exit 23", "") }
+            seed([r])
+            let launcher = Launcher(), store = makeStore(launcher)
+            await pass(store)
+            edit(store) { if isCommand { $0.command += " # changed" } else { $0.prompt = "New" } }
+            launcher.answer(id)
+            try await ended(store)
+            XCTAssertEqual(saved()?.status, .scheduled)
+            clock = at(60)
+            await pass(store)
+            try await ended(store)
+            if isCommand { XCTAssertEqual(try String(contentsOf: count, encoding: .utf8), "x\n") } else { XCTAssertEqual(launcher.started.count, 1) }
+            await finish(launcher)
         }
     }
 

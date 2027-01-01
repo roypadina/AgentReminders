@@ -43,6 +43,11 @@ final class FileLockTests: XCTestCase {
         let inside = ReminderStore(url: folder.appendingPathComponent("new/reminders.json"), repair: false)
         let first = CLI.run(["add", "--title", "x", "--in", "1h"], store: inside, env: home.env, now: t0)
         XCTAssertTrue(first.error.contains("ask the user for access to the folder \(folder.path)/new"), "not made yet: \(first.error)")
+        try fm.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path)
+        let unread = run("dismiss", "aaaa0001")
+        try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+        XCTAssertTrue(unread.error.contains("ask the user for access to the folder \(folder.path)"), unread.error)
+        XCTAssertEqual(unread.error.components(separatedBy: "othing was changed").count, 2, "said once: \(unread.error)")
         try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
         XCTAssertEqual(run("dismiss", "aaaa0001").status, 0)
     }

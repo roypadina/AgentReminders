@@ -78,7 +78,7 @@ public enum CLI {
     public static let phoneOffWarning = "Phone pushes are not set up in the Agent Reminders app: until the user adds an ntfy topic in Settings > Phone, nothing goes to the phone. Only the user can set it up."
 
     private static func deniedAdvice(folder: String) -> String {
-        " Nothing was changed. If you are an agent in a sandbox, do not try again and do not change the sandbox settings: ask the user for access to the folder \(folder), or for approval to run this command outside the sandbox"
+        "If you are an agent in a sandbox, do not try again and do not change the sandbox settings: ask the user for access to the folder \(folder), or for approval to run this command outside the sandbox"
     }
 
     /// The binary is both the app and `agent-reminders`: run as `agent-reminders`, always the CLI. Run as `AgentReminders`, no arguments or a
@@ -108,8 +108,10 @@ public enum CLI {
         } catch {
             result = ("", "agent-reminders: \(error.localizedDescription)", 1)
         }
-        let advice = store.isDenied ? store.url.map { deniedAdvice(folder: $0.deletingLastPathComponent().path) } ?? "" : ""
-        return store.failure.map { ("", "agent-reminders: \($0)\(advice)", 1) } ?? result
+        guard let failure = store.failure else { return result }
+        guard store.isDenied, let folder = store.url?.deletingLastPathComponent().path else { return ("", "agent-reminders: \(failure)", 1) }
+        let unchanged = failure.contains("nothing was changed") ? "." : " Nothing was changed."
+        return ("", "agent-reminders: \(failure)\(unchanged) \(deniedAdvice(folder: folder))", 1)
     }
 
     // MARK: Options

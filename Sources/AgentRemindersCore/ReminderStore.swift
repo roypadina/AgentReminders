@@ -22,7 +22,7 @@ public final class ReminderStore: @unchecked Sendable {
     /// The first file left alone (unreadable without `repair`, a read error, a newer version) or failed save; the CLI
     /// reports it and exits 1, the app shows it in a note.
     public private(set) var failure: String?
-    /// The failed save had no right to write in the folder (an agent's sandbox).
+    /// No right to read the file or to write in its folder (an agent's sandbox); nothing was changed.
     public private(set) var isDenied = false
     /// The app: the unreadable file was moved aside (`repairedName`; it shows a note). Cleared by the caller.
     public var repaired: Bool { get { repairedName != nil } set { if !newValue { repairedName = nil } } }
@@ -105,6 +105,7 @@ public final class ReminderStore: @unchecked Sendable {
         } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
             return ReminderFile()
         } catch {
+            isDenied = (error as? CocoaError)?.code == .fileReadNoPermission
             failure = failure ?? "\(url.path) could not be read (\(error.localizedDescription)); nothing was changed"
             return nil
         }
@@ -133,13 +134,15 @@ public final class ReminderStore: @unchecked Sendable {
     }
 
     private func write(_ file: ReminderFile, to url: URL) {
+        var isSaved = false
         do {
             try Self.encoder.encode(file).write(to: url, options: .atomic)
+            isSaved = true
             try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
         } catch {
             Self.log.error("reminders save failed: \(error.localizedDescription, privacy: .public)")
             // No such file: the folder could not be made either.
-            isDenied = [.fileWriteNoPermission, .fileNoSuchFile].contains((error as? CocoaError)?.code)
+            isDenied = !isSaved && [.fileWriteNoPermission, .fileNoSuchFile].contains((error as? CocoaError)?.code)
             failure = failure ?? "could not save \(url.path): \(error.localizedDescription)"
         }
     }

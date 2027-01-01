@@ -373,7 +373,9 @@ struct ReminderEditorView: View {
                     let launch = store.run(id)  // at once: a later turn could run what came after the check
                     Task {
                         defer { running = false }
-                        let error = if let launch { await launch.value } else { store.failures[id]?.message }
+                        let error = if let launch { await launch.value } else {
+                            store.failures[id]?.message ?? store.fileProblem ?? (store.file.isBusy ? Store.busyText : Reminder.Draft.changedMeanwhile + ".")
+                        }
                         if let error { refusal = error } else { dismiss() }
                     }
                 }

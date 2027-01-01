@@ -24,7 +24,8 @@ All notable changes to Agent Reminders are documented here. The format follows
 - A session whose agent is missing or fails right after its start is no longer marked done. Its pop-up shows the exit status.
 - Saving in the editor keeps what an agent changed in the meantime, and Run Now no longer runs a prompt the editor does not show. Turning on “Run automatically” is refused when the action has changed since you opened the editor.
 - Undo no longer brings back a reminder that an agent has deleted, or takes back a newer change or run.
-- A planned time runs once. When you start a reminder early and then undo a change, edit its prompt, or Agent Reminders closes before the run has ended, it does not run again by itself at its time: it waits for your click.
+- A reminder you start early no longer runs a second time by itself when its time comes, also when you undo a change or edit its prompt after the start, or Agent Reminders closes before the run has ended. It waits for your click then.
+- Editing a repeating reminder while it runs no longer gives it one run more than `--times` allows.
 - `agent-reminders edit <id> --prompt-file -` no longer freezes the app and other commands while it waits for its text.
 - The ntfy access token is sent only to the server you entered it for. After you change the server, enter the token for the new one.
 - Removing the Claude Code skill leaves other files in its folder, and the Codex note is refused, not guessed, when its markers in `AGENTS.md` are damaged.
