@@ -38,7 +38,7 @@ AGENT_REMINDERS_STORE=$TMPDIR/ar-test.json .build/debug/AgentReminders add --tit
 ## Layout
 
 - `Sources/AgentRemindersCore` — UI-free, tested logic: the reminder model and its states, the
-  reminders file, time parsing, the `agent-reminders` command, launch planning, agent setup.
+  reminders file and run record, time parsing, the `agent-reminders` command, launch planning, agent setup.
 - `Sources/AgentReminders` — the SwiftUI/AppKit menu-bar app: status panel, main window, alert
   panels, settings.
 - `Tests/AgentRemindersCoreTests` — tests for the core; fake sessions and folders only.

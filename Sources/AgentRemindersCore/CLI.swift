@@ -235,14 +235,14 @@ public enum CLI {
             r.originCwd = Reminder.cleanOrigin(URL(fileURLWithPath: here).resolvingSymlinksInPath().path, max: Reminder.originCwdMax)
             try apply(o, to: &r, adding: true)
             if let problem = r.problems(now: now, home: home).first { throw Usage(message: problem.message) }
-            let saved = try store.mutate { file -> Reminder in
+            guard let saved = try store.mutate({ file -> Reminder in
                 guard file.reminders.filter({ $0.status == .scheduled }).count < Reminder.maxScheduled else {
                     throw Failure(message: "there are \(Reminder.maxScheduled) scheduled reminders already; close some first")
                 }
                 r.id = Reminder.newID(existing: Set(file.reminders.map(\.id)))
                 file.reminders.append(r)
                 return r
-            }
+            }) else { throw Failure(message: store.failure ?? "the reminders file is busy") }
             let running = appRunning()
             if o.has("json") { return try json(item(saved, appRunning: running)) }
             let when = saved.dueAt.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute())
@@ -431,12 +431,12 @@ public enum CLI {
 
         func remove(_ args: [String]) throws -> String {
             let o = try parse(args, values: [], flags: ["json"], positional: 1)
-            let removed = try store.mutate({ file in
+            guard let removed = try store.mutate({ file in
                 file.reminders.remove(at: try index(o.positional[0], in: file))
             }, afterSave: { removed in
                 let history = NoticeHistory(url: ReminderNotices.historyURL(beside: store.url))
                 _ = try? history.removeReminders([removed.id])
-            })
+            }) else { throw Failure(message: store.failure ?? "the reminders file is busy") }
             return o.has("json") ? try json(item(removed)) : "Reminder \(removed.id) deleted."
         }
 
@@ -483,8 +483,8 @@ public enum CLI {
         // MARK: Helpers
 
         /// The CLI must finish its history write before returning. The app's file reload only updates its reminders.
-        func changeWithHistory(_ body: (inout ReminderFile) throws -> Reminder) rethrows -> Reminder {
-            let (saved, _) = try store.mutate({ file in
+        func changeWithHistory(_ body: (inout ReminderFile) throws -> Reminder) throws -> Reminder {
+            guard let (saved, _) = try store.mutate({ file in
                 let before = file.reminders
                 let saved = try body(&file)
                 return (saved, ReminderNotices.steps(from: before, to: file.reminders, by: .cli(agentSession?.kind), now: now))
@@ -492,7 +492,7 @@ public enum CLI {
                 if !changes.isEmpty {
                     NoticeHistory(url: ReminderNotices.historyURL(beside: store.url)).record(changes, synchronously: true)
                 }
-            })
+            }) else { throw Failure(message: store.failure ?? "the reminders file is busy") }
             return saved
         }
 
@@ -503,7 +503,7 @@ public enum CLI {
                 switch operation(file.reminders[i]) {
                 case .success(let r):
                     file.reminders[i] = r
-                    let parents = Reminder.followSeries(&file.reminders, now: now)  // done: the next occurrence
+                    let parents = Reminder.followSeries(&file.reminders, now: now, runs: file.runs)  // done: the next occurrence
                     for (child, parent) in parents { file.runs.follow(child: child, parent: parent) }
                     return file.reminders[i]
                 case .failure(let refusal): throw Failure(message: "\(file.reminders[i].id): \(refusal.localizedDescription)")

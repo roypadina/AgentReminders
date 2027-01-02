@@ -132,8 +132,9 @@ prompt for you to paste there, and changes nothing on the reminder.
 
 A reminder set to run automatically (with the switch on) runs without a pop-up, then a quiet Capsule (or a row,
 when others are showing) says **Ran automatically** (with **Show Output** for a command). A failed run (a non-zero exit, the 10-minute limit, a launch
-error) is a full card with **Run Again** and **Show Output**. A reminder handled late says how late and which rule
-applied; one a rule expired gets no pop-up and waits under **Expired**.
+error) is a full card with **Run Again** and **Show Output**. When a reminder set to run automatically may already
+have run, it waits for your click and shows its pop-up even if due pop-ups are off. A reminder handled late says
+how late and which rule applied. A reminder expired by a rule waits under **Expired**.
 
 A session a reminder started is asked to mark it: `agent-reminders seen <id> --note "…"` when it reads the prompt, `done`
 when it has finished. Until then an automatic run shows **Automation ran**; each mark shows a small pop-up with the
@@ -233,8 +234,8 @@ are its own) and no Full Disk Access. Open at Login is optional and only through
 ## Privacy
 
 - **Your reminders stay on your Mac** in `~/Library/Application Support/Agent Reminders/reminders.json` (owner-only), with
-  the prompt and script of each launch, and the output of each command, in `runs/` beside it for 7 days. Done, dismissed and expired reminders are deleted 30
-  days after they close.
+  its run record in `reminders-runs.json` beside it. Launch prompts, scripts and command output stay in `runs/` for 7 days.
+  Done, dismissed and expired reminders are deleted 30 days after they close.
 - **Notification History is kept on this Mac** in `notices.jsonl` beside the reminder store, for 7 days by default. It keeps titles, outcomes and the references needed to find current reminders. It is never sent anywhere.
 - **Prompts are plain text.** Anything an agent or you write into a reminder is readable by your user account.
 - **Network:** GitHub for the daily update check, your ntfy server if you set up Settings → Phone, one anonymous usage

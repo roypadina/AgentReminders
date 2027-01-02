@@ -186,7 +186,7 @@ public enum ReminderNotices {
             }
         }
         if step.what == .runFailed {
-            switch step.code.flatMap(Reminder.AutomaticClaim.init) {
+            switch step.code.flatMap(RunRecord.Result.init(rawValue:)) {
             case .missed: return "Agent Reminders closed before it could run"
             case .unknown: return "Agent Reminders closed before the result was known"
             default: return nil

@@ -1992,9 +1992,7 @@
           "createdBy" : "example-agent",
           "cwd" : "{home}",
           "dueAt" : "2027-01-15T06:00:00Z",
-          "handledAt" : "2027-01-15T06:00:00Z",
           "id" : "abcd0001",
-          "lastRunFor" : "2027-01-15T06:00:00Z",
           "lateRules" : [
             {
               "after" : 600,
@@ -2527,9 +2525,7 @@
           "createdBy" : "example-agent",
           "cwd" : "{home}",
           "dueAt" : "2027-01-15T06:00:00Z",
-          "handledAt" : "2027-01-15T06:00:00Z",
           "id" : "abcd0001",
-          "lastRunFor" : "2027-01-15T06:00:00Z",
           "lateRules" : [
             {
               "after" : 600,
@@ -3077,9 +3073,7 @@
           "createdBy" : "example-agent",
           "cwd" : "{home}",
           "dueAt" : "2027-01-15T06:00:00Z",
-          "handledAt" : "2027-01-15T06:00:00Z",
           "id" : "abcd0001",
-          "lastRunFor" : "2027-01-15T06:00:00Z",
           "lateRules" : [
             {
               "after" : 600,
@@ -3965,7 +3959,6 @@
           "exitStatus" : 0,
           "id" : "abcd0001",
           "lastRunAt" : "2027-01-15T05:59:00Z",
-          "lastRunFor" : "2027-01-15T06:00:00Z",
           "lateRules" : [
 
           ],
@@ -3995,7 +3988,6 @@
           "createdBy" : "example-agent",
           "dueAt" : "2027-01-15T06:00:00Z",
           "id" : "abcd0001",
-          "lastRunFor" : "2027-01-15T05:30:00Z",
           "lateRules" : [
 
           ],
@@ -4003,6 +3995,23 @@
           "prompt" : "",
           "status" : "scheduled",
           "title" : "Check the sample"
+        },
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T05:30:00Z",
+              "fire" : "2027-01-15T05:30:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "abcd0001",
+              "result" : "ran"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
         }
       },
       "name" : "ranCommand started before its time exit 0"
@@ -4053,7 +4062,6 @@
           "createdBy" : "example-agent",
           "dueAt" : "2027-01-15T06:00:00Z",
           "id" : "abcd0001",
-          "lastRunFor" : "2027-01-15T05:30:00Z",
           "lateRules" : [
 
           ],
@@ -4061,6 +4069,23 @@
           "prompt" : "",
           "status" : "scheduled",
           "title" : "Check the sample"
+        },
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T05:30:00Z",
+              "fire" : "2027-01-15T05:30:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "abcd0001",
+              "result" : "ran"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
         }
       },
       "name" : "ranCommand started at its time exit 0"
@@ -4081,7 +4106,6 @@
           "exitStatus" : 1,
           "id" : "abcd0001",
           "lastRunAt" : "2027-01-15T05:59:00Z",
-          "lastRunFor" : "2027-01-15T06:00:00Z",
           "lateRules" : [
 
           ],
@@ -4110,7 +4134,6 @@
           "createdBy" : "example-agent",
           "dueAt" : "2027-01-15T06:00:00Z",
           "id" : "abcd0001",
-          "lastRunFor" : "2027-01-15T05:30:00Z",
           "lateRules" : [
 
           ],
@@ -4118,6 +4141,23 @@
           "prompt" : "",
           "status" : "scheduled",
           "title" : "Check the sample"
+        },
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T05:30:00Z",
+              "fire" : "2027-01-15T05:30:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "abcd0001",
+              "result" : "ran"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
         }
       },
       "name" : "ranCommand started before its time exit 1"
@@ -4166,7 +4206,6 @@
           "createdBy" : "example-agent",
           "dueAt" : "2027-01-15T06:00:00Z",
           "id" : "abcd0001",
-          "lastRunFor" : "2027-01-15T05:30:00Z",
           "lateRules" : [
 
           ],
@@ -4174,6 +4213,23 @@
           "prompt" : "",
           "status" : "scheduled",
           "title" : "Check the sample"
+        },
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T05:30:00Z",
+              "fire" : "2027-01-15T05:30:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "abcd0001",
+              "result" : "ran"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
         }
       },
       "name" : "ranCommand started at its time exit 1"
@@ -4194,7 +4250,6 @@
           "exitStatus" : 1,
           "id" : "abcd0001",
           "lastRunAt" : "2027-01-15T07:59:55Z",
-          "lastRunFor" : "2027-01-15T09:00:00Z",
           "lateRules" : [
 
           ],
@@ -4223,7 +4278,6 @@
           "createdBy" : "example-agent",
           "dueAt" : "2027-01-15T09:00:00Z",
           "id" : "abcd0001",
-          "lastRunFor" : "2027-01-15T09:00:00Z",
           "lateRules" : [
 
           ],
@@ -4231,6 +4285,23 @@
           "prompt" : "",
           "status" : "scheduled",
           "title" : "Check the sample"
+        },
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T09:00:00Z",
+              "fire" : "2027-01-15T09:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "abcd0001",
+              "result" : "ran"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
         }
       },
       "name" : "ranCommand again before its time, which had its run"
@@ -4253,9 +4324,6 @@
           ],
           "notes" : "",
           "prompt" : "",
-          "ranTimes" : [
-            "2027-01-15T09:00:00Z"
-          ],
           "status" : "scheduled",
           "title" : "Check the sample"
         }
@@ -4280,7 +4348,6 @@
           "createdBy" : "example-agent",
           "dueAt" : "2027-01-15T09:00:00Z",
           "id" : "abcd0001",
-          "lastRunFor" : "2027-01-15T09:00:00Z",
           "lateRules" : [
 
           ],
@@ -4288,6 +4355,23 @@
           "prompt" : "",
           "status" : "scheduled",
           "title" : "Check the sample"
+        },
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T09:00:00Z",
+              "fire" : "2027-01-15T09:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "abcd0001",
+              "result" : "ran"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
         }
       },
       "name" : "edited move a time that had its run"
@@ -4304,9 +4388,7 @@
           "createdAt" : "2027-01-14T08:00:00Z",
           "createdBy" : "example-agent",
           "dueAt" : "2027-01-15T09:00:00Z",
-          "handledAt" : "2027-01-15T09:00:00Z",
           "id" : "abcd0001",
-          "lastRunFor" : "2027-01-15T09:00:00Z",
           "lateRules" : [
 
           ],
@@ -4395,9 +4477,7 @@
           "createdAt" : "2027-01-14T08:00:00Z",
           "createdBy" : "example-agent",
           "dueAt" : "2027-01-15T09:00:00Z",
-          "handledAt" : "2027-01-15T09:00:00Z",
           "id" : "abcd0001",
-          "lastRunFor" : "2027-01-15T09:00:00Z",
           "lateRules" : [
 
           ],
@@ -4426,7 +4506,6 @@
           "createdBy" : "example-agent",
           "dueAt" : "2027-01-15T09:00:00Z",
           "id" : "abcd0001",
-          "lastRunFor" : "2027-01-15T09:00:00Z",
           "lateRules" : [
 
           ],
@@ -4434,6 +4513,23 @@
           "prompt" : "",
           "status" : "dismissed",
           "title" : "Check the sample"
+        },
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T09:00:00Z",
+              "fire" : "2027-01-15T09:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "abcd0001",
+              "result" : "ran"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
         }
       },
       "name" : "reopened closed during its early run"
@@ -4450,9 +4546,7 @@
           "createdAt" : "2027-01-14T08:00:00Z",
           "createdBy" : "example-agent",
           "dueAt" : "2027-01-15T06:00:00Z",
-          "handledAt" : "2027-01-15T06:00:00Z",
           "id" : "abcd0001",
-          "lastRunFor" : "2027-01-15T06:00:00Z",
           "lateRules" : [
 
           ],
@@ -4481,7 +4575,6 @@
           "createdBy" : "example-agent",
           "dueAt" : "2027-01-15T06:00:00Z",
           "id" : "abcd0001",
-          "lastRunFor" : "2027-01-15T06:00:00Z",
           "lateRules" : [
 
           ],
@@ -4490,6 +4583,23 @@
           "snoozedUntil" : "2027-01-15T08:15:00Z",
           "status" : "dismissed",
           "title" : "Check the sample"
+        },
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T06:00:00Z",
+              "fire" : "2027-01-15T06:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "abcd0001",
+              "result" : "ran"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
         }
       },
       "name" : "reopened snoozed during its run, then closed"
@@ -4507,10 +4617,8 @@
           "createdBy" : "example-agent",
           "dueAt" : "2027-01-15T06:00:00Z",
           "exitStatus" : 1,
-          "handledAt" : "2027-01-15T06:00:00Z",
           "id" : "abcd0001",
           "lastRunAt" : "2027-01-15T06:00:00Z",
-          "lastRunFor" : "2027-01-15T06:00:00Z",
           "lateRules" : [
 
           ],
@@ -4565,17 +4673,12 @@
           "createdAt" : "2027-01-14T08:00:00Z",
           "createdBy" : "example-agent",
           "dueAt" : "2027-01-15T09:00:00Z",
-          "handledAt" : "2027-01-15T09:00:00Z",
           "id" : "abcd0001",
-          "lastRunFor" : "2027-01-15T09:00:00Z",
           "lateRules" : [
 
           ],
           "notes" : "",
           "prompt" : "",
-          "ranTimes" : [
-            "2027-01-15T09:00:00Z"
-          ],
           "status" : "scheduled",
           "title" : "Check the sample"
         }
@@ -4605,11 +4708,25 @@
           ],
           "notes" : "",
           "prompt" : "",
-          "ranTimes" : [
-            "2027-01-15T09:00:00Z"
-          ],
           "status" : "scheduled",
           "title" : "Check the sample"
+        },
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T09:00:00Z",
+              "fire" : "2027-01-15T09:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "abcd0001",
+              "result" : "ran"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
         }
       },
       "name" : "edited back to a time that had its run"
@@ -11347,6 +11464,23 @@
             "title" : "Check the sample"
           }
         ],
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T06:01:40Z",
+              "by" : "user",
+              "due" : "2027-01-15T06:00:00Z",
+              "fire" : "2027-01-15T06:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "abcd0001",
+              "result" : "failed"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        },
         "zone" : "UTC"
       },
       "name" : "handleDue ran and failed left 2"
@@ -11422,6 +11556,23 @@
             "title" : "Check the sample"
           }
         ],
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T06:01:40Z",
+              "by" : "user",
+              "due" : "2027-01-15T06:00:00Z",
+              "fire" : "2027-01-15T06:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "abcd0001",
+              "result" : "failed"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        },
         "zone" : "UTC"
       },
       "name" : "handleDue ran and failed left 0"
@@ -11444,7 +11595,6 @@
             "handledAt" : "2027-01-15T08:00:00Z",
             "id" : "abcd0001",
             "lastRunAt" : "2027-01-15T05:58:20Z",
-            "lastRunFor" : "2027-01-15T06:00:00Z",
             "lateRules" : [
 
             ],
@@ -11487,7 +11637,6 @@
             "handledAt" : "2027-01-15T06:01:40Z",
             "id" : "abcd0001",
             "lastRunAt" : "2027-01-15T05:58:20Z",
-            "lastRunFor" : "2027-01-15T06:00:00Z",
             "lateRules" : [
 
             ],
@@ -11503,6 +11652,23 @@
             "title" : "Check the sample"
           }
         ],
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T05:58:20Z",
+              "by" : "user",
+              "due" : "2027-01-15T06:00:00Z",
+              "fire" : "2027-01-15T06:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "abcd0001",
+              "result" : "failed"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        },
         "zone" : "UTC"
       },
       "name" : "handleDue ran across its time left 2"
@@ -11525,7 +11691,6 @@
             "handledAt" : "2027-01-15T06:01:40Z",
             "id" : "abcd0001",
             "lastRunAt" : "2027-01-15T05:58:20Z",
-            "lastRunFor" : "2027-01-15T06:00:00Z",
             "lateRules" : [
 
             ],
@@ -11564,7 +11729,6 @@
             "handledAt" : "2027-01-15T06:01:40Z",
             "id" : "abcd0001",
             "lastRunAt" : "2027-01-15T05:58:20Z",
-            "lastRunFor" : "2027-01-15T06:00:00Z",
             "lateRules" : [
 
             ],
@@ -11580,6 +11744,23 @@
             "title" : "Check the sample"
           }
         ],
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T05:58:20Z",
+              "by" : "user",
+              "due" : "2027-01-15T06:00:00Z",
+              "fire" : "2027-01-15T06:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "abcd0001",
+              "result" : "failed"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        },
         "zone" : "UTC"
       },
       "name" : "handleDue ran across its time left 0"
@@ -11659,6 +11840,23 @@
             "title" : "Check the sample"
           }
         ],
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T05:30:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T05:30:00Z",
+              "fire" : "2027-01-15T05:30:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "abcd0001",
+              "result" : "failed"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        },
         "zone" : "UTC"
       },
       "name" : "handleDue ran for an earlier time left 2"
@@ -11738,6 +11936,23 @@
             "title" : "Check the sample"
           }
         ],
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T05:30:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T05:30:00Z",
+              "fire" : "2027-01-15T05:30:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "abcd0001",
+              "result" : "failed"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        },
         "zone" : "UTC"
       },
       "name" : "handleDue ran for an earlier time left 0"
@@ -11758,15 +11973,11 @@
             "dueAt" : "2027-01-15T08:00:00Z",
             "handledAt" : "2027-01-15T08:00:00Z",
             "id" : "abcd0001",
-            "lastRunFor" : "2027-01-15T08:00:00Z",
             "lateRules" : [
 
             ],
             "notes" : "",
             "prompt" : "Check this.\n",
-            "ranTimes" : [
-              "2027-01-15T08:00:00Z"
-            ],
             "repeating" : {
               "count" : 1,
               "left" : 2,
@@ -11807,9 +12018,6 @@
             ],
             "notes" : "",
             "prompt" : "Check this.\n",
-            "ranTimes" : [
-              "2027-01-15T08:00:00Z"
-            ],
             "repeating" : {
               "count" : 1,
               "left" : 2,
@@ -11820,6 +12028,23 @@
             "title" : "Check the sample"
           }
         ],
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T08:00:00Z",
+              "fire" : "2027-01-15T08:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "abcd0001",
+              "result" : "ran"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        },
         "zone" : "UTC"
       },
       "name" : "handleDue rolls to a time that had its run"
@@ -11880,7 +12105,6 @@
             "dueAt" : "2027-01-15T06:00:00Z",
             "handledAt" : "2027-01-15T06:01:40Z",
             "id" : "abcd0001",
-            "lastRunFor" : "2027-01-15T08:01:00Z",
             "lateRules" : [
 
             ],
@@ -11896,9 +12120,877 @@
             "title" : "Check the sample"
           }
         ],
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T06:00:00Z",
+              "fire" : "2027-01-15T08:01:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "abcd0001",
+              "result" : "ran"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        },
         "zone" : "UTC"
       },
       "name" : "handleDue rolls past a later run mark"
+    },
+    {
+      "expected" : {
+        "reminders" : [
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : true,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T07:58:26Z",
+            "handledAt" : "2027-01-15T08:00:00Z",
+            "id" : "cafe0006",
+            "lateRules" : [
+              {
+                "after" : 600,
+                "text" : "",
+                "then" : "run"
+              },
+              {
+                "after" : 1200,
+                "text" : "",
+                "then" : "remind"
+              },
+              {
+                "after" : 1800,
+                "text" : "Try again",
+                "then" : "prompt"
+              },
+              {
+                "after" : 2400,
+                "text" : "echo sample",
+                "then" : "command"
+              },
+              {
+                "after" : 10800,
+                "text" : "",
+                "then" : "expire"
+              }
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          },
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : true,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T07:58:25Z",
+            "handledAt" : "2027-01-15T08:00:00Z",
+            "id" : "cafe0005",
+            "lateRules" : [
+              {
+                "after" : 600,
+                "text" : "",
+                "then" : "run"
+              },
+              {
+                "after" : 1200,
+                "text" : "",
+                "then" : "remind"
+              },
+              {
+                "after" : 1800,
+                "text" : "Try again",
+                "then" : "prompt"
+              },
+              {
+                "after" : 2400,
+                "text" : "echo sample",
+                "then" : "command"
+              },
+              {
+                "after" : 10800,
+                "text" : "",
+                "then" : "expire"
+              }
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          },
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : true,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T07:58:24Z",
+            "handledAt" : "2027-01-15T08:00:00Z",
+            "id" : "cafe0004",
+            "lateRules" : [
+              {
+                "after" : 600,
+                "text" : "",
+                "then" : "run"
+              },
+              {
+                "after" : 1200,
+                "text" : "",
+                "then" : "remind"
+              },
+              {
+                "after" : 1800,
+                "text" : "Try again",
+                "then" : "prompt"
+              },
+              {
+                "after" : 2400,
+                "text" : "echo sample",
+                "then" : "command"
+              },
+              {
+                "after" : 10800,
+                "text" : "",
+                "then" : "expire"
+              }
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          },
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : true,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T07:58:23Z",
+            "handledAt" : "2027-01-15T08:00:00Z",
+            "id" : "cafe0003",
+            "lateRules" : [
+              {
+                "after" : 600,
+                "text" : "",
+                "then" : "run"
+              },
+              {
+                "after" : 1200,
+                "text" : "",
+                "then" : "remind"
+              },
+              {
+                "after" : 1800,
+                "text" : "Try again",
+                "then" : "prompt"
+              },
+              {
+                "after" : 2400,
+                "text" : "echo sample",
+                "then" : "command"
+              },
+              {
+                "after" : 10800,
+                "text" : "",
+                "then" : "expire"
+              }
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          },
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : true,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T07:58:22Z",
+            "handledAt" : "2027-01-15T08:00:00Z",
+            "id" : "cafe0002",
+            "lateRules" : [
+              {
+                "after" : 600,
+                "text" : "",
+                "then" : "run"
+              },
+              {
+                "after" : 1200,
+                "text" : "",
+                "then" : "remind"
+              },
+              {
+                "after" : 1800,
+                "text" : "Try again",
+                "then" : "prompt"
+              },
+              {
+                "after" : 2400,
+                "text" : "echo sample",
+                "then" : "command"
+              },
+              {
+                "after" : 10800,
+                "text" : "",
+                "then" : "expire"
+              }
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          },
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : true,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T07:58:21Z",
+            "handledAt" : "2027-01-15T08:00:00Z",
+            "id" : "cafe0001",
+            "lateRules" : [
+              {
+                "after" : 600,
+                "text" : "",
+                "then" : "run"
+              },
+              {
+                "after" : 1200,
+                "text" : "",
+                "then" : "remind"
+              },
+              {
+                "after" : 1800,
+                "text" : "Try again",
+                "then" : "prompt"
+              },
+              {
+                "after" : 2400,
+                "text" : "echo sample",
+                "then" : "command"
+              },
+              {
+                "after" : 10800,
+                "text" : "",
+                "then" : "expire"
+              }
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          },
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : true,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T07:58:20Z",
+            "handledAt" : "2027-01-15T08:00:00Z",
+            "id" : "cafe0000",
+            "lateRules" : [
+              {
+                "after" : 600,
+                "text" : "",
+                "then" : "run"
+              },
+              {
+                "after" : 1200,
+                "text" : "",
+                "then" : "remind"
+              },
+              {
+                "after" : 1800,
+                "text" : "Try again",
+                "then" : "prompt"
+              },
+              {
+                "after" : 2400,
+                "text" : "echo sample",
+                "then" : "command"
+              },
+              {
+                "after" : 10800,
+                "text" : "",
+                "then" : "expire"
+              }
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          },
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : false,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T08:00:00Z",
+            "handledAt" : "2027-01-15T08:00:00Z",
+            "id" : "abcd0001",
+            "lateRules" : [
+
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "repeating" : {
+              "count" : 1,
+              "left" : 2,
+              "unit" : "h"
+            },
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          },
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : true,
+            "closedAt" : "2027-01-15T08:00:00Z",
+            "closedBy" : "rule",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T04:00:00Z",
+            "handledAt" : "2027-01-15T08:00:00Z",
+            "id" : "abcd0002",
+            "lateRules" : [
+              {
+                "after" : 600,
+                "text" : "",
+                "then" : "run"
+              },
+              {
+                "after" : 1200,
+                "text" : "",
+                "then" : "remind"
+              },
+              {
+                "after" : 1800,
+                "text" : "Try again",
+                "then" : "prompt"
+              },
+              {
+                "after" : 2400,
+                "text" : "echo sample",
+                "then" : "command"
+              },
+              {
+                "after" : 10800,
+                "text" : "",
+                "then" : "expire"
+              }
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "status" : "expired",
+            "title" : "Check the sample"
+          },
+          {
+            "action" : "remind",
+            "agent" : "claude",
+            "auto" : false,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "dueAt" : "2027-01-15T06:00:00Z",
+            "handledAt" : "2027-01-15T07:55:00Z",
+            "id" : "abcd0001",
+            "lateRules" : [
+
+            ],
+            "notes" : "",
+            "prompt" : "",
+            "snoozedUntil" : "2027-01-15T08:15:00Z",
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          }
+        ],
+        "runs" : [
+          "cafe0001",
+          "cafe0002",
+          "cafe0003",
+          "cafe0004",
+          "cafe0005"
+        ],
+        "skipped" : [
+          "cafe0006"
+        ]
+      },
+      "input" : {
+        "allowed" : true,
+        "maxRuns" : 5,
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "handleDue",
+        "reminders" : [
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : true,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T07:58:26Z",
+            "id" : "cafe0006",
+            "lateRules" : [
+              {
+                "after" : 600,
+                "text" : "",
+                "then" : "run"
+              },
+              {
+                "after" : 1200,
+                "text" : "",
+                "then" : "remind"
+              },
+              {
+                "after" : 1800,
+                "text" : "Try again",
+                "then" : "prompt"
+              },
+              {
+                "after" : 2400,
+                "text" : "echo sample",
+                "then" : "command"
+              },
+              {
+                "after" : 10800,
+                "text" : "",
+                "then" : "expire"
+              }
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          },
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : true,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T07:58:25Z",
+            "id" : "cafe0005",
+            "lateRules" : [
+              {
+                "after" : 600,
+                "text" : "",
+                "then" : "run"
+              },
+              {
+                "after" : 1200,
+                "text" : "",
+                "then" : "remind"
+              },
+              {
+                "after" : 1800,
+                "text" : "Try again",
+                "then" : "prompt"
+              },
+              {
+                "after" : 2400,
+                "text" : "echo sample",
+                "then" : "command"
+              },
+              {
+                "after" : 10800,
+                "text" : "",
+                "then" : "expire"
+              }
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          },
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : true,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T07:58:24Z",
+            "id" : "cafe0004",
+            "lateRules" : [
+              {
+                "after" : 600,
+                "text" : "",
+                "then" : "run"
+              },
+              {
+                "after" : 1200,
+                "text" : "",
+                "then" : "remind"
+              },
+              {
+                "after" : 1800,
+                "text" : "Try again",
+                "then" : "prompt"
+              },
+              {
+                "after" : 2400,
+                "text" : "echo sample",
+                "then" : "command"
+              },
+              {
+                "after" : 10800,
+                "text" : "",
+                "then" : "expire"
+              }
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          },
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : true,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T07:58:23Z",
+            "id" : "cafe0003",
+            "lateRules" : [
+              {
+                "after" : 600,
+                "text" : "",
+                "then" : "run"
+              },
+              {
+                "after" : 1200,
+                "text" : "",
+                "then" : "remind"
+              },
+              {
+                "after" : 1800,
+                "text" : "Try again",
+                "then" : "prompt"
+              },
+              {
+                "after" : 2400,
+                "text" : "echo sample",
+                "then" : "command"
+              },
+              {
+                "after" : 10800,
+                "text" : "",
+                "then" : "expire"
+              }
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          },
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : true,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T07:58:22Z",
+            "id" : "cafe0002",
+            "lateRules" : [
+              {
+                "after" : 600,
+                "text" : "",
+                "then" : "run"
+              },
+              {
+                "after" : 1200,
+                "text" : "",
+                "then" : "remind"
+              },
+              {
+                "after" : 1800,
+                "text" : "Try again",
+                "then" : "prompt"
+              },
+              {
+                "after" : 2400,
+                "text" : "echo sample",
+                "then" : "command"
+              },
+              {
+                "after" : 10800,
+                "text" : "",
+                "then" : "expire"
+              }
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          },
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : true,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T07:58:21Z",
+            "id" : "cafe0001",
+            "lateRules" : [
+              {
+                "after" : 600,
+                "text" : "",
+                "then" : "run"
+              },
+              {
+                "after" : 1200,
+                "text" : "",
+                "then" : "remind"
+              },
+              {
+                "after" : 1800,
+                "text" : "Try again",
+                "then" : "prompt"
+              },
+              {
+                "after" : 2400,
+                "text" : "echo sample",
+                "then" : "command"
+              },
+              {
+                "after" : 10800,
+                "text" : "",
+                "then" : "expire"
+              }
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          },
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : true,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T07:58:20Z",
+            "id" : "cafe0000",
+            "lateRules" : [
+              {
+                "after" : 600,
+                "text" : "",
+                "then" : "run"
+              },
+              {
+                "after" : 1200,
+                "text" : "",
+                "then" : "remind"
+              },
+              {
+                "after" : 1800,
+                "text" : "Try again",
+                "then" : "prompt"
+              },
+              {
+                "after" : 2400,
+                "text" : "echo sample",
+                "then" : "command"
+              },
+              {
+                "after" : 10800,
+                "text" : "",
+                "then" : "expire"
+              }
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          },
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : false,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T06:00:00Z",
+            "handledAt" : "2027-01-15T06:01:40Z",
+            "id" : "abcd0001",
+            "lateRules" : [
+
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "repeating" : {
+              "count" : 1,
+              "left" : 2,
+              "unit" : "h"
+            },
+            "seenAt" : "2027-01-15T06:03:20Z",
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          },
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : true,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T04:00:00Z",
+            "id" : "abcd0002",
+            "lateRules" : [
+              {
+                "after" : 600,
+                "text" : "",
+                "then" : "run"
+              },
+              {
+                "after" : 1200,
+                "text" : "",
+                "then" : "remind"
+              },
+              {
+                "after" : 1800,
+                "text" : "Try again",
+                "then" : "prompt"
+              },
+              {
+                "after" : 2400,
+                "text" : "echo sample",
+                "then" : "command"
+              },
+              {
+                "after" : 10800,
+                "text" : "",
+                "then" : "expire"
+              }
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          },
+          {
+            "action" : "remind",
+            "agent" : "claude",
+            "auto" : false,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "dueAt" : "2027-01-15T06:00:00Z",
+            "handledAt" : "2027-01-15T07:55:00Z",
+            "id" : "abcd0001",
+            "lateRules" : [
+
+            ],
+            "notes" : "",
+            "prompt" : "",
+            "snoozedUntil" : "2027-01-15T08:15:00Z",
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          }
+        ],
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T07:58:20Z",
+              "fire" : "2027-01-15T07:58:20Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "cafe0000",
+              "result" : "ran"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        },
+        "zone" : "UTC"
+      },
+      "name" : "handleDue blocked reminder takes no place"
     },
     {
       "expected" : {
@@ -11921,9 +13013,6 @@
             ],
             "notes" : "",
             "prompt" : "Check this.\n",
-            "ranTimes" : [
-              "2027-01-15T07:00:00Z"
-            ],
             "repeating" : {
               "count" : 1,
               "left" : 1,
@@ -11964,9 +13053,6 @@
             ],
             "notes" : "",
             "prompt" : "Check this.\n",
-            "ranTimes" : [
-              "2027-01-15T07:00:00Z"
-            ],
             "repeating" : {
               "count" : 1,
               "left" : 2,
@@ -11977,6 +13063,23 @@
             "title" : "Check the sample"
           }
         ],
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T07:00:00Z",
+              "fire" : "2027-01-15T07:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "abcd0001",
+              "result" : "ran"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        },
         "zone" : "UTC"
       },
       "name" : "handleDue rolls past a time that had its run"
@@ -11995,17 +13098,13 @@
             "createdBy" : "example-agent",
             "cwd" : "{home}",
             "dueAt" : "2027-01-15T07:00:00Z",
-            "handledAt" : "2027-01-15T07:00:00Z",
+            "handledAt" : "2027-01-15T08:00:00Z",
             "id" : "abcd0001",
-            "lastRunFor" : "2027-01-15T07:00:00Z",
             "lateRules" : [
 
             ],
             "notes" : "",
             "prompt" : "Check this.\n",
-            "ranTimes" : [
-              "2027-01-15T07:00:00Z"
-            ],
             "status" : "scheduled",
             "title" : "Check the sample"
           }
@@ -12041,9 +13140,6 @@
             ],
             "notes" : "",
             "prompt" : "Check this.\n",
-            "ranTimes" : [
-              "2027-01-15T07:00:00Z"
-            ],
             "repeating" : {
               "count" : 1,
               "left" : 0,
@@ -12054,6 +13150,23 @@
             "title" : "Check the sample"
           }
         ],
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T07:00:00Z",
+              "fire" : "2027-01-15T07:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "abcd0001",
+              "result" : "ran"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        },
         "zone" : "UTC"
       },
       "name" : "handleDue rolls onto the last one, which had its run"
@@ -12079,9 +13192,6 @@
             ],
             "notes" : "",
             "prompt" : "Check this.\n",
-            "ranTimes" : [
-              "2027-01-15T07:01:00Z"
-            ],
             "repeating" : {
               "count" : 1,
               "left" : 2,
@@ -12122,9 +13232,6 @@
             ],
             "notes" : "",
             "prompt" : "Check this.\n",
-            "ranTimes" : [
-              "2027-01-15T07:01:00Z"
-            ],
             "repeating" : {
               "count" : 1,
               "left" : 2,
@@ -12135,6 +13242,23 @@
             "title" : "Check the sample"
           }
         ],
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T07:01:00Z",
+              "fire" : "2027-01-15T07:01:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "abcd0001",
+              "result" : "ran"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        },
         "zone" : "UTC"
       },
       "name" : "handleDue rolls past a run off the schedule"
@@ -12159,9 +13283,6 @@
           ],
           "notes" : "",
           "prompt" : "Check this.\n",
-          "ranTimes" : [
-            "2027-01-15T09:00:00Z"
-          ],
           "seenAt" : "2027-01-15T06:03:20Z",
           "status" : "done",
           "title" : "Check the sample"
@@ -12177,17 +13298,12 @@
           "createdBy" : "example-agent",
           "cwd" : "{home}",
           "dueAt" : "2027-01-15T09:00:00Z",
-          "handledAt" : "2027-01-15T09:00:00Z",
           "id" : "{id}",
-          "lastRunFor" : "2027-01-15T09:00:00Z",
           "lateRules" : [
 
           ],
           "notes" : "",
           "prompt" : "Check this.\n",
-          "ranTimes" : [
-            "2027-01-15T09:00:00Z"
-          ],
           "repeating" : {
             "count" : 1,
             "left" : 2,
@@ -12219,9 +13335,6 @@
             ],
             "notes" : "",
             "prompt" : "Check this.\n",
-            "ranTimes" : [
-              "2027-01-15T09:00:00Z"
-            ],
             "repeating" : {
               "count" : 1,
               "left" : 3,
@@ -12232,6 +13345,23 @@
             "title" : "Check the sample"
           }
         ],
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T09:00:00Z",
+              "fire" : "2027-01-15T09:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "abcd0001",
+              "result" : "ran"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        },
         "zone" : "UTC"
       },
       "name" : "followSeries next time had its run"
@@ -12256,9 +13386,6 @@
           ],
           "notes" : "",
           "prompt" : "Check this.\n",
-          "ranTimes" : [
-            "2027-01-15T07:00:00Z"
-          ],
           "seenAt" : "2027-01-15T06:03:20Z",
           "status" : "done",
           "title" : "Check the sample"
@@ -12311,9 +13438,6 @@
             ],
             "notes" : "",
             "prompt" : "Check this.\n",
-            "ranTimes" : [
-              "2027-01-15T07:00:00Z"
-            ],
             "repeating" : {
               "count" : 1,
               "left" : 3,
@@ -12324,6 +13448,23 @@
             "title" : "Check the sample"
           }
         ],
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T07:00:00Z",
+              "fire" : "2027-01-15T07:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "abcd0001",
+              "result" : "ran"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        },
         "zone" : "UTC"
       },
       "name" : "followSeries past a time that had its run, left 3"
@@ -12348,9 +13489,6 @@
           ],
           "notes" : "",
           "prompt" : "Check this.\n",
-          "ranTimes" : [
-            "2027-01-15T07:00:00Z"
-          ],
           "seenAt" : "2027-01-15T06:03:20Z",
           "status" : "done",
           "title" : "Check the sample"
@@ -12378,9 +13516,6 @@
             ],
             "notes" : "",
             "prompt" : "Check this.\n",
-            "ranTimes" : [
-              "2027-01-15T07:00:00Z"
-            ],
             "repeating" : {
               "count" : 1,
               "left" : 1,
@@ -12391,6 +13526,23 @@
             "title" : "Check the sample"
           }
         ],
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T07:00:00Z",
+              "fire" : "2027-01-15T07:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "abcd0001",
+              "result" : "ran"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        },
         "zone" : "UTC"
       },
       "name" : "followSeries past a time that had its run, left 1"

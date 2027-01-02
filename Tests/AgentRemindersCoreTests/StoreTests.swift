@@ -135,6 +135,25 @@ final class StoreTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.deletingLastPathComponent().appendingPathComponent("reminders.broken.json").path))
     }
 
+    func testRunRecordAtTheReminderPathIsRefusedByTheAppAndCLI() throws {
+        let folder = file.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let data = try ReminderStore.encoder.encode(RunRecord())
+        for repair in [false, true] {
+            try data.write(to: file)
+            let store = ReminderStore(url: file, repair: repair)
+            _ = store.load()
+            let failure = "\(file.path) is unreadable; nothing was changed (fix the file or move it aside)"
+            XCTAssertEqual(store.failure, failure)
+            XCTAssertFalse(store.repaired)
+            let result = CLI.run(["add", "--title", "Example", "--in", "1h"], store: store, env: ["HOME": folder.path], now: t0)
+            XCTAssertEqual(result.status, 1)
+            XCTAssertEqual(result.error, "agent-reminders: " + failure)
+            XCTAssertEqual(try Data(contentsOf: file), data)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("reminders.broken.json").path))
+        }
+    }
+
     /// Only a missing file reads as empty; any other read error leaves the file alone in the app too.
     func testReadErrorIsNotEmpty() throws {
         try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)  // a folder where the file goes

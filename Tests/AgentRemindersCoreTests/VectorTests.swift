@@ -32,6 +32,17 @@ final class VectorTests: XCTestCase {
         try JSONSerialization.jsonObject(with: ReminderStore.encoder.encode(value), options: [.fragmentsAllowed])
     }
 
+    private func storedRuns(_ runs: RunRecord) throws -> Object {
+        var json = try XCTUnwrap(stored(runs) as? Object)
+        let entries = try XCTUnwrap(json["runs"] as? [Object])
+        json["runs"] = entries.enumerated().map { i, entry in
+            var entry = entry
+            entry["id"] = String(format: "00000000-0000-0000-0000-%012d", i + 1)
+            return entry
+        }
+        return json
+    }
+
     private func record(_ name: String, _ input: Object, _ expected: Any, machine: Bool = false) -> Object {
         var result: Object = ["name": name, "input": input, "expected": expected]
         if machine { result["machine"] = true }
@@ -217,8 +228,11 @@ extension VectorTests {
             let seen = try launched.markedSeen(by: writer, note: "Checking", now: now).get()
             let marked = try seen.markedDone(by: writer, note: nil, now: now).get()
             func add(_ op: String, _ variant: String, _ r: Reminder, _ parameters: Object = [:], _ expected: Any) throws {
-                cases.append(record("\(op) \(variant)", ["operation": op, "reminder": try stored(r), "params": parameters,
-                                                         "now": stamp(now), "home": "{home}"], expected))
+                var parameters = parameters
+                let runs = parameters.removeValue(forKey: "runs")
+                var input: Object = ["operation": op, "reminder": try stored(r), "params": parameters, "now": stamp(now), "home": "{home}"]
+                input["runs"] = runs
+                cases.append(record("\(op) \(variant)", input, expected))
             }
             func change(_ op: String, _ variant: String, _ r: Reminder, _ parameters: Object = [:],
                         _ result: Result<Reminder, Reminder.Refusal>) throws {
@@ -266,36 +280,41 @@ extension VectorTests {
                 try change("launched", name, seenBefore, ["sessionID": session, "automatic": true, "beforeLaunch": try stored(before)],
                            seenBefore.launched(sessionID: session, now: now, automatic: true, before: before))
             }
+            func ran(_ r: Reminder, due: Date? = nil, fire: Date? = nil, result: RunRecord.Result = .ran, at time: Date? = nil) -> RunRecord {
+                var r = r
+                r.dueAt = due ?? r.dueAt
+                r.snoozedUntil = fire
+                var runs = RunRecord()
+                runs.begin(r, by: .user, result: result, at: time ?? now)
+                return runs
+            }
             for status: Int32 in [0, 1] {
                 for (name, start) in [("before its time", due.dueAt.addingTimeInterval(-60)), ("at its time", due.dueAt)] {
-                    var earlier = due
-                    earlier.lastRunFor = at(-9000)
-                    let output = earlier.ranCommand(status: status, startedAt: start, now: now)
-                    try add("ranCommand", "started \(name) exit \(status)", earlier, ["status": status, "startedAt": stamp(start)],
+                    let runs = ran(due, due: at(-9000))
+                    let output = due.ranCommand(status: status, startedAt: start, now: now)
+                    try add("ranCommand", "started \(name) exit \(status)", due, ["status": status, "startedAt": stamp(start), "runs": try storedRuns(runs)],
                             ["reminder": try stored(output), "logName": optional(output.lastLogName)])
                 }
             }
-            var ranEarly = future
-            ranEarly.lastRunFor = future.fireAt
-            try add("ranCommand", "again before its time, which had its run", ranEarly, ["status": Int32(1), "startedAt": stamp(at(-5))],
+            let ranEarly = future
+            let early = try storedRuns(ran(ranEarly))
+            try add("ranCommand", "again before its time, which had its run", ranEarly, ["status": Int32(1), "startedAt": stamp(at(-5)), "runs": early],
                     ["reminder": try stored(ranEarly.ranCommand(status: 1, startedAt: at(-5), now: now)),
                      "logName": optional(ranEarly.ranCommand(status: 1, startedAt: at(-5), now: now).lastLogName)])
-            try change("edited", "move a time that had its run", ranEarly, ["patch": ["dueAt": stamp(at(60))]], ranEarly.edited(now: now, home: home.path) { $0.dueAt = self.at(60) })
+            try change("edited", "move a time that had its run", ranEarly, ["patch": ["dueAt": stamp(at(60))], "runs": early], ranEarly.edited(now: now, home: home.path) { $0.dueAt = self.at(60) })
             let launchedEarly = try future.launched(sessionID: session, now: now).get()
             try change("reopened", "launched before its time", launchedEarly, [:], launchedEarly.reopened())
             try change("snoozed", "to the second that has come", due, ["until": stamp(now)], due.snoozed(until: now, now: now))
             let closedEarly = try ranEarly.closed(.dismissed, by: writer, now: now).get()
-            try change("reopened", "closed during its early run", closedEarly, [:], closedEarly.reopened())
+            try change("reopened", "closed during its early run", closedEarly, ["runs": early], closedEarly.reopened())
             var snoozedInRun = try due.snoozed(until: at(900), now: now).get()
-            snoozedInRun.lastRunFor = due.dueAt
             snoozedInRun = try snoozedInRun.closed(.dismissed, by: writer, now: now).get()
-            try change("reopened", "snoozed during its run, then closed", snoozedInRun, [:], snoozedInRun.reopened())
-            snoozedInRun.lastRunFor = nil
+            try change("reopened", "snoozed during its run, then closed", snoozedInRun, ["runs": try storedRuns(ran(due))], snoozedInRun.reopened())
             (snoozedInRun.lastRunAt, snoozedInRun.exitStatus) = (due.dueAt, 1)
             try change("reopened", "failed at its time, snoozed, then closed", snoozedInRun, [:], snoozedInRun.reopened())
-            // Moved away from a time that had its run and back, in two edits: a restart between them changes nothing.
+            // Moved away from a time that had its run and back, in two edits.
             let movedAway = try ranEarly.edited(now: now, home: home.path) { $0.dueAt = self.at(60) }.get()
-            try change("edited", "back to a time that had its run", movedAway, ["patch": ["dueAt": stamp(ranEarly.dueAt)]],
+            try change("edited", "back to a time that had its run", movedAway, ["patch": ["dueAt": stamp(ranEarly.dueAt)], "runs": early],
                        movedAway.edited(now: now, home: home.path) { $0.dueAt = ranEarly.dueAt })
             var snoozed = try due.snoozed(until: at(900), now: now).get()
             snoozed.handledAt = at(-300)
@@ -356,60 +375,52 @@ extension VectorTests {
                                      "maxRuns": cap, "zone": utc],
                                     ["reminders": try stored(output), "runs": handled.runs, "skipped": handled.skipped]))
             }
-            for (name, ran, ranFor) in [("ran and failed", at(-7100), nil), ("ran across its time", at(-7300), at(-7200)), ("ran for an earlier time", at(-9000), nil)] as [(String, Date, Date?)] {
+            func handle(_ name: String, _ rows: [Reminder], allowed: Bool, runs: RunRecord) throws {
+                var output = rows
+                let handled = Reminder.handleDue(&output, now: now, allowed: allowed, calendar: calendar(), runs: runs)
+                cases.append(record("handleDue \(name)", ["operation": "handleDue", "reminders": try stored(rows), "now": stamp(now),
+                                                          "allowed": allowed, "maxRuns": 5, "zone": utc, "runs": try storedRuns(runs)],
+                                    ["reminders": try stored(output), "runs": handled.runs, "skipped": handled.skipped]))
+            }
+            for (name, start, runDue) in [("ran and failed", at(-7100), at(-7200)), ("ran across its time", at(-7300), at(-7200)),
+                                          ("ran for an earlier time", at(-9000), at(-9000))] {
                 for left in [2, 0] {
                     var failed = rolling
                     failed.repeating?.left = left
-                    (failed.lastRunAt, failed.lastRunFor, failed.exitStatus) = (ran, ranFor, 1)
-                    var output = [failed]
-                    let handled = Reminder.handleDue(&output, now: now, allowed: false, maxRuns: 5, calendar: calendar())
-                    cases.append(record("handleDue \(name) left \(left)",
-                                        ["operation": "handleDue", "reminders": try stored([failed]), "now": stamp(now), "allowed": false, "maxRuns": 5, "zone": utc],
-                                        ["reminders": try stored(output), "runs": handled.runs, "skipped": handled.skipped]))
+                    (failed.lastRunAt, failed.exitStatus) = (start, 1)
+                    try handle("\(name) left \(left)", [failed], allowed: false, runs: ran(failed, due: runDue, result: .failed, at: start))
                 }
             }
             var slot = [rolling]
             _ = Reminder.handleDue(&slot, now: now, allowed: false, calendar: calendar())
-            for (name, ranTimes, lastRunFor) in [("rolls to a time that had its run", [slot[0].dueAt], nil),
-                                                 ("rolls past a later run mark", nil, slot[0].dueAt.addingTimeInterval(60))] as [(String, [Date]?, Date?)] {
-                var moved = rolling
-                moved.repeating?.left = 2
-                (moved.auto, moved.ranTimes, moved.lastRunFor) = (true, ranTimes, lastRunFor)
-                var output = [moved]
-                let handled = Reminder.handleDue(&output, now: now, allowed: true, maxRuns: 5, calendar: calendar())
-                cases.append(record("handleDue \(name)", ["operation": "handleDue", "reminders": try stored([moved]), "now": stamp(now), "allowed": true, "maxRuns": 5, "zone": utc],
-                                    ["reminders": try stored(output), "runs": handled.runs, "skipped": handled.skipped]))
-            }
-            // Slept through: a slot that had its run uses up one of the `--times`, the last one stays; off the schedule it is no slot.
+            var moved = rolling
+            moved.auto = true
+            try handle("rolls to a time that had its run", [moved], allowed: true, runs: ran(moved, due: slot[0].dueAt))
+            try handle("rolls past a later run mark", [moved], allowed: true, runs: ran(moved, fire: slot[0].dueAt.addingTimeInterval(60)))
+            try handle("blocked reminder takes no place", batch, allowed: true, runs: ran(autos[6]))
+            // Slept through: a slot that had its run uses up a time, the last one stays; off the schedule it is no slot.
             let between = try XCTUnwrap(rolling.repeating?.next(after: rolling.dueAt, now: rolling.dueAt, calendar: calendar()))
             XCTAssertLessThan(between, slot[0].dueAt)
-            for (name, ran, left) in [("past a time that had its run", between, 2), ("onto the last one, which had its run", between, 0),
-                                      ("past a run off the schedule", between.addingTimeInterval(60), 2)] {
-                var moved = rolling
+            for (name, time, left) in [("past a time that had its run", between, 2), ("onto the last one, which had its run", between, 0),
+                                       ("past a run off the schedule", between.addingTimeInterval(60), 2)] {
                 moved.repeating?.left = left
-                (moved.auto, moved.ranTimes) = (true, [ran])
-                var output = [moved]
-                let handled = Reminder.handleDue(&output, now: now, allowed: true, maxRuns: 5, calendar: calendar())
-                cases.append(record("handleDue rolls \(name)", ["operation": "handleDue", "reminders": try stored([moved]), "now": stamp(now), "allowed": true, "maxRuns": 5, "zone": utc],
-                                    ["reminders": try stored(output), "runs": handled.runs, "skipped": handled.skipped]))
+                try handle("rolls \(name)", [moved], allowed: true, runs: ran(moved, due: time))
             }
             var closing = rolling
             closing.status = .done
             closing.repeating?.left = 3
             var series = [closing]
             Reminder.followSeries(&series, now: now, calendar: calendar())
-            closing.ranTimes = [series[1].dueAt]
-            series = [closing]
-            Reminder.followSeries(&series, now: now, calendar: calendar())
-            series[1].id = "{id}"
-            cases.append(record("followSeries next time had its run", ["operation": "followSeries", "reminders": try stored([closing]), "now": stamp(now), "zone": utc], try stored(series)))
-            for left in [3, 1] {  // a slot that passed meanwhile and had its run is one of the `--times`
+            let next = series[1].dueAt
+            for (name, time, left) in [("next time had its run", next, 3), ("past a time that had its run, left 3", between, 3),
+                                       ("past a time that had its run, left 1", between, 1)] {
                 closing.repeating?.left = left
-                closing.ranTimes = [between]
+                let runs = ran(closing, due: time)
                 series = [closing]
-                Reminder.followSeries(&series, now: now, calendar: calendar())
+                Reminder.followSeries(&series, now: now, calendar: calendar(), runs: runs)
                 if series.count > 1 { series[1].id = "{id}" }
-                cases.append(record("followSeries past a time that had its run, left \(left)", ["operation": "followSeries", "reminders": try stored([closing]), "now": stamp(now), "zone": utc], try stored(series)))
+                cases.append(record("followSeries \(name)", ["operation": "followSeries", "reminders": try stored([closing]),
+                                                              "now": stamp(now), "zone": utc, "runs": try storedRuns(runs)], try stored(series)))
             }
             for (status, left, until) in [(ReminderStatus.done, 3, nil), (.done, 0, nil), (.expired, 3, nil),
                                            (.dismissed, 3, nil), (.scheduled, 3, nil), (.done, 3, now)] {
@@ -482,6 +493,7 @@ extension VectorTests {
             ("unknown status", Data(wrapping(#""status":"other""#).utf8)),
             ("wrong collection type", Data(#"{"reminders":{}}"#.utf8)),
             ("wrong version type", Data(#"{"version":"1"}"#.utf8)),
+            ("bad run record marker", Data(#"{"runRecord":"1"}"#.utf8)),
             ("too new", Data(#"{"version":2,"reminders":[]}"#.utf8)),
             ("too new before reading rows", Data(#"{"version":9,"reminders":false}"#.utf8)),
             ("bad required fields", Data(#"{"reminders":[{"id":"abcd0001","title":"Sample"}]}"#.utf8)),
@@ -489,8 +501,6 @@ extension VectorTests {
             ("partial JSON", Data(#"{"reminders":["#.utf8)),
             ("top-level array", Data("[]".utf8)), ("whitespace only", Data(" \n\t".utf8)),
             ("invalid UTF-8", Data([0xff, 0xfe, 0xff])),
-            ("ran times", Data(wrapping(#""ranTimes":["2027-01-19T08:00:00Z"]"#).utf8)),
-            ("bad ran times are dropped", Data(wrapping(#""ranTimes":"soon""#).utf8)),
         ]
         func bytes(_ data: Data?) -> Any {
             guard let data else { return NSNull() }
@@ -528,6 +538,139 @@ extension VectorTests {
                 }
             }
             try check("file", cases, home: home.path)
+        }
+    }
+
+    func testRuns() throws {
+        var cases: [Object] = []
+        let base = sample("aaaa0001", offset: 0)
+        var snoozed = base
+        snoozed.snoozedUntil = at(120)
+        var later = base
+        later.dueAt = at(60)
+        var runs = RunRecord()
+        let entries = [(base, RunRecord.Result.ran), (snoozed, .started), (later, .waiting)]
+        for (r, result) in entries { runs.begin(r, by: .app, result: result, at: now) }
+        let input = try storedRuns(runs)
+        let fixed = try ReminderStore.decoder.decode(RunRecord.self, from: JSONSerialization.data(withJSONObject: input))
+        let cut = {
+            var cut = fixed
+            cut.cutOff(except: [fixed.runs[2].id])
+            return cut
+        }()
+        var doubt = fixed
+        for run in fixed.runs { doubt.end(run.id, run.fire == snoozed.fireAt ? .doubt : nil) }
+        for (name, r, entry, except) in [
+            ("planned time", base, fixed, nil), ("different snooze", snoozed, fixed, fixed.runs[1].id),
+            ("before its turn", later, fixed, fixed.runs[2].id), ("interrupted snooze", base, cut, fixed.runs[0].id),
+            ("doubt from a snooze blocks the planned time", base, doubt, nil),
+        ] {
+            cases.append(record("blocks \(name)", ["operation": "blocks", "runs": try stored(entry), "reminder": try stored(r),
+                                                  "except": optional(except?.uuidString)], entry.blocks(r, except: except)))
+        }
+        var anotherSnooze = base
+        anotherSnooze.snoozedUntil = at(300)
+        var unknown = cut, missed = cut
+        missed.end(fixed.runs[1].id, .missed)
+        unknown.begin(snoozed, by: .user, result: .ran, at: at(180))
+        for (name, entry, blocked) in [("after unknown", cut, true), ("after missed", missed, true), ("after a later ran", unknown, false)] {
+            XCTAssertEqual(entry.blocks(anotherSnooze), blocked, name)
+            cases.append(record("blocks another snooze \(name)", ["operation": "blocks", "runs": try storedRuns(entry),
+                                                                  "reminder": try stored(anotherSnooze), "except": NSNull()], blocked))
+        }
+        var scheduled = base
+        scheduled.repeating = Repeat(.every(1, .h), left: 3)
+        var spent = runs
+        for (offset, result) in [(3600.0, RunRecord.Result.failed), (3600, .ran), (5400, .ran), (7200, .unknown), (10_800, .missed)] {
+            spent.begin(sample(base.id, offset: offset), by: .user, result: result, at: now)
+        }
+        let end = at(14_400)
+        cases.append(record("spentSlots once per time on the schedule", ["operation": "spentSlots", "runs": try storedRuns(spent),
+                "reminder": try stored(scheduled), "before": stamp(end), "zone": utc],
+            ["spent": spent.isSpent(scheduled), "slots": spent.spentSlots(of: scheduled, before: end, calendar: calendar()).map(stamp)]))
+        cases.append(record("cutOff preserves this app's wait", ["operation": "cutOff", "runs": input, "except": [fixed.runs[2].id.uuidString]],
+                            try stored(cut)))
+
+        spent.follow(child: "bbbb0002", parent: base.id)
+        spent.follow(child: "cccc0003", parent: base.id)
+        let child = sample("bbbb0002", offset: 7200)
+        let future = at(40 * 86_400)
+        let stable = try storedRuns(spent)
+        var kept: RunRecord = try ReminderStore.decoder.decode(RunRecord.self, from: JSONSerialization.data(withJSONObject: stable))
+        kept.prune([child], now: future)
+        cases.append(record("prune after 31 days keeps a live slot and link", ["operation": "prune", "runs": stable, "reminders": try stored([child]),
+                                                                             "now": stamp(future)], try stored(kept)))
+
+        let clean = String(decoding: try JSONSerialization.data(withJSONObject: input, options: [.sortedKeys]), as: UTF8.self)
+        for (name, text) in [("version one", clean), ("version zero", #"{"version":0,"runs":[],"series":{}}"#),
+                             ("unknown result", clean.replacingOccurrences(of: #""ran""#, with: #""later""#)),
+                             ("damaged entry", clean.replacingOccurrences(of: #""ran""#, with: "8")),
+                             ("damage", "{"), ("newer", #"{"version":2}"#)] {
+            let expected = answer { try stored(ReminderStore.decoder.decode(RunRecord.self, from: Data(text.utf8))) }
+            cases.append(record("decode \(name)", ["operation": "decode", "text": text], expected is Object && (expected as? Object)?["error"] != nil ? ["error": true] : expected))
+        }
+
+        let old = #"{"id":"aaaa0001","title":"Check","dueAt":"2027-01-15T08:00:00Z""#
+        func legacy(_ fields: String) -> String { #"{"reminders":["# + old + fields + "}]}" }
+        let mac = legacy(#","auto":true,"action":"new","launchedAt":"2027-01-15T08:00:00Z","handledAt":"2027-01-15T08:00:00Z""#)
+        let windows = legacy(#","auto":true,"action":"command","lastRunFor":"2027-01-15T08:05:00Z","lastRunAt":"2027-01-15T07:59:00Z","exitStatus":1"#)
+        let main = legacy(#","claim":"running","lastRunFor":"2027-01-15T08:02:00Z","ranTimes":["2027-01-15T09:00:00Z","2027-01-15T10:00:00Z"],"snoozedUntil":"2027-01-15T09:00:00Z""#)
+        let untouched = legacy("")
+        let marked = untouched.replacingOccurrences(of: #"{"reminders""#, with: #"{"runRecord":1,"reminders""#)
+        let oldSnooze = legacy(#","auto":true,"snoozedUntil":"2027-01-15T08:12:00Z","handledAt":"2027-01-15T08:12:00Z""#)
+        for (name, text) in [("Mac 0.7.0", mac), ("Mac 0.7.0 handled snooze", oldSnooze), ("Windows 0.7.0", windows), ("all three marks", main),
+                             ("bad values", legacy(#","claim":4,"lastRunFor":"soon","ranTimes":{},"launchedAt":false,"handledAt":"bad""#)),
+                             ("untouched", untouched), ("bad JSON", "{")] {
+            let moved = RunRecord.movedOver(from: Data(text.utf8))
+            let rows = try moved.runs.map { run in
+                var row = try XCTUnwrap(stored(run) as? Object)
+                row["id"] = nil
+                return row
+            }
+            cases.append(record("movedOver \(name)", ["operation": "movedOver", "reminders": text], rows))
+        }
+
+        try withHome { home in
+            let empty = #"{"version":1,"runs":[],"series":{}}"#
+            let open: [(String, String?, String?)] = [
+                ("first update", mac, nil), ("unreleased version zero", windows, #"{"version":0,"runs":[],"series":{}}"#),
+                ("old version saved again", main, empty), ("both present", marked, clean),
+                ("record missing", marked, nil), ("record damaged", marked, "{"),
+                ("damaged before moving over", untouched, "{"), ("newer record", marked, #"{"version":2}"#),
+                ("foreign file", marked, #"{"version":1,"reminders":[]}"#), ("record at the reminder path", empty, nil),
+                ("damaged reminders", "{", nil), ("both missing", nil, nil),
+            ]
+            for (index, scene) in open.enumerated() {
+                let (name, reminders, recordText) = scene
+                for repair in [true, false] {
+                    let folder = home.appendingPathComponent("runs-\(index)")
+                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                    defer { try? FileManager.default.removeItem(at: folder) }
+                    let path = folder.appendingPathComponent("reminders.json")
+                    let store = ReminderStore(url: path, repair: repair)
+                    let runURL = try XCTUnwrap(store.runRecordURL)
+                    if let reminders { try Data(reminders.utf8).write(to: path) }
+                    if let recordText { try Data(recordText.utf8).write(to: runURL) }
+                    func snapshot() throws -> Object {
+                        let reminders = try? String(contentsOf: path, encoding: .utf8)
+                        let text = try? String(contentsOf: runURL, encoding: .utf8)
+                        let runs: Any
+                        if let text, text != recordText, let decoded = try? ReminderStore.decoder.decode(RunRecord.self, from: Data(text.utf8)) {
+                            runs = try storedRuns(decoded)
+                        } else { runs = optional(text) }
+                        let moved = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.contains(".broken") }.sorted()
+                        return ["reminders": optional(reminders), "runs": runs, "moved": moved, "failure": optional(store.failure)]
+                    }
+                    store.mutate { _ in }
+                    let noChange = try snapshot()
+                    let appended = sample("feed0001")
+                    store.mutate { $0.reminders.append(appended) }
+                    let output: Object = ["afterNoChange": noChange, "afterAppend": try snapshot()]
+                    cases.append(record("open \(name) repair=\(repair)", ["operation": "open", "reminders": optional(reminders),
+                        "runs": optional(recordText), "repair": repair, "append": try stored(appended)], output))
+                }
+            }
+            try check("runs", cases, home: home.path)
         }
     }
 

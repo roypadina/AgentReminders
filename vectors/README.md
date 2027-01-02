@@ -7,6 +7,7 @@ The Swift core generates these cases. The Windows core can replay the same input
 | `when.json` | Duration and date text, parsed values and refusals. Local dates and clock times cross both DST changes in Berlin and New York. |
 | `repeat.json` | Interval and cron text, stored rules, titles, the next five slots from the base, and next and latest slots relative to `now`. |
 | `reminders.json` | Stored reminder objects before and after operations, with refusal messages, late handling decisions, run caps, rolls, agent marks and list changes. |
+| `runs.json` | Automatic-run decisions, repeat counts, cut-off runs, pruning, decoding, migration and opening the two store files. |
 | `file.json` | Exact input bytes, decoded data, contents after a no-op and after appending the supplied reminder, any repair backup and failure text. Both repair modes are exercised. |
 | `labels.json` | Date labels and quick options in en_US and en_GB, option order, relative time and duration labels. |
 | `cli.json` | One `CLI.run` call per scene with arguments, environment, stdin, fake files, store bytes, settings and clock. Results include stdout, stderr, status and store bytes after the call. |
@@ -19,6 +20,20 @@ Each file has the form `{"cases":[{"name":"…","input":{},"expected":…}]}`. A
 Expand `{home}` to a synthetic home when replaying a case and normalize it again in the result. For CLI scenes, create the `work` folder from `PWD` and the listed files and folders relative to that home. CLI output, errors and store files are strings, including when they contain JSON. Compare them byte for byte after placeholder substitution, preserving the store's escaped slashes and line endings. Invalid UTF-8 is written as an object with a `base64` string. The fixtures call the Swift APIs directly, so CLI output has the line endings returned by `CLI.run` itself.
 
 Normalize a newly generated reminder id to `{id}` in the result and any stored records. Fixed ids stay literal. The help output replaces its author and support credit line with `{credits}`.
+
+## Run record
+
+In `reminders.json`, an input's optional `runs` object is the stored record. Its `handleDue` result still lists the reminder IDs picked to run and those skipped at the cap. The `followSeries` result is the updated list of reminders.
+
+| Operation in `runs.json` | Input and result |
+| --- | --- |
+| `blocks` | A record, a reminder and an optional run ID to leave out. Returns whether this fire waits for a click. |
+| `spentSlots` | A record, a reminder, an exclusive end time and a zone. Returns whether its current slot was spent and the spent slots strictly before the end. |
+| `cutOff` | A record and the run IDs this app still owns. Returns the record with the other unfinished runs marked as interrupted. |
+| `prune` | A record, the current reminders and the clock. Returns the trimmed record. |
+| `decode` | Raw record text. Returns the decoded record, or `{"error":true}` when the text cannot be read. |
+| `movedOver` | Raw reminders file text. Returns the entries made from the old run fields, with their generated IDs omitted. |
+| `open` | Raw reminders and record text or null, the repair flag and a reminder to add. Returns both files, the names of any moved files, and the failure text, first after a no-op and then after adding the reminder. When the record is rewritten, compare its JSON with generated run IDs normalized in list order to `00000000-0000-0000-0000-000000000001` and so on. An untouched record is literal text. |
 
 ## Regenerate
 

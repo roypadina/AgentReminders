@@ -64,7 +64,7 @@ final class LauncherTests: XCTestCase {
         return FakeRunner(base.merging(changes) { $1 })
     }
 
-    private func run(_ plan: LaunchPlan, _ fake: FakeRunner) -> (error: String?, note: String) {
+    private func run(_ plan: LaunchPlan, _ fake: FakeRunner) -> (error: String?, note: String, timedOut: Bool) {
         AgentLauncher.run(plan, runsDir: runs, runner: fake.run)
     }
 
@@ -143,10 +143,22 @@ final class LauncherTests: XCTestCase {
         }
     }
 
+    func testATimedOutSendMayHaveReachedTheOpenSession() throws {
+        for automatic in [true, false] {
+            let fake = ghostex(["queue-session-chat-prompt": (nil, "")])
+            let result = run(try plan(automatic: automatic), fake)
+            XCTAssertTrue(result.timedOut)
+            XCTAssertTrue(try XCTUnwrap(result.error).contains("may have been sent"))
+            XCTAssertEqual(fake.names, [automatic ? "sessions" : "focus", "queue-session-chat-prompt"])
+        }
+    }
+
     func testTheLaunchLineKeepsItsOwnTimeout() throws {
         let ghostty = FakeRunner(["launch": (nil, "")])
         let p = try plan(automatic: true, .ghostty)
-        XCTAssertEqual(run(p, ghostty).error, p.timeout.message)
+        let result = run(p, ghostty)
+        XCTAssertEqual(result.error, p.timeout.message)
+        XCTAssertTrue(result.timedOut)
         XCTAssertEqual(ghostty.timeouts, [60])
     }
 }

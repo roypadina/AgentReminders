@@ -315,8 +315,10 @@ final class RepeatTests: XCTestCase {
         var r = reminder()
         r.dueAt = t0
         r.repeating = Repeat(.every(1, .h), left: 2)
-        r.lastRunFor = t0.addingTimeInterval(5400)
-        r.roll(now: t0.addingTimeInterval(3600), calendar: .current)
+        var runs = RunRecord(), snoozed = r
+        snoozed.snoozedUntil = t0.addingTimeInterval(5400)
+        runs.begin(snoozed, by: .user, result: .ran, at: t0)
+        r.roll(now: t0.addingTimeInterval(3600), calendar: .current, runs: runs)
         XCTAssertEqual(r.repeating?.left, 1)
         r.roll(now: t0.addingTimeInterval(7200), calendar: .current)
         XCTAssertEqual(r.repeating?.left, 1)
@@ -326,28 +328,31 @@ final class RepeatTests: XCTestCase {
     /// Slept through, a time that had its run uses up one of the `--times`, as it does for a Mac that was awake.
     func testATimeThatRanCountsWhenSleptThrough() {
         var r = reminder()
-        (r.dueAt, r.repeating, r.ranTimes) = (t0, Repeat(.every(1, .h), left: 0), [t0.addingTimeInterval(3600)])
-        var awake = r, asleep = r
-        awake.roll(now: t0.addingTimeInterval(3600), calendar: .current)
-        awake.roll(now: t0.addingTimeInterval(7200), calendar: .current)
-        asleep.roll(now: t0.addingTimeInterval(7200), calendar: .current)
+        (r.dueAt, r.repeating) = (t0, Repeat(.every(1, .h), left: 0))
+        var awake = r, asleep = r, ran = r, runs = RunRecord()
+        ran.dueAt = t0.addingTimeInterval(3600)
+        runs.begin(ran, by: .user, result: .ran, at: t0)
+        awake.roll(now: t0.addingTimeInterval(3600), calendar: .current, runs: runs)
+        awake.roll(now: t0.addingTimeInterval(7200), calendar: .current, runs: runs)
+        asleep.roll(now: t0.addingTimeInterval(7200), calendar: .current, runs: runs)
         XCTAssertNil(awake.repeating)
         XCTAssertEqual(asleep, awake)
-        XCTAssertEqual(asleep.lastRunFor, t0.addingTimeInterval(3600))
+        XCTAssertTrue(runs.isSpent(asleep))
         // One that is not on the schedule does not count.
         r.repeating?.left = 1
-        r.ranTimes?.append(t0.addingTimeInterval(5400))
-        r.roll(now: t0.addingTimeInterval(7200), calendar: .current)
+        ran.dueAt = t0.addingTimeInterval(5400)
+        runs.begin(ran, by: .user, result: .ran, at: t0)
+        r.roll(now: t0.addingTimeInterval(7200), calendar: .current, runs: runs)
         XCTAssertEqual(r.repeating?.left, 0)
         XCTAssertEqual(r.dueAt, t0.addingTimeInterval(7200))
         XCTAssertNil(r.handledAt)
     }
 
-    /// The file keeps whole seconds: another fraction is no move, so the marks and the snooze stay.
+    /// The file keeps whole seconds: another fraction is no move, so the handling and the snooze stay.
     func testAnEditWithinTheSameSecondIsNoMove() throws {
         var r = reminder()
         r.dueAt = t0.addingTimeInterval(0.2)
-        (r.handledAt, r.lastRunFor, r.snoozedUntil, r.ranTimes) = (t0, t0, t0.addingTimeInterval(60), [t0.addingTimeInterval(-60)])
+        (r.handledAt, r.snoozedUntil) = (t0, t0.addingTimeInterval(60))
         let edited = try r.edited(now: t0.addingTimeInterval(0.5)) { $0.dueAt = t0.addingTimeInterval(0.9); $0.title = "Edited" }.get()
         r.title = "Edited"
         XCTAssertEqual(edited, r)

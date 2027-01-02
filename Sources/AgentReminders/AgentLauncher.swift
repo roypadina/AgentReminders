@@ -23,8 +23,8 @@ enum AgentLauncher {
     private static let timeout: TimeInterval = 10
 
     /// `error` nil = launched (or, resuming in Ghostex, sent to the session open there); else the exit status and stderr tail, or
-    /// the timeout. `note` goes after the launcher's name in the run detail: " (focused running session)", " (not shown)".
-    static func launch(_ plan: LaunchPlan) async -> (error: String?, note: String) {
+    /// the timeout. `timedOut` means the launch line was stopped and the session may have started. `note` goes after the launcher's name in the run detail: " (focused running session)", " (not shown)".
+    static func launch(_ plan: LaunchPlan) async -> (error: String?, note: String, timedOut: Bool) {
         let result = await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async { continuation.resume(returning: run(plan, runsDir: runsDir, runner: processRunner(runsDir: runsDir), watch: Watch())) }
         }
@@ -42,12 +42,12 @@ enum AgentLauncher {
     struct Watch { var start: TimeInterval = 10, agent: TimeInterval = 2 }
 
     /// `watch` nil: only the launch line's own answer counts.
-    static func run(_ plan: LaunchPlan, runsDir: URL, runner: Runner, watch: Watch? = nil) -> (error: String?, note: String) {
+    static func run(_ plan: LaunchPlan, runsDir: URL, runner: Runner, watch: Watch? = nil) -> (error: String?, note: String, timedOut: Bool) {
         let fm = FileManager.default
         do {
             try fm.createDirectory(at: runsDir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         } catch {
-            return ("Couldn't write the run files: \(error.localizedDescription)", "")
+            return ("Couldn't write the run files: \(error.localizedDescription)", "", false)
         }
         var environment = LaunchPlanner.launchEnvironment(ProcessInfo.processInfo.environment)
         // A resume whose session is already open in Ghostex: send it the draft line (focused first on Open & Show), no second copy
@@ -56,7 +56,7 @@ enum AgentLauncher {
             switch ask(check, environment: environment, runner: runner, read: { GhostexSessions.found($0, plan: plan) }) {
             case .open(let ref)?: return draft(plan, ref: ref, environment: environment, runsDir: runsDir, runner: runner)
             case .notOpen?: break
-            case nil: return ("Ghostex did not answer when asked if this session is already open, so no second copy was started; make sure it is running, then try again", "")
+            case nil: return ("Ghostex did not answer when asked if this session is already open, so no second copy was started; make sure it is running, then try again", "", false)
             }
         }
         do {
@@ -64,34 +64,34 @@ enum AgentLauncher {
             if !plan.promptPath.isEmpty { try write(plan.promptText, to: plan.promptPath, mode: 0o600) }
             try write(watch == nil ? plan.script : watched(plan), to: plan.scriptPath, mode: 0o700)
         } catch {
-            return ("Couldn't write the run files: \(error.localizedDescription)", "")
+            return ("Couldn't write the run files: \(error.localizedDescription)", "", false)
         }
         if plan.needsGhostexProject {
             guard let projects = ghostex(["projects", "--json"], environment: environment, runner: runner) else {
-                return ("Ghostex did not answer when asked for its projects; make sure it is running, then try again", "")
+                return ("Ghostex did not answer when asked for its projects; make sure it is running, then try again", "", false)
             }
             guard let project = GhostexProjects.pick(projects, cwd: plan.cwd) else {
-                return ("Ghostex listed no project; open a folder in Ghostex once, then try again", "")
+                return ("Ghostex listed no project; open a folder in Ghostex once, then try again", "", false)
             }
             environment["AGENT_REMINDERS_GHOSTEX_PROJECT"] = project
         }
         // login shell: Homebrew and ~/.local/bin on PATH
         let result = runner(["-lc", plan.launchLine], plan.cwd, environment, plan.needsGhostexProject, plan.timeout.seconds)
-        if let startError = result.startError { return (startError, "") }
-        guard let status = result.status else { return (plan.timeout.message, "") }
+        if let startError = result.startError { return (startError, "", false) }
+        guard let status = result.status else { return (plan.timeout.message, "", true) }
         guard status == 0 else {
             let tail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines).suffix(300)
-            return ("The launcher exited with status \(status)" + (tail.isEmpty ? "" : ": \(tail)"), "")
+            return ("The launcher exited with status \(status)" + (tail.isEmpty ? "" : ": \(tail)"), "", false)
         }
         if let watch, let status = earlyExit(plan, watch) {
-            return ("The agent ended at once with status \(status). Its terminal window shows why", "")
+            return ("The agent ended at once with status \(status). Its terminal window shows why", "", false)
         }
         // Ghostex starts the new session off-screen: Open & Show brings it forward by the ref create-session printed (a miss is
         // no failure); Open Without Showing leaves it there.
-        guard plan.needsGhostexProject else { return (nil, "") }
-        guard plan.focus == .show else { return (nil, GhostexSessions.notShownNote) }
+        guard plan.needsGhostexProject else { return (nil, "", false) }
+        guard plan.focus == .show else { return (nil, GhostexSessions.notShownNote, false) }
         let focused = GhostexSessions.globalRef(result.stdout).flatMap { ghostex(GhostexSessions.focus(globalRef: $0), environment: environment, runner: runner) }
-        return (nil, focused != nil ? "" : " (not focused)")
+        return (nil, focused != nil ? "" : " (not focused)", false)
     }
 
     private static func startedPath(_ plan: LaunchPlan) -> String { plan.scriptPath + ".started" }
@@ -126,19 +126,23 @@ enum AgentLauncher {
 
     /// The session is open in Ghostex: writes the prompt (0600) and sends it the draft line. `ref`: its Ghostex ref from the
     /// reuse check; without one the line keeps the agent session id.
-    private static func draft(_ plan: LaunchPlan, ref: String?, environment: [String: String], runsDir: URL, runner: Runner) -> (error: String?, note: String) {
+    private static func draft(_ plan: LaunchPlan, ref: String?, environment: [String: String], runsDir: URL, runner: Runner) -> (error: String?, note: String, timedOut: Bool) {
         do {
             removeOldRuns(in: runsDir)
             try write(plan.promptText, to: plan.promptPath, mode: 0o600)
         } catch {
-            return ("Couldn't write the run files: \(error.localizedDescription)", "")
+            return ("Couldn't write the run files: \(error.localizedDescription)", "", false)
         }
         var line = plan.draftLine
         if let ref, line?.count == 3 { line?[1] = ref }
-        guard line.flatMap({ ghostex($0, environment: environment, runner: runner) }) != nil else {
-            return ("Couldn't send the prompt to the running session in Ghostex (prompt not sent)", "")
+        let failed = "Couldn't send the prompt to the running session in Ghostex (prompt not sent)"
+        guard let line else { return (failed, "", false) }
+        let result = runner(GhostexSessions.shell(line), nil, environment, true, timeout)
+        if result.status == nil, result.startError == nil {
+            return ("Timed out sending the prompt to the running session in Ghostex. It may have been sent.", "", true)
         }
-        return (nil, plan.focus == .show ? GhostexSessions.focusedNote : GhostexSessions.runningNote)
+        guard result.status == 0 else { return (failed, "", false) }
+        return (nil, plan.focus == .show ? GhostexSessions.focusedNote : GhostexSessions.runningNote, false)
     }
 
     /// `read` of what `ghostex <args>` printed, whatever its exit status (`focus --if-running` exits 3 for "not running"); asked

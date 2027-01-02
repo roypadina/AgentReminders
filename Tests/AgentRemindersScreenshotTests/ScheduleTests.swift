@@ -49,6 +49,8 @@ final class ScheduleTests: XCTestCase {
 
     /// Another program changes the file: the command line.
     private func edit(_ body: (inout [Reminder]) -> Void) { ReminderStore(url: url).mutate { body(&$0.reminders) } }
+    private var record: RunRecord { ReminderStore(url: url).load().runs }
+
     private func saved(_ id: String) -> Reminder? { ReminderStore(url: url).load().reminders.first { $0.id == id } }
 
     private func pass(_ store: Store) {
@@ -103,7 +105,7 @@ final class ScheduleTests: XCTestCase {
             XCTAssertEqual(launcher.started.map(\.id), [first.id], "\(change): the second must not run")
             let r = try XCTUnwrap(saved(second.id))
             XCTAssertEqual(r.status, change == "expire" ? .expired : change == "done" ? .done : .scheduled, change)
-            XCTAssertNil(r.claim, change)
+            XCTAssertFalse(record.runs.contains { $0.reminder == r.id }, change)
             if change == "expire" { XCTAssertEqual(steps(store, second).last?.code, "expired") }
             if change == "off" { XCTAssertEqual(store.panelDue.map(\.id), [second.id]) }
         }
@@ -148,8 +150,10 @@ final class ScheduleTests: XCTestCase {
     /// A click while another command holds the file changes nothing and says so; a start then marks the cut-off runs later.
     func testABusyFileRefusesAClickAndDelaysTheStart() throws {
         var r = session(1)
-        (r.handledAt, r.claim) = (noon, .waiting)
-        let store = makeStore([r], Launcher())
+        r.handledAt = noon
+        _ = makeStore([r], Launcher())
+        ReminderStore(url: url).mutate { $0.runs.begin(r, by: .app, result: .waiting, at: noon) }
+        let store = makeStore(nil, Launcher())
         let lock = open(folder.appendingPathComponent("reminders.lock").path, O_RDWR)
         defer { close(lock) }
         flock(lock, LOCK_EX)
@@ -157,10 +161,10 @@ final class ScheduleTests: XCTestCase {
         XCTAssertEqual(store.fixtureNotes.count, 1)
         XCTAssertFalse(store.undoManager.canUndo)
         store.markInterrupted()
-        XCTAssertEqual(store.reminder(r.id)?.claim, .waiting)
+        XCTAssertEqual(store.record.runs.last?.result, .waiting)
         flock(lock, LOCK_UN)
         store.markInterrupted()
-        XCTAssertEqual(saved(r.id)?.claim, .missed)
+        XCTAssertEqual(record.interruption(of: r), .missed)
     }
 
     func testRecordReplacesARolledWaitingRunAndDropsATurnThatIsOff() async throws {
@@ -225,12 +229,12 @@ final class ScheduleTests: XCTestCase {
         after.answer(waiting.id)
         _ = await run.value
         XCTAssertEqual(saved(waiting.id)?.status, .done)
-        XCTAssertNil(saved(waiting.id)?.claim)
+        XCTAssertNil(record.interruption(of: waiting))
 
         // A second start tells the history nothing new.
         let again = makeStore(nil, Launcher())
         again.markInterrupted()
-        XCTAssertEqual(again.reminder(running.id)?.claim, .unknown)
+        XCTAssertEqual(again.record.interruption(of: running), .unknown)
         XCTAssertEqual(steps(again, running), [])
         launcher.answer(running.id)
         await wait("the first store ends") { !before.isRunning }
@@ -241,10 +245,11 @@ final class ScheduleTests: XCTestCase {
         var r = session(1)
         r.repeating = Repeat(.every(1, .h))
         r.handledAt = noon
-        r.claim = .running
         let launcher = Launcher()
         clock = noon.addingTimeInterval(20)
-        let store = makeStore([r], launcher)
+        _ = makeStore([r], launcher)
+        ReminderStore(url: url).mutate { $0.runs.begin(r, by: .app, result: .started, at: noon) }
+        let store = makeStore(nil, launcher)
         store.markInterrupted()
         pass(store)
         XCTAssertEqual(launcher.started.count, 0)
@@ -269,7 +274,7 @@ final class ScheduleTests: XCTestCase {
         XCTAssertEqual(kill(child, 0), 0)
         store.stopCommands()
         XCTAssertEqual(kill(child, 0), -1, "what the command started has ended too")
-        XCTAssertEqual(saved(r.id)?.claim, .unknown)
+        XCTAssertEqual(record.interruption(of: r), .unknown)
         XCTAssertEqual(steps(store, r).last?.code, "unknown")
         let next = makeStore(nil, Launcher())
         next.markInterrupted()
@@ -303,7 +308,7 @@ final class ScheduleTests: XCTestCase {
                 let now = try XCTUnwrap(saved(r.id))
                 XCTAssertEqual(now.status, .scheduled, name)
                 XCTAssertNil(now.launchedAt, name)
-                XCTAssertNil(now.claim, name)
+                XCTAssertEqual(record.runs.last?.result, .ran, name)
                 XCTAssertEqual(store.fixtureNotes.count, 1, name)
                 XCTAssertEqual(steps(store, r).last { $0.what == .runStarted }?.code, "new", name)
                 XCTAssertEqual(launcher.started.count, 1, name)
@@ -333,10 +338,11 @@ final class ScheduleTests: XCTestCase {
     func testAFailedClickAcrossItsTimeIsNotRunAgain() async throws {
         for interrupted in [false, true] {
             let launcher = Launcher()
-            var r = session(1, due: interrupted ? 0 : 10)
-            if interrupted { r.claim = .unknown }  // snoozed and back: not handled, and only a click runs it
+            let r = session(1, due: interrupted ? 0 : 10)
             clock = noon
-            let store = makeStore([r], launcher)
+            _ = makeStore([r], launcher)
+            if interrupted { ReminderStore(url: url).mutate { $0.runs.begin(r, by: .app, result: .unknown, at: noon) } }
+            let store = makeStore(nil, launcher)
             store.tick()
             let run = try XCTUnwrap(store.run(r.id))
             await wait("the run") { launcher.started.count == 1 }
@@ -562,7 +568,8 @@ final class ScheduleTests: XCTestCase {
         await wait("the queue is empty") { !store.isRunning }
         let now = try XCTUnwrap(saved(r.id))
         XCTAssertEqual(now.lastRunAt, noon)
-        XCTAssertEqual(now.lastRunFor, r.dueAt)
+        XCTAssertEqual(record.runs.last?.fire, r.dueAt)
+        XCTAssertEqual(record.runs.last?.result, .failed)
         let log = folder.appendingPathComponent("runs").appendingPathComponent(try XCTUnwrap(now.lastLogName))
         XCTAssertEqual(try String(contentsOf: log, encoding: .utf8), "output\n")
         clock = noon.addingTimeInterval(3700)
@@ -574,9 +581,10 @@ final class ScheduleTests: XCTestCase {
 
 extension ReminderStore {
     func resetRunRecordForTest(file: StaticString = #filePath, line: UInt = #line) {
-        guard let url = runRecordURL else { return }
-        do { try FileManager.default.removeItem(at: url) }
-        catch let error as CocoaError where error.code == .fileNoSuchFile {}
-        catch { XCTFail("Could not reset the run record: \(error)", file: file, line: line) }
+        for url in [url, runRecordURL].compactMap({ $0 }) {
+            do { try FileManager.default.removeItem(at: url) }
+            catch let error as CocoaError where error.code == .fileNoSuchFile {}
+            catch { XCTFail("Could not reset the store: \(error)", file: file, line: line) }
+        }
     }
 }

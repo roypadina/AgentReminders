@@ -109,6 +109,35 @@ final class FileLockTests: XCTestCase {
         XCTAssertEqual(result.error, "agent-reminders: no reminder bbbb0001")
     }
 
+    func testNoLockMeansNoChangeButTheListCanBeRead() throws {
+        let app = ReminderStore(url: file, patience: 0.01)
+        app.mutate { $0.reminders = [reminder()] }
+        let lock = file.deletingLastPathComponent().appendingPathComponent("reminders.lock")
+        let before = try Data(contentsOf: file)
+        let runURL = try XCTUnwrap(app.runRecordURL)
+        let beforeRuns = try Data(contentsOf: runURL)
+        try FileManager.default.removeItem(at: lock)
+        try FileManager.default.createDirectory(at: lock, withIntermediateDirectories: false)
+        for repair in [false, true] {
+            let store = ReminderStore(url: file, repair: repair, patience: 0.01)
+            XCTAssertEqual(store.load().reminders, [reminder()])
+            XCTAssertNil(store.attempt { _ in XCTFail("no lock") })
+            XCTAssertTrue(store.failure?.contains("could not be locked") == true)
+            XCTAssertNil(store.mutate { _ in XCTFail("no lock") })
+            XCTAssertFalse(store.isBusy)
+            XCTAssertEqual(try Data(contentsOf: file), before)
+            XCTAssertEqual(try Data(contentsOf: runURL), beforeRuns)
+        }
+        try FileManager.default.removeItem(at: lock)
+        try Data().write(to: lock)
+        try FileManager.default.setAttributes([.posixPermissions: 0o400], ofItemAtPath: lock.path)
+        let denied = CLI.run(["dismiss", "aaaa0001"], store: ReminderStore(url: file, repair: false), env: home.env, now: t0)
+        XCTAssertEqual(denied.status, 1)
+        XCTAssertTrue(denied.error.contains("could not be locked"), denied.error)
+        XCTAssertTrue(denied.error.contains("ask the user for access"), denied.error)
+        XCTAssertEqual(try Data(contentsOf: file), before)
+    }
+
     func testTheAppGivesUpOnALockedFileAndTriesAgain() {
         let app = ReminderStore(url: file, patience: 0.2)
         XCTAssertNotNil(app.attempt { $0.reminders = [reminder()] })

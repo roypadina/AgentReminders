@@ -1,0 +1,2545 @@
+{
+  "cases" : [
+    {
+      "expected" : true,
+      "input" : {
+        "except" : null,
+        "operation" : "blocks",
+        "reminder" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T08:00:00Z",
+          "id" : "aaaa0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:00:00Z",
+              "fire" : "2027-01-15T08:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "aaaa0001",
+              "result" : "ran"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:00:00Z",
+              "fire" : "2027-01-15T08:02:00Z",
+              "id" : "00000000-0000-0000-0000-000000000002",
+              "reminder" : "aaaa0001",
+              "result" : "started"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:01:00Z",
+              "fire" : "2027-01-15T08:01:00Z",
+              "id" : "00000000-0000-0000-0000-000000000003",
+              "reminder" : "aaaa0001",
+              "result" : "waiting"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        }
+      },
+      "name" : "blocks planned time"
+    },
+    {
+      "expected" : false,
+      "input" : {
+        "except" : "00000000-0000-0000-0000-000000000002",
+        "operation" : "blocks",
+        "reminder" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T08:00:00Z",
+          "id" : "aaaa0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "snoozedUntil" : "2027-01-15T08:02:00Z",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:00:00Z",
+              "fire" : "2027-01-15T08:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "aaaa0001",
+              "result" : "ran"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:00:00Z",
+              "fire" : "2027-01-15T08:02:00Z",
+              "id" : "00000000-0000-0000-0000-000000000002",
+              "reminder" : "aaaa0001",
+              "result" : "started"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:01:00Z",
+              "fire" : "2027-01-15T08:01:00Z",
+              "id" : "00000000-0000-0000-0000-000000000003",
+              "reminder" : "aaaa0001",
+              "result" : "waiting"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        }
+      },
+      "name" : "blocks different snooze"
+    },
+    {
+      "expected" : false,
+      "input" : {
+        "except" : "00000000-0000-0000-0000-000000000003",
+        "operation" : "blocks",
+        "reminder" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T08:01:00Z",
+          "id" : "aaaa0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:00:00Z",
+              "fire" : "2027-01-15T08:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "aaaa0001",
+              "result" : "ran"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:00:00Z",
+              "fire" : "2027-01-15T08:02:00Z",
+              "id" : "00000000-0000-0000-0000-000000000002",
+              "reminder" : "aaaa0001",
+              "result" : "started"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:01:00Z",
+              "fire" : "2027-01-15T08:01:00Z",
+              "id" : "00000000-0000-0000-0000-000000000003",
+              "reminder" : "aaaa0001",
+              "result" : "waiting"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        }
+      },
+      "name" : "blocks before its turn"
+    },
+    {
+      "expected" : true,
+      "input" : {
+        "except" : "00000000-0000-0000-0000-000000000001",
+        "operation" : "blocks",
+        "reminder" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T08:00:00Z",
+          "id" : "aaaa0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:00:00Z",
+              "fire" : "2027-01-15T08:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "aaaa0001",
+              "result" : "ran"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:00:00Z",
+              "fire" : "2027-01-15T08:02:00Z",
+              "id" : "00000000-0000-0000-0000-000000000002",
+              "reminder" : "aaaa0001",
+              "result" : "unknown"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:01:00Z",
+              "fire" : "2027-01-15T08:01:00Z",
+              "id" : "00000000-0000-0000-0000-000000000003",
+              "reminder" : "aaaa0001",
+              "result" : "waiting"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        }
+      },
+      "name" : "blocks interrupted snooze"
+    },
+    {
+      "expected" : true,
+      "input" : {
+        "except" : null,
+        "operation" : "blocks",
+        "reminder" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T08:00:00Z",
+          "id" : "aaaa0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:00:00Z",
+              "fire" : "2027-01-15T08:02:00Z",
+              "id" : "00000000-0000-0000-0000-000000000002",
+              "reminder" : "aaaa0001",
+              "result" : "doubt"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        }
+      },
+      "name" : "blocks doubt from a snooze blocks the planned time"
+    },
+    {
+      "expected" : true,
+      "input" : {
+        "except" : null,
+        "operation" : "blocks",
+        "reminder" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T08:00:00Z",
+          "id" : "aaaa0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "snoozedUntil" : "2027-01-15T08:05:00Z",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:00:00Z",
+              "fire" : "2027-01-15T08:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "aaaa0001",
+              "result" : "ran"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:00:00Z",
+              "fire" : "2027-01-15T08:02:00Z",
+              "id" : "00000000-0000-0000-0000-000000000002",
+              "reminder" : "aaaa0001",
+              "result" : "unknown"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:01:00Z",
+              "fire" : "2027-01-15T08:01:00Z",
+              "id" : "00000000-0000-0000-0000-000000000003",
+              "reminder" : "aaaa0001",
+              "result" : "waiting"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        }
+      },
+      "name" : "blocks another snooze after unknown"
+    },
+    {
+      "expected" : true,
+      "input" : {
+        "except" : null,
+        "operation" : "blocks",
+        "reminder" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T08:00:00Z",
+          "id" : "aaaa0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "snoozedUntil" : "2027-01-15T08:05:00Z",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:00:00Z",
+              "fire" : "2027-01-15T08:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "aaaa0001",
+              "result" : "ran"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:00:00Z",
+              "fire" : "2027-01-15T08:02:00Z",
+              "id" : "00000000-0000-0000-0000-000000000002",
+              "reminder" : "aaaa0001",
+              "result" : "missed"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:01:00Z",
+              "fire" : "2027-01-15T08:01:00Z",
+              "id" : "00000000-0000-0000-0000-000000000003",
+              "reminder" : "aaaa0001",
+              "result" : "waiting"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        }
+      },
+      "name" : "blocks another snooze after missed"
+    },
+    {
+      "expected" : false,
+      "input" : {
+        "except" : null,
+        "operation" : "blocks",
+        "reminder" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T08:00:00Z",
+          "id" : "aaaa0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "snoozedUntil" : "2027-01-15T08:05:00Z",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:00:00Z",
+              "fire" : "2027-01-15T08:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "aaaa0001",
+              "result" : "ran"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:00:00Z",
+              "fire" : "2027-01-15T08:02:00Z",
+              "id" : "00000000-0000-0000-0000-000000000002",
+              "reminder" : "aaaa0001",
+              "result" : "unknown"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:01:00Z",
+              "fire" : "2027-01-15T08:01:00Z",
+              "id" : "00000000-0000-0000-0000-000000000003",
+              "reminder" : "aaaa0001",
+              "result" : "waiting"
+            },
+            {
+              "at" : "2027-01-15T08:03:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T08:00:00Z",
+              "fire" : "2027-01-15T08:02:00Z",
+              "id" : "00000000-0000-0000-0000-000000000004",
+              "reminder" : "aaaa0001",
+              "result" : "ran"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        }
+      },
+      "name" : "blocks another snooze after a later ran"
+    },
+    {
+      "expected" : {
+        "slots" : [
+          "2027-01-15T09:00:00Z",
+          "2027-01-15T10:00:00Z"
+        ],
+        "spent" : true
+      },
+      "input" : {
+        "before" : "2027-01-15T12:00:00Z",
+        "operation" : "spentSlots",
+        "reminder" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T08:00:00Z",
+          "id" : "aaaa0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "repeating" : {
+            "count" : 1,
+            "left" : 3,
+            "unit" : "h"
+          },
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:00:00Z",
+              "fire" : "2027-01-15T08:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "aaaa0001",
+              "result" : "ran"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:00:00Z",
+              "fire" : "2027-01-15T08:02:00Z",
+              "id" : "00000000-0000-0000-0000-000000000002",
+              "reminder" : "aaaa0001",
+              "result" : "started"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:01:00Z",
+              "fire" : "2027-01-15T08:01:00Z",
+              "id" : "00000000-0000-0000-0000-000000000003",
+              "reminder" : "aaaa0001",
+              "result" : "waiting"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T09:00:00Z",
+              "fire" : "2027-01-15T09:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000004",
+              "reminder" : "aaaa0001",
+              "result" : "failed"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T09:00:00Z",
+              "fire" : "2027-01-15T09:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000005",
+              "reminder" : "aaaa0001",
+              "result" : "ran"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T09:30:00Z",
+              "fire" : "2027-01-15T09:30:00Z",
+              "id" : "00000000-0000-0000-0000-000000000006",
+              "reminder" : "aaaa0001",
+              "result" : "ran"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T10:00:00Z",
+              "fire" : "2027-01-15T10:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000007",
+              "reminder" : "aaaa0001",
+              "result" : "unknown"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T11:00:00Z",
+              "fire" : "2027-01-15T11:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000008",
+              "reminder" : "aaaa0001",
+              "result" : "missed"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        },
+        "zone" : "UTC"
+      },
+      "name" : "spentSlots once per time on the schedule"
+    },
+    {
+      "expected" : {
+        "runs" : [
+          {
+            "at" : "2027-01-15T08:00:00Z",
+            "by" : "app",
+            "due" : "2027-01-15T08:00:00Z",
+            "fire" : "2027-01-15T08:00:00Z",
+            "id" : "00000000-0000-0000-0000-000000000001",
+            "reminder" : "aaaa0001",
+            "result" : "ran"
+          },
+          {
+            "at" : "2027-01-15T08:00:00Z",
+            "by" : "app",
+            "due" : "2027-01-15T08:00:00Z",
+            "fire" : "2027-01-15T08:02:00Z",
+            "id" : "00000000-0000-0000-0000-000000000002",
+            "reminder" : "aaaa0001",
+            "result" : "unknown"
+          },
+          {
+            "at" : "2027-01-15T08:00:00Z",
+            "by" : "app",
+            "due" : "2027-01-15T08:01:00Z",
+            "fire" : "2027-01-15T08:01:00Z",
+            "id" : "00000000-0000-0000-0000-000000000003",
+            "reminder" : "aaaa0001",
+            "result" : "waiting"
+          }
+        ],
+        "series" : {
+
+        },
+        "version" : 1
+      },
+      "input" : {
+        "except" : [
+          "00000000-0000-0000-0000-000000000003"
+        ],
+        "operation" : "cutOff",
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:00:00Z",
+              "fire" : "2027-01-15T08:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "aaaa0001",
+              "result" : "ran"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:00:00Z",
+              "fire" : "2027-01-15T08:02:00Z",
+              "id" : "00000000-0000-0000-0000-000000000002",
+              "reminder" : "aaaa0001",
+              "result" : "started"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:01:00Z",
+              "fire" : "2027-01-15T08:01:00Z",
+              "id" : "00000000-0000-0000-0000-000000000003",
+              "reminder" : "aaaa0001",
+              "result" : "waiting"
+            }
+          ],
+          "series" : {
+
+          },
+          "version" : 1
+        }
+      },
+      "name" : "cutOff preserves this app's wait"
+    },
+    {
+      "expected" : {
+        "runs" : [
+          {
+            "at" : "2027-01-15T08:00:00Z",
+            "by" : "user",
+            "due" : "2027-01-15T10:00:00Z",
+            "fire" : "2027-01-15T10:00:00Z",
+            "id" : "00000000-0000-0000-0000-000000000007",
+            "reminder" : "aaaa0001",
+            "result" : "unknown"
+          }
+        ],
+        "series" : {
+          "bbbb0002" : "aaaa0001"
+        },
+        "version" : 1
+      },
+      "input" : {
+        "now" : "2027-02-24T08:00:00Z",
+        "operation" : "prune",
+        "reminders" : [
+          {
+            "action" : "remind",
+            "agent" : "claude",
+            "auto" : false,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "dueAt" : "2027-01-15T10:00:00Z",
+            "id" : "bbbb0002",
+            "lateRules" : [
+
+            ],
+            "notes" : "",
+            "prompt" : "",
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          }
+        ],
+        "runs" : {
+          "runs" : [
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:00:00Z",
+              "fire" : "2027-01-15T08:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "reminder" : "aaaa0001",
+              "result" : "ran"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:00:00Z",
+              "fire" : "2027-01-15T08:02:00Z",
+              "id" : "00000000-0000-0000-0000-000000000002",
+              "reminder" : "aaaa0001",
+              "result" : "started"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "app",
+              "due" : "2027-01-15T08:01:00Z",
+              "fire" : "2027-01-15T08:01:00Z",
+              "id" : "00000000-0000-0000-0000-000000000003",
+              "reminder" : "aaaa0001",
+              "result" : "waiting"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T09:00:00Z",
+              "fire" : "2027-01-15T09:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000004",
+              "reminder" : "aaaa0001",
+              "result" : "failed"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T09:00:00Z",
+              "fire" : "2027-01-15T09:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000005",
+              "reminder" : "aaaa0001",
+              "result" : "ran"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T09:30:00Z",
+              "fire" : "2027-01-15T09:30:00Z",
+              "id" : "00000000-0000-0000-0000-000000000006",
+              "reminder" : "aaaa0001",
+              "result" : "ran"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T10:00:00Z",
+              "fire" : "2027-01-15T10:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000007",
+              "reminder" : "aaaa0001",
+              "result" : "unknown"
+            },
+            {
+              "at" : "2027-01-15T08:00:00Z",
+              "by" : "user",
+              "due" : "2027-01-15T11:00:00Z",
+              "fire" : "2027-01-15T11:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000008",
+              "reminder" : "aaaa0001",
+              "result" : "missed"
+            }
+          ],
+          "series" : {
+            "bbbb0002" : "aaaa0001",
+            "cccc0003" : "aaaa0001"
+          },
+          "version" : 1
+        }
+      },
+      "name" : "prune after 31 days keeps a live slot and link"
+    },
+    {
+      "expected" : {
+        "runs" : [
+          {
+            "at" : "2027-01-15T08:00:00Z",
+            "by" : "app",
+            "due" : "2027-01-15T08:00:00Z",
+            "fire" : "2027-01-15T08:00:00Z",
+            "id" : "00000000-0000-0000-0000-000000000001",
+            "reminder" : "aaaa0001",
+            "result" : "ran"
+          },
+          {
+            "at" : "2027-01-15T08:00:00Z",
+            "by" : "app",
+            "due" : "2027-01-15T08:00:00Z",
+            "fire" : "2027-01-15T08:02:00Z",
+            "id" : "00000000-0000-0000-0000-000000000002",
+            "reminder" : "aaaa0001",
+            "result" : "started"
+          },
+          {
+            "at" : "2027-01-15T08:00:00Z",
+            "by" : "app",
+            "due" : "2027-01-15T08:01:00Z",
+            "fire" : "2027-01-15T08:01:00Z",
+            "id" : "00000000-0000-0000-0000-000000000003",
+            "reminder" : "aaaa0001",
+            "result" : "waiting"
+          }
+        ],
+        "series" : {
+
+        },
+        "version" : 1
+      },
+      "input" : {
+        "operation" : "decode",
+        "text" : "{\"runs\":[{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:00:00Z\",\"fire\":\"2027-01-15T08:00:00Z\",\"id\":\"00000000-0000-0000-0000-000000000001\",\"reminder\":\"aaaa0001\",\"result\":\"ran\"},{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:00:00Z\",\"fire\":\"2027-01-15T08:02:00Z\",\"id\":\"00000000-0000-0000-0000-000000000002\",\"reminder\":\"aaaa0001\",\"result\":\"started\"},{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:01:00Z\",\"fire\":\"2027-01-15T08:01:00Z\",\"id\":\"00000000-0000-0000-0000-000000000003\",\"reminder\":\"aaaa0001\",\"result\":\"waiting\"}],\"series\":{},\"version\":1}"
+      },
+      "name" : "decode version one"
+    },
+    {
+      "expected" : {
+        "runs" : [
+
+        ],
+        "series" : {
+
+        },
+        "version" : 0
+      },
+      "input" : {
+        "operation" : "decode",
+        "text" : "{\"version\":0,\"runs\":[],\"series\":{}}"
+      },
+      "name" : "decode version zero"
+    },
+    {
+      "expected" : {
+        "runs" : [
+          {
+            "at" : "2027-01-15T08:00:00Z",
+            "by" : "app",
+            "due" : "2027-01-15T08:00:00Z",
+            "fire" : "2027-01-15T08:00:00Z",
+            "id" : "00000000-0000-0000-0000-000000000001",
+            "reminder" : "aaaa0001",
+            "result" : "unknown"
+          },
+          {
+            "at" : "2027-01-15T08:00:00Z",
+            "by" : "app",
+            "due" : "2027-01-15T08:00:00Z",
+            "fire" : "2027-01-15T08:02:00Z",
+            "id" : "00000000-0000-0000-0000-000000000002",
+            "reminder" : "aaaa0001",
+            "result" : "started"
+          },
+          {
+            "at" : "2027-01-15T08:00:00Z",
+            "by" : "app",
+            "due" : "2027-01-15T08:01:00Z",
+            "fire" : "2027-01-15T08:01:00Z",
+            "id" : "00000000-0000-0000-0000-000000000003",
+            "reminder" : "aaaa0001",
+            "result" : "waiting"
+          }
+        ],
+        "series" : {
+
+        },
+        "version" : 1
+      },
+      "input" : {
+        "operation" : "decode",
+        "text" : "{\"runs\":[{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:00:00Z\",\"fire\":\"2027-01-15T08:00:00Z\",\"id\":\"00000000-0000-0000-0000-000000000001\",\"reminder\":\"aaaa0001\",\"result\":\"later\"},{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:00:00Z\",\"fire\":\"2027-01-15T08:02:00Z\",\"id\":\"00000000-0000-0000-0000-000000000002\",\"reminder\":\"aaaa0001\",\"result\":\"started\"},{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:01:00Z\",\"fire\":\"2027-01-15T08:01:00Z\",\"id\":\"00000000-0000-0000-0000-000000000003\",\"reminder\":\"aaaa0001\",\"result\":\"waiting\"}],\"series\":{},\"version\":1}"
+      },
+      "name" : "decode unknown result"
+    },
+    {
+      "expected" : {
+        "error" : true
+      },
+      "input" : {
+        "operation" : "decode",
+        "text" : "{\"runs\":[{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:00:00Z\",\"fire\":\"2027-01-15T08:00:00Z\",\"id\":\"00000000-0000-0000-0000-000000000001\",\"reminder\":\"aaaa0001\",\"result\":8},{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:00:00Z\",\"fire\":\"2027-01-15T08:02:00Z\",\"id\":\"00000000-0000-0000-0000-000000000002\",\"reminder\":\"aaaa0001\",\"result\":\"started\"},{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:01:00Z\",\"fire\":\"2027-01-15T08:01:00Z\",\"id\":\"00000000-0000-0000-0000-000000000003\",\"reminder\":\"aaaa0001\",\"result\":\"waiting\"}],\"series\":{},\"version\":1}"
+      },
+      "name" : "decode damaged entry"
+    },
+    {
+      "expected" : {
+        "error" : true
+      },
+      "input" : {
+        "operation" : "decode",
+        "text" : "{"
+      },
+      "name" : "decode damage"
+    },
+    {
+      "expected" : {
+        "error" : true
+      },
+      "input" : {
+        "operation" : "decode",
+        "text" : "{\"version\":2}"
+      },
+      "name" : "decode newer"
+    },
+    {
+      "expected" : [
+        {
+          "at" : "2027-01-15T08:00:00Z",
+          "by" : "app",
+          "due" : "2027-01-15T08:00:00Z",
+          "fire" : "2027-01-15T08:00:00Z",
+          "reminder" : "aaaa0001",
+          "result" : "ran"
+        },
+        {
+          "at" : "2027-01-15T08:00:00Z",
+          "by" : "app",
+          "due" : "2027-01-15T08:00:00Z",
+          "fire" : "2027-01-15T08:00:00Z",
+          "reminder" : "aaaa0001",
+          "result" : "doubt"
+        }
+      ],
+      "input" : {
+        "operation" : "movedOver",
+        "reminders" : "{\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\",\"auto\":true,\"action\":\"new\",\"launchedAt\":\"2027-01-15T08:00:00Z\",\"handledAt\":\"2027-01-15T08:00:00Z\"}]}"
+      },
+      "name" : "movedOver Mac 0.7.0"
+    },
+    {
+      "expected" : [
+        {
+          "at" : "2027-01-15T08:00:00Z",
+          "by" : "app",
+          "due" : "2027-01-15T08:00:00Z",
+          "fire" : "2027-01-15T08:00:00Z",
+          "reminder" : "aaaa0001",
+          "result" : "doubt"
+        },
+        {
+          "at" : "2027-01-15T08:12:00Z",
+          "by" : "app",
+          "due" : "2027-01-15T08:00:00Z",
+          "fire" : "2027-01-15T08:12:00Z",
+          "reminder" : "aaaa0001",
+          "result" : "doubt"
+        }
+      ],
+      "input" : {
+        "operation" : "movedOver",
+        "reminders" : "{\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\",\"auto\":true,\"snoozedUntil\":\"2027-01-15T08:12:00Z\",\"handledAt\":\"2027-01-15T08:12:00Z\"}]}"
+      },
+      "name" : "movedOver Mac 0.7.0 handled snooze"
+    },
+    {
+      "expected" : [
+        {
+          "at" : "2027-01-15T08:05:00Z",
+          "by" : "app",
+          "due" : "2027-01-15T08:00:00Z",
+          "fire" : "2027-01-15T08:05:00Z",
+          "reminder" : "aaaa0001",
+          "result" : "ran"
+        }
+      ],
+      "input" : {
+        "operation" : "movedOver",
+        "reminders" : "{\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\",\"auto\":true,\"action\":\"command\",\"lastRunFor\":\"2027-01-15T08:05:00Z\",\"lastRunAt\":\"2027-01-15T07:59:00Z\",\"exitStatus\":1}]}"
+      },
+      "name" : "movedOver Windows 0.7.0"
+    },
+    {
+      "expected" : [
+        {
+          "at" : "2027-01-15T08:02:00Z",
+          "by" : "app",
+          "due" : "2027-01-15T08:00:00Z",
+          "fire" : "2027-01-15T08:02:00Z",
+          "reminder" : "aaaa0001",
+          "result" : "ran"
+        },
+        {
+          "at" : "2027-01-15T09:00:00Z",
+          "by" : "app",
+          "due" : "2027-01-15T09:00:00Z",
+          "fire" : "2027-01-15T09:00:00Z",
+          "reminder" : "aaaa0001",
+          "result" : "ran"
+        },
+        {
+          "at" : "2027-01-15T09:00:00Z",
+          "by" : "app",
+          "due" : "2027-01-15T08:00:00Z",
+          "fire" : "2027-01-15T09:00:00Z",
+          "reminder" : "aaaa0001",
+          "result" : "doubt"
+        },
+        {
+          "at" : "2027-01-15T10:00:00Z",
+          "by" : "app",
+          "due" : "2027-01-15T10:00:00Z",
+          "fire" : "2027-01-15T10:00:00Z",
+          "reminder" : "aaaa0001",
+          "result" : "ran"
+        },
+        {
+          "at" : "2027-01-15T09:00:00Z",
+          "by" : "app",
+          "due" : "2027-01-15T08:00:00Z",
+          "fire" : "2027-01-15T09:00:00Z",
+          "reminder" : "aaaa0001",
+          "result" : "started"
+        }
+      ],
+      "input" : {
+        "operation" : "movedOver",
+        "reminders" : "{\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\",\"claim\":\"running\",\"lastRunFor\":\"2027-01-15T08:02:00Z\",\"ranTimes\":[\"2027-01-15T09:00:00Z\",\"2027-01-15T10:00:00Z\"],\"snoozedUntil\":\"2027-01-15T09:00:00Z\"}]}"
+      },
+      "name" : "movedOver all three marks"
+    },
+    {
+      "expected" : [
+        {
+          "at" : "2027-01-15T08:00:00Z",
+          "by" : "app",
+          "due" : "2027-01-15T08:00:00Z",
+          "fire" : "2027-01-15T08:00:00Z",
+          "reminder" : "aaaa0001",
+          "result" : "doubt"
+        }
+      ],
+      "input" : {
+        "operation" : "movedOver",
+        "reminders" : "{\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\",\"claim\":4,\"lastRunFor\":\"soon\",\"ranTimes\":{},\"launchedAt\":false,\"handledAt\":\"bad\"}]}"
+      },
+      "name" : "movedOver bad values"
+    },
+    {
+      "expected" : [
+
+      ],
+      "input" : {
+        "operation" : "movedOver",
+        "reminders" : "{\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}"
+      },
+      "name" : "movedOver untouched"
+    },
+    {
+      "expected" : [
+
+      ],
+      "input" : {
+        "operation" : "movedOver",
+        "reminders" : "{"
+      },
+      "name" : "movedOver bad JSON"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"new\",\n      \"agent\" : \"claude\",\n      \"auto\" : true,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-15T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-15T08:00:00Z\",\n      \"handledAt\" : \"2027-01-15T08:00:00Z\",\n      \"id\" : \"aaaa0001\",\n      \"lateRules\" : [\n\n      ],\n      \"launchedAt\" : \"2027-01-15T08:00:00Z\",\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"runRecord\" : 1,\n  \"version\" : 1\n}",
+          "runs" : {
+            "runs" : [
+              {
+                "at" : "2027-01-15T08:00:00Z",
+                "by" : "app",
+                "due" : "2027-01-15T08:00:00Z",
+                "fire" : "2027-01-15T08:00:00Z",
+                "id" : "00000000-0000-0000-0000-000000000001",
+                "reminder" : "aaaa0001",
+                "result" : "ran"
+              },
+              {
+                "at" : "2027-01-15T08:00:00Z",
+                "by" : "app",
+                "due" : "2027-01-15T08:00:00Z",
+                "fire" : "2027-01-15T08:00:00Z",
+                "id" : "00000000-0000-0000-0000-000000000002",
+                "reminder" : "aaaa0001",
+                "result" : "doubt"
+              }
+            ],
+            "series" : {
+
+            },
+            "version" : 1
+          }
+        },
+        "afterNoChange" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\",\"auto\":true,\"action\":\"new\",\"launchedAt\":\"2027-01-15T08:00:00Z\",\"handledAt\":\"2027-01-15T08:00:00Z\"}]}",
+          "runs" : null
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : "{\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\",\"auto\":true,\"action\":\"new\",\"launchedAt\":\"2027-01-15T08:00:00Z\",\"handledAt\":\"2027-01-15T08:00:00Z\"}]}",
+        "repair" : true,
+        "runs" : null
+      },
+      "name" : "open first update repair=true"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"new\",\n      \"agent\" : \"claude\",\n      \"auto\" : true,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-15T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-15T08:00:00Z\",\n      \"handledAt\" : \"2027-01-15T08:00:00Z\",\n      \"id\" : \"aaaa0001\",\n      \"lateRules\" : [\n\n      ],\n      \"launchedAt\" : \"2027-01-15T08:00:00Z\",\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"runRecord\" : 1,\n  \"version\" : 1\n}",
+          "runs" : {
+            "runs" : [
+              {
+                "at" : "2027-01-15T08:00:00Z",
+                "by" : "app",
+                "due" : "2027-01-15T08:00:00Z",
+                "fire" : "2027-01-15T08:00:00Z",
+                "id" : "00000000-0000-0000-0000-000000000001",
+                "reminder" : "aaaa0001",
+                "result" : "ran"
+              },
+              {
+                "at" : "2027-01-15T08:00:00Z",
+                "by" : "app",
+                "due" : "2027-01-15T08:00:00Z",
+                "fire" : "2027-01-15T08:00:00Z",
+                "id" : "00000000-0000-0000-0000-000000000002",
+                "reminder" : "aaaa0001",
+                "result" : "doubt"
+              }
+            ],
+            "series" : {
+
+            },
+            "version" : 1
+          }
+        },
+        "afterNoChange" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\",\"auto\":true,\"action\":\"new\",\"launchedAt\":\"2027-01-15T08:00:00Z\",\"handledAt\":\"2027-01-15T08:00:00Z\"}]}",
+          "runs" : null
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : "{\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\",\"auto\":true,\"action\":\"new\",\"launchedAt\":\"2027-01-15T08:00:00Z\",\"handledAt\":\"2027-01-15T08:00:00Z\"}]}",
+        "repair" : false,
+        "runs" : null
+      },
+      "name" : "open first update repair=false"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"command\",\n      \"agent\" : \"claude\",\n      \"auto\" : true,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-15T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-15T08:00:00Z\",\n      \"exitStatus\" : 1,\n      \"id\" : \"aaaa0001\",\n      \"lastRunAt\" : \"2027-01-15T07:59:00Z\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"runRecord\" : 1,\n  \"version\" : 1\n}",
+          "runs" : {
+            "runs" : [
+              {
+                "at" : "2027-01-15T08:05:00Z",
+                "by" : "app",
+                "due" : "2027-01-15T08:00:00Z",
+                "fire" : "2027-01-15T08:05:00Z",
+                "id" : "00000000-0000-0000-0000-000000000001",
+                "reminder" : "aaaa0001",
+                "result" : "ran"
+              }
+            ],
+            "series" : {
+
+            },
+            "version" : 1
+          }
+        },
+        "afterNoChange" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\",\"auto\":true,\"action\":\"command\",\"lastRunFor\":\"2027-01-15T08:05:00Z\",\"lastRunAt\":\"2027-01-15T07:59:00Z\",\"exitStatus\":1}]}",
+          "runs" : "{\"version\":0,\"runs\":[],\"series\":{}}"
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : "{\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\",\"auto\":true,\"action\":\"command\",\"lastRunFor\":\"2027-01-15T08:05:00Z\",\"lastRunAt\":\"2027-01-15T07:59:00Z\",\"exitStatus\":1}]}",
+        "repair" : true,
+        "runs" : "{\"version\":0,\"runs\":[],\"series\":{}}"
+      },
+      "name" : "open unreleased version zero repair=true"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"command\",\n      \"agent\" : \"claude\",\n      \"auto\" : true,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-15T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-15T08:00:00Z\",\n      \"exitStatus\" : 1,\n      \"id\" : \"aaaa0001\",\n      \"lastRunAt\" : \"2027-01-15T07:59:00Z\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"runRecord\" : 1,\n  \"version\" : 1\n}",
+          "runs" : {
+            "runs" : [
+              {
+                "at" : "2027-01-15T08:05:00Z",
+                "by" : "app",
+                "due" : "2027-01-15T08:00:00Z",
+                "fire" : "2027-01-15T08:05:00Z",
+                "id" : "00000000-0000-0000-0000-000000000001",
+                "reminder" : "aaaa0001",
+                "result" : "ran"
+              }
+            ],
+            "series" : {
+
+            },
+            "version" : 1
+          }
+        },
+        "afterNoChange" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\",\"auto\":true,\"action\":\"command\",\"lastRunFor\":\"2027-01-15T08:05:00Z\",\"lastRunAt\":\"2027-01-15T07:59:00Z\",\"exitStatus\":1}]}",
+          "runs" : "{\"version\":0,\"runs\":[],\"series\":{}}"
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : "{\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\",\"auto\":true,\"action\":\"command\",\"lastRunFor\":\"2027-01-15T08:05:00Z\",\"lastRunAt\":\"2027-01-15T07:59:00Z\",\"exitStatus\":1}]}",
+        "repair" : false,
+        "runs" : "{\"version\":0,\"runs\":[],\"series\":{}}"
+      },
+      "name" : "open unreleased version zero repair=false"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-15T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-15T08:00:00Z\",\n      \"id\" : \"aaaa0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"snoozedUntil\" : \"2027-01-15T09:00:00Z\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"runRecord\" : 1,\n  \"version\" : 1\n}",
+          "runs" : {
+            "runs" : [
+              {
+                "at" : "2027-01-15T08:02:00Z",
+                "by" : "app",
+                "due" : "2027-01-15T08:00:00Z",
+                "fire" : "2027-01-15T08:02:00Z",
+                "id" : "00000000-0000-0000-0000-000000000001",
+                "reminder" : "aaaa0001",
+                "result" : "ran"
+              },
+              {
+                "at" : "2027-01-15T09:00:00Z",
+                "by" : "app",
+                "due" : "2027-01-15T09:00:00Z",
+                "fire" : "2027-01-15T09:00:00Z",
+                "id" : "00000000-0000-0000-0000-000000000002",
+                "reminder" : "aaaa0001",
+                "result" : "ran"
+              },
+              {
+                "at" : "2027-01-15T09:00:00Z",
+                "by" : "app",
+                "due" : "2027-01-15T08:00:00Z",
+                "fire" : "2027-01-15T09:00:00Z",
+                "id" : "00000000-0000-0000-0000-000000000003",
+                "reminder" : "aaaa0001",
+                "result" : "doubt"
+              },
+              {
+                "at" : "2027-01-15T10:00:00Z",
+                "by" : "app",
+                "due" : "2027-01-15T10:00:00Z",
+                "fire" : "2027-01-15T10:00:00Z",
+                "id" : "00000000-0000-0000-0000-000000000004",
+                "reminder" : "aaaa0001",
+                "result" : "ran"
+              },
+              {
+                "at" : "2027-01-15T09:00:00Z",
+                "by" : "app",
+                "due" : "2027-01-15T08:00:00Z",
+                "fire" : "2027-01-15T09:00:00Z",
+                "id" : "00000000-0000-0000-0000-000000000005",
+                "reminder" : "aaaa0001",
+                "result" : "started"
+              },
+              {
+                "at" : "2027-01-15T08:00:00Z",
+                "by" : "app",
+                "id" : "00000000-0000-0000-0000-000000000006",
+                "reminder" : "aaaa0001",
+                "result" : "doubt"
+              }
+            ],
+            "series" : {
+
+            },
+            "version" : 1
+          }
+        },
+        "afterNoChange" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-15T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-15T08:00:00Z\",\n      \"id\" : \"aaaa0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"snoozedUntil\" : \"2027-01-15T09:00:00Z\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check\"\n    }\n  ],\n  \"runRecord\" : 1,\n  \"version\" : 1\n}",
+          "runs" : {
+            "runs" : [
+              {
+                "at" : "2027-01-15T08:02:00Z",
+                "by" : "app",
+                "due" : "2027-01-15T08:00:00Z",
+                "fire" : "2027-01-15T08:02:00Z",
+                "id" : "00000000-0000-0000-0000-000000000001",
+                "reminder" : "aaaa0001",
+                "result" : "ran"
+              },
+              {
+                "at" : "2027-01-15T09:00:00Z",
+                "by" : "app",
+                "due" : "2027-01-15T09:00:00Z",
+                "fire" : "2027-01-15T09:00:00Z",
+                "id" : "00000000-0000-0000-0000-000000000002",
+                "reminder" : "aaaa0001",
+                "result" : "ran"
+              },
+              {
+                "at" : "2027-01-15T09:00:00Z",
+                "by" : "app",
+                "due" : "2027-01-15T08:00:00Z",
+                "fire" : "2027-01-15T09:00:00Z",
+                "id" : "00000000-0000-0000-0000-000000000003",
+                "reminder" : "aaaa0001",
+                "result" : "doubt"
+              },
+              {
+                "at" : "2027-01-15T10:00:00Z",
+                "by" : "app",
+                "due" : "2027-01-15T10:00:00Z",
+                "fire" : "2027-01-15T10:00:00Z",
+                "id" : "00000000-0000-0000-0000-000000000004",
+                "reminder" : "aaaa0001",
+                "result" : "ran"
+              },
+              {
+                "at" : "2027-01-15T09:00:00Z",
+                "by" : "app",
+                "due" : "2027-01-15T08:00:00Z",
+                "fire" : "2027-01-15T09:00:00Z",
+                "id" : "00000000-0000-0000-0000-000000000005",
+                "reminder" : "aaaa0001",
+                "result" : "started"
+              },
+              {
+                "at" : "2027-01-15T08:00:00Z",
+                "by" : "app",
+                "id" : "00000000-0000-0000-0000-000000000006",
+                "reminder" : "aaaa0001",
+                "result" : "doubt"
+              }
+            ],
+            "series" : {
+
+            },
+            "version" : 1
+          }
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : "{\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\",\"claim\":\"running\",\"lastRunFor\":\"2027-01-15T08:02:00Z\",\"ranTimes\":[\"2027-01-15T09:00:00Z\",\"2027-01-15T10:00:00Z\"],\"snoozedUntil\":\"2027-01-15T09:00:00Z\"}]}",
+        "repair" : true,
+        "runs" : "{\"version\":1,\"runs\":[],\"series\":{}}"
+      },
+      "name" : "open old version saved again repair=true"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-15T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-15T08:00:00Z\",\n      \"id\" : \"aaaa0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"snoozedUntil\" : \"2027-01-15T09:00:00Z\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"runRecord\" : 1,\n  \"version\" : 1\n}",
+          "runs" : {
+            "runs" : [
+              {
+                "at" : "2027-01-15T08:02:00Z",
+                "by" : "app",
+                "due" : "2027-01-15T08:00:00Z",
+                "fire" : "2027-01-15T08:02:00Z",
+                "id" : "00000000-0000-0000-0000-000000000001",
+                "reminder" : "aaaa0001",
+                "result" : "ran"
+              },
+              {
+                "at" : "2027-01-15T09:00:00Z",
+                "by" : "app",
+                "due" : "2027-01-15T09:00:00Z",
+                "fire" : "2027-01-15T09:00:00Z",
+                "id" : "00000000-0000-0000-0000-000000000002",
+                "reminder" : "aaaa0001",
+                "result" : "ran"
+              },
+              {
+                "at" : "2027-01-15T09:00:00Z",
+                "by" : "app",
+                "due" : "2027-01-15T08:00:00Z",
+                "fire" : "2027-01-15T09:00:00Z",
+                "id" : "00000000-0000-0000-0000-000000000003",
+                "reminder" : "aaaa0001",
+                "result" : "doubt"
+              },
+              {
+                "at" : "2027-01-15T10:00:00Z",
+                "by" : "app",
+                "due" : "2027-01-15T10:00:00Z",
+                "fire" : "2027-01-15T10:00:00Z",
+                "id" : "00000000-0000-0000-0000-000000000004",
+                "reminder" : "aaaa0001",
+                "result" : "ran"
+              },
+              {
+                "at" : "2027-01-15T09:00:00Z",
+                "by" : "app",
+                "due" : "2027-01-15T08:00:00Z",
+                "fire" : "2027-01-15T09:00:00Z",
+                "id" : "00000000-0000-0000-0000-000000000005",
+                "reminder" : "aaaa0001",
+                "result" : "started"
+              },
+              {
+                "at" : "2027-01-15T08:00:00Z",
+                "by" : "app",
+                "id" : "00000000-0000-0000-0000-000000000006",
+                "reminder" : "aaaa0001",
+                "result" : "doubt"
+              }
+            ],
+            "series" : {
+
+            },
+            "version" : 1
+          }
+        },
+        "afterNoChange" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\",\"claim\":\"running\",\"lastRunFor\":\"2027-01-15T08:02:00Z\",\"ranTimes\":[\"2027-01-15T09:00:00Z\",\"2027-01-15T10:00:00Z\"],\"snoozedUntil\":\"2027-01-15T09:00:00Z\"}]}",
+          "runs" : "{\"version\":1,\"runs\":[],\"series\":{}}"
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : "{\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\",\"claim\":\"running\",\"lastRunFor\":\"2027-01-15T08:02:00Z\",\"ranTimes\":[\"2027-01-15T09:00:00Z\",\"2027-01-15T10:00:00Z\"],\"snoozedUntil\":\"2027-01-15T09:00:00Z\"}]}",
+        "repair" : false,
+        "runs" : "{\"version\":1,\"runs\":[],\"series\":{}}"
+      },
+      "name" : "open old version saved again repair=false"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-15T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-15T08:00:00Z\",\n      \"id\" : \"aaaa0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"runRecord\" : 1,\n  \"version\" : 1\n}",
+          "runs" : "{\"runs\":[{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:00:00Z\",\"fire\":\"2027-01-15T08:00:00Z\",\"id\":\"00000000-0000-0000-0000-000000000001\",\"reminder\":\"aaaa0001\",\"result\":\"ran\"},{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:00:00Z\",\"fire\":\"2027-01-15T08:02:00Z\",\"id\":\"00000000-0000-0000-0000-000000000002\",\"reminder\":\"aaaa0001\",\"result\":\"started\"},{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:01:00Z\",\"fire\":\"2027-01-15T08:01:00Z\",\"id\":\"00000000-0000-0000-0000-000000000003\",\"reminder\":\"aaaa0001\",\"result\":\"waiting\"}],\"series\":{},\"version\":1}"
+        },
+        "afterNoChange" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+          "runs" : "{\"runs\":[{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:00:00Z\",\"fire\":\"2027-01-15T08:00:00Z\",\"id\":\"00000000-0000-0000-0000-000000000001\",\"reminder\":\"aaaa0001\",\"result\":\"ran\"},{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:00:00Z\",\"fire\":\"2027-01-15T08:02:00Z\",\"id\":\"00000000-0000-0000-0000-000000000002\",\"reminder\":\"aaaa0001\",\"result\":\"started\"},{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:01:00Z\",\"fire\":\"2027-01-15T08:01:00Z\",\"id\":\"00000000-0000-0000-0000-000000000003\",\"reminder\":\"aaaa0001\",\"result\":\"waiting\"}],\"series\":{},\"version\":1}"
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+        "repair" : true,
+        "runs" : "{\"runs\":[{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:00:00Z\",\"fire\":\"2027-01-15T08:00:00Z\",\"id\":\"00000000-0000-0000-0000-000000000001\",\"reminder\":\"aaaa0001\",\"result\":\"ran\"},{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:00:00Z\",\"fire\":\"2027-01-15T08:02:00Z\",\"id\":\"00000000-0000-0000-0000-000000000002\",\"reminder\":\"aaaa0001\",\"result\":\"started\"},{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:01:00Z\",\"fire\":\"2027-01-15T08:01:00Z\",\"id\":\"00000000-0000-0000-0000-000000000003\",\"reminder\":\"aaaa0001\",\"result\":\"waiting\"}],\"series\":{},\"version\":1}"
+      },
+      "name" : "open both present repair=true"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-15T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-15T08:00:00Z\",\n      \"id\" : \"aaaa0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"runRecord\" : 1,\n  \"version\" : 1\n}",
+          "runs" : "{\"runs\":[{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:00:00Z\",\"fire\":\"2027-01-15T08:00:00Z\",\"id\":\"00000000-0000-0000-0000-000000000001\",\"reminder\":\"aaaa0001\",\"result\":\"ran\"},{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:00:00Z\",\"fire\":\"2027-01-15T08:02:00Z\",\"id\":\"00000000-0000-0000-0000-000000000002\",\"reminder\":\"aaaa0001\",\"result\":\"started\"},{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:01:00Z\",\"fire\":\"2027-01-15T08:01:00Z\",\"id\":\"00000000-0000-0000-0000-000000000003\",\"reminder\":\"aaaa0001\",\"result\":\"waiting\"}],\"series\":{},\"version\":1}"
+        },
+        "afterNoChange" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+          "runs" : "{\"runs\":[{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:00:00Z\",\"fire\":\"2027-01-15T08:00:00Z\",\"id\":\"00000000-0000-0000-0000-000000000001\",\"reminder\":\"aaaa0001\",\"result\":\"ran\"},{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:00:00Z\",\"fire\":\"2027-01-15T08:02:00Z\",\"id\":\"00000000-0000-0000-0000-000000000002\",\"reminder\":\"aaaa0001\",\"result\":\"started\"},{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:01:00Z\",\"fire\":\"2027-01-15T08:01:00Z\",\"id\":\"00000000-0000-0000-0000-000000000003\",\"reminder\":\"aaaa0001\",\"result\":\"waiting\"}],\"series\":{},\"version\":1}"
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+        "repair" : false,
+        "runs" : "{\"runs\":[{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:00:00Z\",\"fire\":\"2027-01-15T08:00:00Z\",\"id\":\"00000000-0000-0000-0000-000000000001\",\"reminder\":\"aaaa0001\",\"result\":\"ran\"},{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:00:00Z\",\"fire\":\"2027-01-15T08:02:00Z\",\"id\":\"00000000-0000-0000-0000-000000000002\",\"reminder\":\"aaaa0001\",\"result\":\"started\"},{\"at\":\"2027-01-15T08:00:00Z\",\"by\":\"app\",\"due\":\"2027-01-15T08:01:00Z\",\"fire\":\"2027-01-15T08:01:00Z\",\"id\":\"00000000-0000-0000-0000-000000000003\",\"reminder\":\"aaaa0001\",\"result\":\"waiting\"}],\"series\":{},\"version\":1}"
+      },
+      "name" : "open both present repair=false"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-15T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-15T08:00:00Z\",\n      \"id\" : \"aaaa0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"runRecord\" : 1,\n  \"version\" : 1\n}",
+          "runs" : {
+            "runs" : [
+              {
+                "at" : "2027-01-15T08:00:00Z",
+                "by" : "app",
+                "id" : "00000000-0000-0000-0000-000000000001",
+                "reminder" : "aaaa0001",
+                "result" : "doubt"
+              }
+            ],
+            "series" : {
+
+            },
+            "version" : 1
+          }
+        },
+        "afterNoChange" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+          "runs" : {
+            "runs" : [
+              {
+                "at" : "2027-01-15T08:00:00Z",
+                "by" : "app",
+                "id" : "00000000-0000-0000-0000-000000000001",
+                "reminder" : "aaaa0001",
+                "result" : "doubt"
+              }
+            ],
+            "series" : {
+
+            },
+            "version" : 1
+          }
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+        "repair" : true,
+        "runs" : null
+      },
+      "name" : "open record missing repair=true"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-15T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-15T08:00:00Z\",\n      \"id\" : \"aaaa0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"runRecord\" : 1,\n  \"version\" : 1\n}",
+          "runs" : null
+        },
+        "afterNoChange" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+          "runs" : null
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+        "repair" : false,
+        "runs" : null
+      },
+      "name" : "open record missing repair=false"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : null,
+          "moved" : [
+            "reminders-runs.broken.json"
+          ],
+          "reminders" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-15T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-15T08:00:00Z\",\n      \"id\" : \"aaaa0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"runRecord\" : 1,\n  \"version\" : 1\n}",
+          "runs" : {
+            "runs" : [
+              {
+                "at" : "2027-01-15T08:00:00Z",
+                "by" : "app",
+                "id" : "00000000-0000-0000-0000-000000000001",
+                "reminder" : "aaaa0001",
+                "result" : "doubt"
+              }
+            ],
+            "series" : {
+
+            },
+            "version" : 1
+          }
+        },
+        "afterNoChange" : {
+          "failure" : null,
+          "moved" : [
+            "reminders-runs.broken.json"
+          ],
+          "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+          "runs" : {
+            "runs" : [
+              {
+                "at" : "2027-01-15T08:00:00Z",
+                "by" : "app",
+                "id" : "00000000-0000-0000-0000-000000000001",
+                "reminder" : "aaaa0001",
+                "result" : "doubt"
+              }
+            ],
+            "series" : {
+
+            },
+            "version" : 1
+          }
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+        "repair" : true,
+        "runs" : "{"
+      },
+      "name" : "open record damaged repair=true"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-15T08:00:00Z\",\n      \"createdBy\" : \"cli\",\n      \"dueAt\" : \"2027-01-15T08:00:00Z\",\n      \"id\" : \"aaaa0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check\"\n    },\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"runRecord\" : 1,\n  \"version\" : 1\n}",
+          "runs" : "{"
+        },
+        "afterNoChange" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+          "runs" : "{"
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+        "repair" : false,
+        "runs" : "{"
+      },
+      "name" : "open record damaged repair=false"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : "{home}/runs-6/reminders-runs.json is unreadable; nothing was changed (fix the file or move it aside)",
+          "moved" : [
+
+          ],
+          "reminders" : "{\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+          "runs" : "{"
+        },
+        "afterNoChange" : {
+          "failure" : "{home}/runs-6/reminders-runs.json is unreadable; nothing was changed (fix the file or move it aside)",
+          "moved" : [
+
+          ],
+          "reminders" : "{\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+          "runs" : "{"
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : "{\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+        "repair" : true,
+        "runs" : "{"
+      },
+      "name" : "open damaged before moving over repair=true"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : "{home}/runs-6/reminders-runs.json is unreadable; nothing was changed (fix the file or move it aside)",
+          "moved" : [
+
+          ],
+          "reminders" : "{\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+          "runs" : "{"
+        },
+        "afterNoChange" : {
+          "failure" : "{home}/runs-6/reminders-runs.json is unreadable; nothing was changed (fix the file or move it aside)",
+          "moved" : [
+
+          ],
+          "reminders" : "{\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+          "runs" : "{"
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : "{\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+        "repair" : false,
+        "runs" : "{"
+      },
+      "name" : "open damaged before moving over repair=false"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : "{home}/runs-7/reminders-runs.json is from a newer version of Agent Reminders (file version 2); update Agent Reminders. Nothing was changed",
+          "moved" : [
+
+          ],
+          "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+          "runs" : "{\"version\":2}"
+        },
+        "afterNoChange" : {
+          "failure" : "{home}/runs-7/reminders-runs.json is from a newer version of Agent Reminders (file version 2); update Agent Reminders. Nothing was changed",
+          "moved" : [
+
+          ],
+          "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+          "runs" : "{\"version\":2}"
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+        "repair" : true,
+        "runs" : "{\"version\":2}"
+      },
+      "name" : "open newer record repair=true"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : "{home}/runs-7/reminders-runs.json is from a newer version of Agent Reminders (file version 2); update Agent Reminders. Nothing was changed",
+          "moved" : [
+
+          ],
+          "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+          "runs" : "{\"version\":2}"
+        },
+        "afterNoChange" : {
+          "failure" : "{home}/runs-7/reminders-runs.json is from a newer version of Agent Reminders (file version 2); update Agent Reminders. Nothing was changed",
+          "moved" : [
+
+          ],
+          "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+          "runs" : "{\"version\":2}"
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+        "repair" : false,
+        "runs" : "{\"version\":2}"
+      },
+      "name" : "open newer record repair=false"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : "{home}/runs-8/reminders-runs.json is unreadable; nothing was changed (fix the file or move it aside)",
+          "moved" : [
+
+          ],
+          "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+          "runs" : "{\"version\":1,\"reminders\":[]}"
+        },
+        "afterNoChange" : {
+          "failure" : "{home}/runs-8/reminders-runs.json is unreadable; nothing was changed (fix the file or move it aside)",
+          "moved" : [
+
+          ],
+          "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+          "runs" : "{\"version\":1,\"reminders\":[]}"
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+        "repair" : true,
+        "runs" : "{\"version\":1,\"reminders\":[]}"
+      },
+      "name" : "open foreign file repair=true"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : "{home}/runs-8/reminders-runs.json is unreadable; nothing was changed (fix the file or move it aside)",
+          "moved" : [
+
+          ],
+          "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+          "runs" : "{\"version\":1,\"reminders\":[]}"
+        },
+        "afterNoChange" : {
+          "failure" : "{home}/runs-8/reminders-runs.json is unreadable; nothing was changed (fix the file or move it aside)",
+          "moved" : [
+
+          ],
+          "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+          "runs" : "{\"version\":1,\"reminders\":[]}"
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : "{\"runRecord\":1,\"reminders\":[{\"id\":\"aaaa0001\",\"title\":\"Check\",\"dueAt\":\"2027-01-15T08:00:00Z\"}]}",
+        "repair" : false,
+        "runs" : "{\"version\":1,\"reminders\":[]}"
+      },
+      "name" : "open foreign file repair=false"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : "{home}/runs-9/reminders.json is unreadable; nothing was changed (fix the file or move it aside)",
+          "moved" : [
+
+          ],
+          "reminders" : "{\"version\":1,\"runs\":[],\"series\":{}}",
+          "runs" : null
+        },
+        "afterNoChange" : {
+          "failure" : "{home}/runs-9/reminders.json is unreadable; nothing was changed (fix the file or move it aside)",
+          "moved" : [
+
+          ],
+          "reminders" : "{\"version\":1,\"runs\":[],\"series\":{}}",
+          "runs" : null
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : "{\"version\":1,\"runs\":[],\"series\":{}}",
+        "repair" : true,
+        "runs" : null
+      },
+      "name" : "open record at the reminder path repair=true"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : "{home}/runs-9/reminders.json is unreadable; nothing was changed (fix the file or move it aside)",
+          "moved" : [
+
+          ],
+          "reminders" : "{\"version\":1,\"runs\":[],\"series\":{}}",
+          "runs" : null
+        },
+        "afterNoChange" : {
+          "failure" : "{home}/runs-9/reminders.json is unreadable; nothing was changed (fix the file or move it aside)",
+          "moved" : [
+
+          ],
+          "reminders" : "{\"version\":1,\"runs\":[],\"series\":{}}",
+          "runs" : null
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : "{\"version\":1,\"runs\":[],\"series\":{}}",
+        "repair" : false,
+        "runs" : null
+      },
+      "name" : "open record at the reminder path repair=false"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : null,
+          "moved" : [
+            "reminders.broken.json"
+          ],
+          "reminders" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"runRecord\" : 1,\n  \"version\" : 1\n}",
+          "runs" : {
+            "runs" : [
+
+            ],
+            "series" : {
+
+            },
+            "version" : 1
+          }
+        },
+        "afterNoChange" : {
+          "failure" : null,
+          "moved" : [
+            "reminders.broken.json"
+          ],
+          "reminders" : null,
+          "runs" : null
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : "{",
+        "repair" : true,
+        "runs" : null
+      },
+      "name" : "open damaged reminders repair=true"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : "{home}/runs-10/reminders.json is unreadable; nothing was changed (fix the file or move it aside)",
+          "moved" : [
+
+          ],
+          "reminders" : "{",
+          "runs" : null
+        },
+        "afterNoChange" : {
+          "failure" : "{home}/runs-10/reminders.json is unreadable; nothing was changed (fix the file or move it aside)",
+          "moved" : [
+
+          ],
+          "reminders" : "{",
+          "runs" : null
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : "{",
+        "repair" : false,
+        "runs" : null
+      },
+      "name" : "open damaged reminders repair=false"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"runRecord\" : 1,\n  \"version\" : 1\n}",
+          "runs" : {
+            "runs" : [
+
+            ],
+            "series" : {
+
+            },
+            "version" : 1
+          }
+        },
+        "afterNoChange" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : null,
+          "runs" : null
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : null,
+        "repair" : true,
+        "runs" : null
+      },
+      "name" : "open both missing repair=true"
+    },
+    {
+      "expected" : {
+        "afterAppend" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : "{\n  \"reminders\" : [\n    {\n      \"action\" : \"remind\",\n      \"agent\" : \"claude\",\n      \"auto\" : false,\n      \"closeWhenDone\" : false,\n      \"closedBy\" : \"\",\n      \"command\" : \"\",\n      \"createdAt\" : \"2027-01-14T08:00:00Z\",\n      \"createdBy\" : \"example-agent\",\n      \"dueAt\" : \"2027-01-15T06:00:00Z\",\n      \"id\" : \"feed0001\",\n      \"lateRules\" : [\n\n      ],\n      \"notes\" : \"\",\n      \"prompt\" : \"\",\n      \"status\" : \"scheduled\",\n      \"title\" : \"Check the sample\"\n    }\n  ],\n  \"runRecord\" : 1,\n  \"version\" : 1\n}",
+          "runs" : {
+            "runs" : [
+
+            ],
+            "series" : {
+
+            },
+            "version" : 1
+          }
+        },
+        "afterNoChange" : {
+          "failure" : null,
+          "moved" : [
+
+          ],
+          "reminders" : null,
+          "runs" : null
+        }
+      },
+      "input" : {
+        "append" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "feed0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        },
+        "operation" : "open",
+        "reminders" : null,
+        "repair" : false,
+        "runs" : null
+      },
+      "name" : "open both missing repair=false"
+    }
+  ]
+}
