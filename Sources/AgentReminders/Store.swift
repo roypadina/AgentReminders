@@ -35,7 +35,15 @@ struct LaunchFailure: Equatable {
 /// Undo and Redo use up their step before it runs: with a busy file they must not begin.
 final class PatientUndoManager: UndoManager {
     nonisolated(unsafe) var isReady: () -> Bool = { true }
-    override func undo() { if isReady() { super.undo() } }
+    /// This step could not be undone yet. What it registered (a Redo) puts it back in its place.
+    nonisolated(unsafe) var mustPutBack = false
+    override func undo() {
+        guard isReady() else { return }
+        super.undo()
+        guard mustPutBack else { return }
+        mustPutBack = false
+        super.redo()
+    }
     override func redo() { if isReady() { super.redo() } }
 }
 
@@ -535,6 +543,8 @@ final class PatientUndoManager: UndoManager {
                 list[i].claim = list[i].claim == .waiting ? .missed : .unknown
                 cut.append(list[i])
             }
+            // Closed while it ran: only a reopen asks for it.
+            for i in list.indices where list[i].status != .scheduled && list[i].claim == .running && !launching.contains(list[i].id) { list[i].claim = .unknown }
         }
         guard saved else { return }  // a busy file: the next tick
         markedInterrupted = true
@@ -650,7 +660,7 @@ final class PatientUndoManager: UndoManager {
         var marked = false
         let saved = change(nil, resync: false, by: .clock) { list in
             marked = false
-            guard let i = list.firstIndex(where: { sameRunTarget($0, as: notice, historyDue: nil) && $0.status == .scheduled }) else { return }
+            guard let i = list.firstIndex(where: { sameRunTarget($0, as: notice, historyDue: nil) && $0.status == notice.status }) else { return }
             list[i].claim = .running
             marked = true
         }
@@ -662,10 +672,19 @@ final class PatientUndoManager: UndoManager {
     /// It ran for `notice`'s fire, and that fire is not run again by itself. A command that failed before its time is tried again then.
     private func counts(_ notice: Reminder, error: String?) -> Bool { error == nil || date() >= notice.fireAt }
 
-    /// What was edited into it while it ran waits for a click, and it was one of its `--times`.
+    /// What was edited into it while it ran waits for a click, and it was one of its `--times`. Closed meanwhile, it keeps the run
+    /// for a reopen; snoozed meanwhile, it comes back once more, but not for the time that ran.
     private func countRun(_ notice: Reminder, in list: inout [Reminder]) {
-        guard let i = list.firstIndex(where: { ReminderNotices.Fire($0) == ReminderNotices.Fire(notice) && $0.status == .scheduled }) else { return }
-        markRun(&list[i])
+        guard let i = list.firstIndex(where: { ReminderNotices.id($0) == ReminderNotices.id(notice) }) else { return }
+        if list[i].fireAt > notice.fireAt, !ReminderNotices.sameTime(list[i].fireAt, notice.fireAt) { list[i].lastRunFor = notice.fireAt } else { markRun(&list[i]) }
+    }
+
+    /// Undo and Redo bring back a record from before its run ended.
+    private func markKnownRun(_ r: inout Reminder) {
+        if hadRun.contains(ReminderNotices.Fire(r)) { return markRun(&r) }
+        var planned = r
+        planned.snoozedUntil = nil
+        if r.lastRunFor == nil, hadRun.contains(ReminderNotices.Fire(planned)) { r.lastRunFor = r.dueAt }
     }
 
     private func markRun(_ r: inout Reminder) {
@@ -818,10 +837,11 @@ final class PatientUndoManager: UndoManager {
         var records: [String: Reminder?] = [:], expected: [String: Reminder?] = [:]
         var changes: [ReminderNotices.Change] = []
         var deleted: Set<String> = []
+        var parents: [String: String] = [:]
         let done: Void? = file.attempt { file in
             let before = file.reminders
             body(&file.reminders)
-            Reminder.followSeries(&file.reminders, now: date())  // a repeat closed: its next occurrence, in the same Undo
+            parents = Reminder.followSeries(&file.reminders, now: date())  // a repeat closed: its next occurrence, in the same Undo
             for i in file.reminders.indices where file.reminders[i].status == .scheduled {  // moved back to a time that had its run
                 let fire = ReminderNotices.Fire(file.reminders[i])
                 if hadRun.contains(fire), !before.contains(where: { ReminderNotices.Fire($0) == fire }) { markRun(&file.reminders[i]) }
@@ -843,7 +863,7 @@ final class PatientUndoManager: UndoManager {
             let removed = removeHistory(deleted)
             deletedHistoryReminders.formUnion(deleted)
             if let undo, !records.isEmpty {
-                registerUndo(records, expecting: expected, name: undo, deleting: deleted, restoring: removed)
+                registerUndo(records, expecting: expected, name: undo, deleting: deleted, restoring: removed, parents: parents)
             }
         } else {
             undoManager.removeAllActions()
@@ -870,9 +890,19 @@ final class PatientUndoManager: UndoManager {
     }
 
     /// `expecting`: what the change left. One of them changed or deleted since then, by an agent mostly: nothing is undone.
-    private func registerUndo(_ records: [String: Reminder?], expecting: [String: Reminder?], name: String, deleting: Set<String>, restoring: [NoticeEntry]) {
+    /// `parents`: the next ones of a series that the change added, and whose they are.
+    private func registerUndo(_ records: [String: Reminder?], expecting: [String: Reminder?], name: String, deleting: Set<String>, restoring: [NoticeEntry],
+                              parents: [String: String]) {
         undoManager.registerUndo(withTarget: self) { store in
             guard store.fileProblem == nil else { return }
+            // The next one of the series would go, and nobody knows yet whether it had its run.
+            if store.undoManager.isUndoing, parents.keys.contains(where: { store.running[$0] != nil }) {
+                store.notify("Nothing Was Undone", "The next one of this series is still running. Try again when it has ended.")
+                store.undoManager.mustPutBack = true
+                return store.undoManager.registerUndo(withTarget: store) {
+                    $0.registerUndo(records, expecting: expecting, name: name, deleting: deleting, restoring: restoring, parents: parents)
+                }
+            }
             var redo: [String: Reminder?] = [:], after: [String: Reminder?] = [:]
             var stale = false
             var changes: [ReminderNotices.Change] = []
@@ -888,12 +918,20 @@ final class PatientUndoManager: UndoManager {
                     guard case let old?? = records[file.reminders[i].id], let current = before.first(where: { $0.id == old.id }),
                           ReminderNotices.Fire(current) != ReminderNotices.Fire(old) else { continue }
                     (file.reminders[i].handledAt, file.reminders[i].claim) = (old.handledAt, old.claim)  // those of another time are not its own
-                    if !ReminderNotices.sameTime(current.dueAt, old.dueAt) { file.reminders[i].rememberRun(of: current, now: store.date()) }
+                    if !ReminderNotices.sameTime(current.dueAt, old.dueAt) { file.reminders[i].rememberRun(of: current, now: nil) }  // also one just passed: a roll can come to it
+                }
+                // The next one of the series goes: the one that comes back knows its runs.
+                for child in before {
+                    guard let parent = parents[child.id], case .some(.none) = records[child.id],
+                          let i = file.reminders.firstIndex(where: { $0.id == parent }) else { continue }
+                    file.reminders[i].ranTimes = (file.reminders[i].ranTimes ?? []) + (child.ranTimes ?? [])
+                    file.reminders[i].rememberRun(of: child, now: nil)
                 }
                 for i in file.reminders.indices {
                     guard case let old?? = records[file.reminders[i].id], let claim = old.claim, !claim.isInterrupted else { continue }
                     let id = file.reminders[i].id
-                    if store.runningAutomatically.contains(id) { file.reminders[i].claim = claim }
+                    let runs = store.running[id].map(ReminderNotices.Fire.init) == ReminderNotices.Fire(file.reminders[i])
+                    if store.runningAutomatically.contains(id) || runs { file.reminders[i].claim = claim }
                     else { file.reminders[i].claim = nil }
                 }
                 // Undo and Redo start nothing. One that runs now goes on; one that had its run, or whose time has passed, comes back for a click.
@@ -906,7 +944,7 @@ final class PatientUndoManager: UndoManager {
                     if let running {
                         r.claim = .running
                         if running.runsTheSame(as: r) { continue }  // another action, which has not run: as below
-                    } else if store.hadRun.contains(fire) { store.markRun(&r) }
+                    } else { store.markKnownRun(&r) }
                     // Only its words changed, its turn is still to come, or a quit had cut it off: as it is.
                     if running == nil && r.claim != nil || before.contains(where: { $0.status == .scheduled && ReminderNotices.Fire($0) == fire && $0.runsTheSame(as: r) }) { continue }
                     if running == nil, r.needsRoll(now: at) { r.roll(now: at, calendar: .current) }  // else after its run, which counts
@@ -941,7 +979,7 @@ final class PatientUndoManager: UndoManager {
                 for entry in restored where !changedIDs.contains(entry.id) {
                     store.history.step(entry.id, NoticeStep(what: .acted, who: .you, code: "undone"))
                 }
-                store.registerUndo(redo, expecting: after, name: name, deleting: deleting, restoring: removed)
+                store.registerUndo(redo, expecting: after, name: name, deleting: deleting, restoring: removed, parents: parents)
             }
             store.sync()
         }
@@ -1098,7 +1136,7 @@ final class PatientUndoManager: UndoManager {
             unavailable = fallback.unavailable
         }
         let closedDue = fromClosed ? notice.dueAt : nil
-        guard automatic || fromClosed || mode == .demo || markStarted(notice) else { return nil }
+        guard automatic || mode == .demo || markStarted(notice) else { return nil }
         if mode == .fixture, let fixtureRun {
             failures[id] = nil
             if r.action == .command, fixtureHome != nil { return runCommand(r, notice: notice, automatic: automatic, historyDue: historyDue) }
@@ -1149,7 +1187,10 @@ final class PatientUndoManager: UndoManager {
                     settle(&list[i])
                 } else if case .success(let done) = list[i].launched(sessionID: sessionID, now: date(), automatic: automatic, fromClosed: fromClosed, before: notice) {
                     list[i] = done
+                    markRun(&list[i])  // for a reopen, also after a snooze
                     committedTarget = true
+                } else {
+                    countRun(notice, in: &list)  // closed while it started
                 }
             }
             launching.remove(id)
@@ -1246,6 +1287,7 @@ final class PatientUndoManager: UndoManager {
                         if let i = list.firstIndex(where: { sameRunTarget($0, as: notice, historyDue: historyDue) }) {
                             list[i] = list[i].ranCommand(status: ran.status, startedAt: start, now: date(), fromClosed: fromClosed, before: notice)
                             settle(&list[i])
+                            if itsRun, list[i].status != .scheduled { countRun(notice, in: &list) }  // for a reopen
                             savedOutcome = true
                         } else if itsRun {
                             countRun(notice, in: &list)

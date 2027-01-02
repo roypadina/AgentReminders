@@ -91,12 +91,13 @@ public enum CLI {
     }
 
     /// `args` without the program name. `appRunning`: is the app open (the app target asks NSRunningApplication).
+    /// `clock`: the time now, for an `edit` that waited for its input; nil = `now`.
     /// `installed`, `settings`: the launcher checks and Settings › Sessions, for `show --plan`. `stdin`: `--prompt-file -`.
-    public static func run(_ args: [String], store: ReminderStore, env: [String: String], now: Date,
+    public static func run(_ args: [String], store: ReminderStore, env: [String: String], now: Date, clock: (() -> Date)? = nil,
                            appRunning: @escaping () -> Bool = { false }, installed: @escaping (Launcher) -> Bool = { _ in true },
                            settings: @escaping () -> LaunchSettings = { LaunchSettings() }, version: String = "",
                            stdin: @escaping () -> Data = { FileHandle.standardInput.readDataToEndOfFile() }) -> (output: String, error: String, status: Int32) {
-        let context = Context(store: store, env: env, now: now, appRunning: appRunning, installed: installed, settings: settings,
+        let context = Context(store: store, env: env, now: now, clock: clock, appRunning: appRunning, installed: installed, settings: settings,
                               version: version, stdin: stdin)
         let result: (String, String, Int32)
         do {
@@ -167,6 +168,7 @@ public enum CLI {
         let store: ReminderStore
         let env: [String: String]
         let now: Date
+        let clock: (() -> Date)?
         let appRunning: () -> Bool
         let installed: (Launcher) -> Bool
         let settings: () -> LaunchSettings
@@ -380,7 +382,7 @@ public enum CLI {
                 guard r.status == .scheduled else { throw Failure(message: "\(r.id): \(Reminder.Refusal.notScheduled(r.status).localizedDescription)") }
                 var changed = r
                 try apply(o, to: &changed, adding: false)
-                switch r.edited(now: o.has("in") || o.has("at") ? now : nil, home: home, { $0 = changed }) {
+                switch r.edited(now: o.has("in") || o.has("at") ? clock?() ?? now : nil, home: home, { $0 = changed }) {
                 case .success(let edited): file.reminders[i] = edited
                 case .failure(let refusal): throw Usage(message: refusal.localizedDescription)
                 }

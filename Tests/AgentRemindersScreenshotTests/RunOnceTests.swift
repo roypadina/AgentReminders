@@ -741,23 +741,284 @@ final class RunOnceTests: XCTestCase {
         XCTAssertFalse(store.isRunning)
     }
 
-    /// Whatever happens in between, in any order. `RUN_ONCE_SEEDS`: more orders than the usual, from `RUN_ONCE_FIRST` on.
-    func testNoOrderOfActionsRunsAPlannedTimeTwice() async throws {
-        struct What: Hashable { var due: Date, prompt: String }
-        struct Random: RandomNumberGenerator {  // the same orders on each run
-            var state: UInt64
-            mutating func next() -> UInt64 {
-                state &+= 0x9E37_79B9_7F4A_7C15
-                var z = state
-                z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-                z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-                return z ^ (z >> 31)
+    private func restarted(_ launcher: Launcher) -> Store {
+        launcher.pending = launcher.pending.map { ("gone", $0.answer) }
+        return makeStore(launcher)
+    }
+    private func command(_ args: String...) -> Int32 {
+        CLI.run(args, store: ReminderStore(url: url, repair: false), env: ["HOME": folder.path], now: clock, clock: { self.clock }).status
+    }
+    private func runFromHistory(_ store: Store) throws -> Task<String?, Never> {
+        let r = try XCTUnwrap(store.reminder(id))
+        return try XCTUnwrap(store.run(id, historyDue: String(ReminderNotices.seconds(r.dueAt))))
+    }
+    private func everyMinute(left: Int?) throws -> Reminder {
+        var r = row(id, due: 120)
+        r.repeating = Repeat(.cron(try Cron("* * * * *")), left: left)
+        return r
+    }
+
+    /// The file keeps whole seconds: a snooze to the second that had its run is none.
+    func testASnoozeCannotReturnToTheSameSecond() async throws {
+        let (store, launcher) = begin()
+        clock = at(2)
+        await pass(store)
+        launcher.answer(id)
+        try await ended(store)
+        clock = at(2).addingTimeInterval(0.1)
+        XCTAssertEqual(command("reopen", id), 0)
+        let until = ISO8601DateFormatter().string(from: at(2)).replacingOccurrences(of: "Z", with: ".900Z")
+        XCTAssertNotEqual(command("snooze", id, "--at", until), 0)
+        clock = at(2.5)
+        await pass(makeStore(launcher))
+        XCTAssertEqual(launcher.started.count, 1)
+        XCTAssertNil(saved()?.snoozedUntil)
+        await finish(launcher)
+    }
+
+    /// An edit to the same second, with another fraction, is no move: what was snoozed or handled stays so.
+    func testAnEditWithinTheSameSecondIsNoMove() async throws {
+        let (store, launcher) = begin()
+        let run = try XCTUnwrap(store.run(id))
+        await settled()
+        edit(store) { $0.prompt = "Second" }
+        launcher.answer(id)
+        _ = await run.value
+        edit(store) { $0.dueAt = self.at(2).addingTimeInterval(0.4) }
+        clock = at(2)
+        await pass(makeStore(launcher))
+        XCTAssertEqual(launcher.started.count, 1)
+        await finish(launcher)
+    }
+
+    /// Undo of a move, when the time the repeat then comes to has just passed and had its run: it was one of the `--times`.
+    func testUndoCountsAPassedTimeThatRan() async throws {
+        var r = try everyMinute(left: 1)
+        r.ranTimes = [at(3)]
+        seed([r])
+        let launcher = Launcher(), store = makeStore(launcher)
+        edit(store) { $0.dueAt = self.at(10) }
+        clock = at(3).addingTimeInterval(5)
+        store.undoManager.undo()
+        XCTAssertEqual(saved()?.dueAt, at(3))
+        XCTAssertEqual(saved()?.lastRunFor, at(3))
+        clock = at(4)
+        await pass(store)
+        XCTAssertEqual(saved()?.repeating?.left, 0)
+        await finish(launcher)
+    }
+
+    /// Done or Dismiss while it runs early, then reopened before its time, also when a quit cut the run off.
+    func testAnEarlyRunMarksAReminderThatWasClosed() async throws {
+        for status in [ReminderStatus.done, .dismissed] {
+            for crash in [false, true] {
+                clock = noon
+                let (store, launcher) = begin()
+                let run = try XCTUnwrap(store.run(id))
+                await settled()
+                grouped(store) { store.close([id], status) }
+                if !crash {
+                    launcher.answer(id)
+                    _ = await run.value
+                    XCTAssertEqual(saved()?.status, status)
+                    XCTAssertEqual(saved()?.closedBy, "user")
+                }
+                let after = restarted(launcher)
+                grouped(after) { after.reopen([id]) }
+                clock = at(2)
+                await pass(after)
+                XCTAssertEqual(launcher.started.count, 1, "\(status), crash: \(crash)")
+                XCTAssertEqual(after.panelDue.map(\.id), [id], "\(status), crash: \(crash)")
+                await finish(launcher)
             }
         }
+    }
+
+    /// Closed while it runs, deleted and brought back, and the app quits before or after that.
+    func testAClosedReminderKeepsItsCutOffRun() async throws {
+        for quitsFirst in [false, true] {
+            clock = noon
+            let (store, launcher) = begin()
+            _ = try XCTUnwrap(store.run(id))
+            await settled()
+            grouped(store) { store.close([id], .dismissed) }
+            let middle = quitsFirst ? restarted(launcher) : store
+            grouped(middle) { middle.delete([id]) }
+            middle.undoManager.undo()
+            let after = restarted(launcher)
+            grouped(after) { after.reopen([id]) }
+            clock = at(2)
+            await pass(after)
+            XCTAssertEqual(launcher.started.count, 1, "quits first: \(quitsFirst)")
+            await finish(launcher)
+        }
+    }
+
+    /// It ran, or a quit cut it off; reopened, snoozed, dismissed and reopened again, it still had its run.
+    func testASnoozeAfterAReopenForgetsNoRun() async throws {
+        for crash in [false, true] {
+            clock = noon
+            let (store, launcher) = begin()
+            clock = at(2)
+            await pass(store)
+            if crash { grouped(store) { store.close([id], .dismissed) } } else { launcher.answer(id); try await ended(store) }
+            var after = restarted(launcher)
+            grouped(after) { after.reopen([id]) }
+            XCTAssertEqual(command("snooze", id, "--in", "10m"), 0)
+            XCTAssertEqual(command("dismiss", id), 0)
+            XCTAssertEqual(command("reopen", id), 0)
+            after = restarted(launcher)
+            await pass(after)
+            XCTAssertEqual(launcher.started.count, 1, "crash: \(crash)")
+            await finish(launcher)
+        }
+    }
+
+    /// Snoozed while it runs by itself, then closed and reopened: the snooze is off, and its planned time had its run.
+    func testASnoozeDuringItsRunKeepsTheRunOfItsTime() async throws {
+        for crash in [false, true] {
+            clock = noon
+            let (store, launcher) = begin()
+            clock = at(2)
+            await pass(store)
+            XCTAssertEqual(command("snooze", id, "--in", "10m"), 0)
+            store.tick()
+            clock = at(2).addingTimeInterval(5)
+            if !crash {
+                launcher.answer(id)
+                try await ended(store)
+            }
+            XCTAssertEqual(command("dismiss", id), 0)
+            XCTAssertEqual(command("reopen", id), 0)
+            let after = restarted(launcher)
+            await pass(after)
+            XCTAssertEqual(launcher.started.count, 1, "crash: \(crash)")
+            XCTAssertEqual(after.panelDue.map(\.id), [id], "crash: \(crash)")
+            await finish(launcher)
+        }
+    }
+
+    /// The snooze itself still gets its own run, and can be undone.
+    func testASnoozeDuringItsRunCanBeUndone() async throws {
+        let (store, launcher) = begin()
+        clock = at(2)
+        await pass(store)
+        grouped(store) { store.change("Snooze") { [id, clock] list in
+            if case .success(let r) = list[0].snoozed(until: self.at(12), now: clock) { list[0] = r }
+            XCTAssertEqual(list[0].id, id)
+        } }
+        launcher.answer(id)
+        try await ended(store)
+        XCTAssertEqual(saved()?.lastRunFor, at(2))
+        store.undoManager.undo()
+        XCTAssertNil(saved()?.snoozedUntil)
+        await pass(makeStore(launcher))
+        XCTAssertEqual(launcher.started.count, 1)
+        store.undoManager.redo()
+        XCTAssertEqual(saved()?.snoozedUntil, at(12))
+        XCTAssertEqual(saved()?.lastRunFor, at(2))
+        clock = at(12)
+        await pass(makeStore(launcher))
+        XCTAssertEqual(launcher.started.count, 2)
+        await finish(launcher)
+    }
+
+    /// Done early, the next one of the series run early, then Undo of the Done: the series remembers that run.
+    func testUndoOfDoneKeepsTheRunOfTheNext() async throws {
+        seed([try everyMinute(left: 2)])
+        let launcher = Launcher(), store = makeStore(launcher)
+        grouped(store) { store.close([id], .done) }
+        let next = try XCTUnwrap(store.reminders.first { $0.id != id })
+        XCTAssertEqual(next.dueAt, at(3))
+        let run = try XCTUnwrap(store.run(next.id))
+        await settled()
+        store.change(nil) { list in list[list.firstIndex { $0.id == next.id }!].prompt = "Second" }
+        launcher.answer(next.id)
+        _ = await run.value
+        store.change(nil) { list in list[list.firstIndex { $0.id == next.id }!].prompt = "Check example" }
+        store.undoManager.undo()
+        XCTAssertEqual(store.reminders.map(\.id), [id])
+        let after = makeStore(launcher)
+        for minutes in [2, 3.0] {
+            clock = at(minutes)
+            await pass(after)
+            if !launcher.pending.isEmpty { launcher.answer(id, "Example failure"); await settled() }
+        }
+        XCTAssertEqual(launcher.started.map(\.dueAt), [at(3), at(2)])
+        await finish(launcher)
+    }
+
+    /// While the next one runs, Undo of the Done waits, and can be tried again after it.
+    func testUndoOfDoneWaitsForTheNextToEnd() async throws {
+        for fails in [false, true] {
+            clock = noon
+            seed([try everyMinute(left: 1)])
+            let launcher = Launcher(), store = makeStore(launcher)
+            grouped(store) { store.close([id], .done) }
+            let next = try XCTUnwrap(store.reminders.first { $0.id != id })
+            let run = try XCTUnwrap(store.run(next.id))
+            await settled()
+            store.undoManager.undo()
+            await settled()
+            XCTAssertNotNil(store.reminder(next.id))
+            XCTAssertEqual(saved()?.status, .done)
+            launcher.answer(next.id, fails ? "Example failure" : nil)
+            _ = await run.value
+            XCTAssertTrue(store.undoManager.canUndo)
+            store.undoManager.undo()
+            XCTAssertEqual(saved()?.status, fails ? .scheduled : .done)
+            XCTAssertEqual(store.reminder(next.id) == nil, fails)
+            await finish(launcher)
+        }
+    }
+
+    /// A dismissed reminder runs once from the notification history: after a reopen, a quit during the run and Undo too.
+    func testADismissedReminderRunsOnceFromTheHistory() async throws {
+        for snoozes in [false, true] {
+            for during in ["", "reopen", "command", "quit", "quit after reopen"] {
+                let scene = "snoozed: \(snoozes), \(during)"
+                clock = noon
+                seed([row(id, due: 120)])
+                let launcher = Launcher(), store = makeStore(launcher)
+                store.fixtureAllowsAutomaticRuns = false
+                clock = at(2)
+                await pass(store)
+                if snoozes { XCTAssertEqual(command("snooze", id, "--in", "10m"), 0); store.tick() }
+                grouped(store) { store.close([id], .dismissed) }
+                store.fixtureAllowsAutomaticRuns = true
+                let run = try runFromHistory(store)
+                await settled()
+                XCTAssertEqual(launcher.started.count, 1, scene)
+                if during.hasSuffix("reopen") { grouped(store) { store.reopen([id]) } }
+                if during == "command" { XCTAssertEqual(command("reopen", id), 0) }
+                await pass(store)
+                if !during.hasPrefix("quit") {
+                    launcher.answer(id)
+                    _ = await run.value
+                    await pass(store)
+                }
+                let after = restarted(launcher)
+                await pass(after)
+                if after.reminder(id)?.status != .scheduled { grouped(after) { after.reopen([id]) } }
+                for minutes in [3, 13.0] {
+                    clock = at(minutes)
+                    await pass(after)
+                }
+                XCTAssertEqual(launcher.started.count, 1, scene)
+                XCTAssertEqual(after.panelDue.map(\.id), [id], scene)
+                await finish(launcher)
+            }
+        }
+    }
+
+    /// Whatever happens in between, in any order. `RUN_ONCE_SEEDS`: more orders than the usual, from `RUN_ONCE_FIRST` on.
+    func testNoOrderOfActionsRunsAPlannedTimeTwice() async throws {
+        struct What: Hashable { var due: Date, fire: Date }
         let often = ["run", "run", "run", "move", "move", "prompt", "delete", "dismiss", "done", "undo", "undo", "undo", "undo", "undo", "redo",
-                     "end", "end", "end", "fail", "snooze", "wait", "wait", "wait", "wait", "restart", "end other", "auto", "auto", "move back", "move back"]
+                     "end", "end", "end", "fail", "snooze", "wait", "wait", "wait", "wait", "restart", "end other", "auto", "auto", "move back", "move back",
+                     "reopen", "reopen", "run closed", "run closed", "run shown", "command reopens", "command dismisses", "undo, restart", "move in a run", "command moves in a run"]
         let seeds = ProcessInfo.processInfo.environment["RUN_ONCE_SEEDS"].flatMap(UInt64.init) ?? 200
-        var byItself = 0
+        var byItself = 0, fromHistory = 0, reopened = 0
         let first = ProcessInfo.processInfo.environment["RUN_ONCE_FIRST"].flatMap(UInt64.init) ?? 0
         for seed in first..<first + seeds {
             var random = Random(state: seed)
@@ -765,28 +1026,52 @@ final class RunOnceTests: XCTestCase {
             self.seed([row(id, due: 60), row("bbbb0002", due: TimeInterval(Int.random(in: 20..<400, using: &random)))])
             let launcher = Launcher()
             var store = makeStore(launcher)
-            var story: [String] = [], had: Set<What> = [], wrong: String?
-            var now: (what: What, snoozed: Bool)?
+            var story: [String] = [], had: Set<What> = [], lost: Set<What> = [], wrong: String?
+            var now: What?
             var times: Set<Date> = [noon.addingTimeInterval(60)]
             launcher.onStart = { [id] r in
                 guard r.id == id else { return story.append("OTHER") }
-                let what = What(due: r.dueAt, prompt: r.prompt), automatic = store.runningAutomatically.contains(id)
-                story.append("\(automatic ? "RAN BY ITSELF" : "RAN") \(Int(r.dueAt.timeIntervalSince(self.noon))) \(r.prompt)")
+                let what = What(due: r.dueAt, fire: r.fireAt), automatic = store.runningAutomatically.contains(id)
+                story.append("\(automatic ? "RAN BY ITSELF" : "RAN") \(Int(r.dueAt.timeIntervalSince(self.noon)))/\(Int(r.fireAt.timeIntervalSince(self.noon))) \(r.prompt)")
                 if automatic { byItself += 1 }
-                if automatic, had.contains(what) { wrong = "twice" }
-                had.remove(what)  // a click: the user decided
-                now = (what, false)
+                if automatic, had.contains(what) || lost.contains(what) { wrong = "twice" }
+                lost.remove(what)  // a click: the user decided
+                now = what
             }
             for step in 0..<40 where wrong == nil {
                 let before = byItself
                 let action = often.randomElement(using: &random)!
                 story.append(action)
+                let current = store.reminder(id)
+                func newTime(_ range: Range<Int>) -> Date {  // never the same time twice
+                    var due = clock.addingTimeInterval(TimeInterval(Int.random(in: range, using: &random)))
+                    while !times.insert(due).inserted { due.addTimeInterval(1) }
+                    return due
+                }
                 switch action {
                 case "run": _ = store.run(id)
                 case "move":
-                    var due = clock.addingTimeInterval(TimeInterval(Int.random(in: 1..<200, using: &random)))
-                    while !times.insert(due).inserted { due.addTimeInterval(1) }  // never the same time twice
+                    let due = newTime(1..<200)
                     edit(store) { $0.dueAt = due }
+                case "move in a run":
+                    guard now != nil else { break }
+                    let due = newTime(100..<500)
+                    edit(store) { ($0.dueAt, $0.prompt) = (due, "Prompt \(step)") }
+                case "command moves in a run":
+                    guard now != nil, current?.status == .scheduled else { break }
+                    _ = command("edit", id, "--at", ISO8601DateFormatter().string(from: newTime(100..<500)), "--prompt", "Prompt \(step)")
+                case "reopen":
+                    guard current.map({ $0.status != .scheduled }) == true else { break }
+                    grouped(store) { store.reopen([id]) }
+                    reopened += 1
+                case "command reopens": _ = command("reopen", id)
+                case "command dismisses":
+                    guard now != nil, current?.status == .scheduled else { break }
+                    _ = command("dismiss", id)
+                    if Bool.random(using: &random) { _ = command("reopen", id) }
+                case "run closed", "run shown":
+                    guard let current, action == "run closed" ? current.canRunFromHistory : [.due, .snoozed].contains(current.state(now: clock)) else { break }
+                    if store.run(id, historyDue: String(ReminderNotices.seconds(current.dueAt))) != nil, action == "run closed" { fromHistory += 1 }
                 case "move back":
                     if let due = times.filter({ $0 > clock }).sorted().randomElement(using: &random) { edit(store) { $0.dueAt = due } }
                 case "prompt": edit(store) { $0.prompt = "Prompt \(step)" }
@@ -797,7 +1082,7 @@ final class RunOnceTests: XCTestCase {
                 case "undo": if store.undoManager.canUndo { store.undoManager.undo() }
                 case "redo": if store.undoManager.canRedo { store.undoManager.redo() }
                 case "end", "fail":
-                    if action == "end", let now, !now.snoozed { had.insert(now.what) }
+                    if action == "end", let now { had.insert(now) }
                     if now != nil { launcher.answer(id, action == "end" ? nil : "Example failure") }
                     now = nil
                     await settled()  // what waited for this result starts in this step, not in the next one
@@ -810,22 +1095,95 @@ final class RunOnceTests: XCTestCase {
                     grouped(store) { store.change("Snooze") { [id, clock] list in
                         if let i = list.firstIndex(where: { $0.id == id }), case .success(let r) = list[i].snoozed(until: until, now: clock) { list[i] = r }
                     } }
-                    had = []  // the user asks for it once more
-                    now?.snoozed = true
                 case "wait": clock.addTimeInterval(TimeInterval(Int.random(in: 1..<90, using: &random)))
+                case "undo, restart" where now == nil: break
                 default:  // what ran now never gets an answer, and nobody knows how far it came
-                    if let now { had.insert(now.what) }
+                    if action == "undo, restart", store.undoManager.canUndo { store.undoManager.undo() }
+                    if let now { lost.insert(now) }
                     now = nil
                     store = makeStore(launcher)
                     launcher.pending = launcher.pending.map { ("gone", $0.answer) }
                 }
                 await pass(store)
-                if action == "undo" || action == "redo", byItself != before { wrong = "started by Undo" }
+                if action.hasPrefix("undo") || action == "redo", byItself != before { wrong = "started by Undo" }
             }
             XCTAssertNil(wrong, "seed \(seed): \(story.joined(separator: ", "))")
             launcher.end()
             await settled()
         }
         XCTAssertGreaterThan(byItself, Int(seeds) / 6, "too few automatic runs to say anything")
+        XCTAssertGreaterThan(min(fromHistory, reopened), Int(seeds) / 20, "too few runs from the history to say anything")
+    }
+
+    /// A run from the history, and then one of five stories, with the app looking at the file in between or not: each time of the
+    /// repeat has one run at most, and the time after it is not lost.
+    func testNoOrderOfAHistoryRunRunsATimeTwice() async throws {
+        let seeds = ProcessInfo.processInfo.environment["RUN_ONCE_SEEDS"].flatMap(UInt64.init) ?? 50
+        let first = ProcessInfo.processInfo.environment["RUN_ONCE_FIRST"].flatMap(UInt64.init) ?? 0
+        for seed in first..<first + seeds {
+            var random = Random(state: seed)
+            let order = Int(seed % 5) + 1, day = 86_400.0, due = at(2)
+            clock = noon
+            var r = row(id, due: 120)
+            if order > 1 { r.repeating = Repeat(.every(1, .d), left: 1) }
+            self.seed([r])
+            let launcher = Launcher()
+            var store = makeStore(launcher), shown: Set<Date> = []
+            func look(_ seconds: TimeInterval) async {
+                clock = due.addingTimeInterval(seconds)
+                await pass(store)
+                shown.formUnion(store.panelDue.filter { $0.id == id }.map(\.dueAt))
+            }
+            func answer() async {
+                launcher.answer(id)
+                await settled()
+            }
+            store.fixtureAllowsAutomaticRuns = false
+            await look(0)
+            if order == 1 { XCTAssertEqual(command("snooze", id, "--in", "2m"), 0) }
+            if order >= 3 { grouped(store) { store.close([id], .dismissed) } }
+            store.tick()
+            store.fixtureAllowsAutomaticRuns = true
+            _ = try runFromHistory(store)
+            await settled()
+            if Bool.random(using: &random) { await look(1) }
+            switch order {
+            case 1, 2:
+                XCTAssertEqual(command("dismiss", id), 0)
+                if order == 1 { XCTAssertEqual(command("reopen", id), 0) }
+            case 3:
+                XCTAssertEqual(command("reopen", id), 0)
+                store = restarted(launcher)
+            case 4: grouped(store) { store.delete([id]) }
+            default: grouped(store) { store.reopen([id]) }
+            }
+            if Bool.random(using: &random) { await look(order == 5 ? day + 3 : 2) }
+            if order != 3 { await answer() }
+            if order == 2 { XCTAssertEqual(command("reopen", id), 0) }
+            if order == 4 { store.undoManager.undo() }
+            if order == 4, store.reminder(id)?.status != .scheduled { grouped(store) { store.reopen([id]) } }
+            for time in order == 1 ? [60, 130, 200] : [day, 2 * day] {
+                await look(time + TimeInterval(Int.random(in: 15..<30, using: &random)))
+                if Bool.random(using: &random) { store = restarted(launcher) } else { await answer() }
+            }
+            let ran = launcher.started.map(\.dueAt)
+            XCTAssertEqual(ran.count, Set(ran).count, "seed \(seed), story \(order): \(ran)")
+            if order == 1 { XCTAssertEqual(ran, [due], "seed \(seed)") }
+            if order > 1 { XCTAssertTrue(ran.contains(due + day) || shown.contains(due + day), "seed \(seed), story \(order): \(ran)") }
+            launcher.end()
+            await settled()
+        }
+    }
+}
+
+/// The same orders on each run.
+private struct Random: RandomNumberGenerator {
+    var state: UInt64
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
     }
 }

@@ -283,6 +283,13 @@ extension VectorTests {
             try change("edited", "move a time that had its run", ranEarly, ["patch": ["dueAt": stamp(at(60))]], ranEarly.edited(now: now, home: home.path) { $0.dueAt = self.at(60) })
             let launchedEarly = try future.launched(sessionID: session, now: now).get()
             try change("reopened", "launched before its time", launchedEarly, [:], launchedEarly.reopened())
+            try change("snoozed", "to the second that has come", due, ["until": stamp(now)], due.snoozed(until: now, now: now))
+            let closedEarly = try ranEarly.closed(.dismissed, by: writer, now: now).get()
+            try change("reopened", "closed during its early run", closedEarly, [:], closedEarly.reopened())
+            var snoozedInRun = try due.snoozed(until: at(900), now: now).get()
+            snoozedInRun.lastRunFor = due.dueAt
+            snoozedInRun = try snoozedInRun.closed(.dismissed, by: writer, now: now).get()
+            try change("reopened", "snoozed during its run, then closed", snoozedInRun, [:], snoozedInRun.reopened())
             // Moved away from a time that had its run and back, in two edits: a restart between them changes nothing.
             let movedAway = try ranEarly.edited(now: now, home: home.path) { $0.dueAt = self.at(60) }.get()
             try change("edited", "back to a time that had its run", movedAway, ["patch": ["dueAt": stamp(ranEarly.dueAt)]],
@@ -368,6 +375,19 @@ extension VectorTests {
                 var output = [moved]
                 let handled = Reminder.handleDue(&output, now: now, allowed: true, maxRuns: 5, calendar: calendar())
                 cases.append(record("handleDue \(name)", ["operation": "handleDue", "reminders": try stored([moved]), "now": stamp(now), "allowed": true, "maxRuns": 5, "zone": utc],
+                                    ["reminders": try stored(output), "runs": handled.runs, "skipped": handled.skipped]))
+            }
+            // Slept through: a slot that had its run uses up one of the `--times`, the last one stays; off the schedule it is no slot.
+            let between = try XCTUnwrap(rolling.repeating?.next(after: rolling.dueAt, now: rolling.dueAt, calendar: calendar()))
+            XCTAssertLessThan(between, slot[0].dueAt)
+            for (name, ran, left) in [("past a time that had its run", between, 2), ("onto the last one, which had its run", between, 0),
+                                      ("past a run off the schedule", between.addingTimeInterval(60), 2)] {
+                var moved = rolling
+                moved.repeating?.left = left
+                (moved.auto, moved.ranTimes) = (true, [ran])
+                var output = [moved]
+                let handled = Reminder.handleDue(&output, now: now, allowed: true, maxRuns: 5, calendar: calendar())
+                cases.append(record("handleDue rolls \(name)", ["operation": "handleDue", "reminders": try stored([moved]), "now": stamp(now), "allowed": true, "maxRuns": 5, "zone": utc],
                                     ["reminders": try stored(output), "runs": handled.runs, "skipped": handled.skipped]))
             }
             var closing = rolling

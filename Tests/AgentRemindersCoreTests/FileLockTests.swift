@@ -25,6 +25,24 @@ final class FileLockTests: XCTestCase {
         XCTAssertEqual(saved.title, "Changed meanwhile")
     }
 
+    /// The input ends after the new time has come: refused, as if the command had begun then.
+    func testEditLooksAtTheClockAfterItsInput() {
+        let url = file, due = t0.addingTimeInterval(60)
+        var original = reminder(action: .new, cwd: home.app)
+        original.dueAt = t0.addingTimeInterval(600)
+        ReminderStore(url: url).mutate { $0.reminders = [original] }
+        let before = ReminderStore(url: url).load().reminders
+        var clock = t0
+        let result = CLI.run(["edit", "aaaa0001", "--at", ISO8601DateFormatter().string(from: due), "--prompt-file", "-"],
+                             store: ReminderStore(url: url, repair: false), env: home.env, now: t0, clock: { clock }, stdin: {
+            clock = due.addingTimeInterval(5)
+            return Data("The new prompt".utf8)
+        })
+        XCTAssertEqual(result.status, 2)
+        XCTAssertTrue(result.error.contains("in the past"), result.error)
+        XCTAssertEqual(ReminderStore(url: url).load().reminders, before)
+    }
+
     /// An agent's sandbox: reading works, writing does not. The command says what to ask for; the exit code stays.
     func testAFolderItMayNotWriteToTellsAnAgentToAsk() throws {
         let fm = FileManager.default, folder = file.deletingLastPathComponent()

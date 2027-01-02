@@ -4352,6 +4352,150 @@
     },
     {
       "expected" : {
+        "error" : "the snooze time is in the past"
+      },
+      "input" : {
+        "home" : "{home}",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "snoozed",
+        "params" : {
+          "until" : "2027-01-15T08:00:00Z"
+        },
+        "reminder" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "snoozed to the second that has come"
+    },
+    {
+      "expected" : {
+        "reminder" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T09:00:00Z",
+          "handledAt" : "2027-01-15T09:00:00Z",
+          "id" : "abcd0001",
+          "lastRunFor" : "2027-01-15T09:00:00Z",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "input" : {
+        "home" : "{home}",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "reopened",
+        "params" : {
+
+        },
+        "reminder" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedAt" : "2027-01-15T08:00:00Z",
+          "closedBy" : "example-agent",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T09:00:00Z",
+          "id" : "abcd0001",
+          "lastRunFor" : "2027-01-15T09:00:00Z",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "dismissed",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "reopened closed during its early run"
+    },
+    {
+      "expected" : {
+        "reminder" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "handledAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lastRunFor" : "2027-01-15T06:00:00Z",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "input" : {
+        "home" : "{home}",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "reopened",
+        "params" : {
+
+        },
+        "reminder" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedAt" : "2027-01-15T08:00:00Z",
+          "closedBy" : "example-agent",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lastRunFor" : "2027-01-15T06:00:00Z",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "snoozedUntil" : "2027-01-15T08:15:00Z",
+          "status" : "dismissed",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "reopened snoozed during its run, then closed"
+    },
+    {
+      "expected" : {
         "reminder" : {
           "action" : "remind",
           "agent" : "claude",
@@ -11696,6 +11840,245 @@
         "zone" : "UTC"
       },
       "name" : "handleDue rolls past a later run mark"
+    },
+    {
+      "expected" : {
+        "reminders" : [
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : true,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T08:00:00Z",
+            "handledAt" : "2027-01-15T08:00:00Z",
+            "id" : "abcd0001",
+            "lateRules" : [
+
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "ranTimes" : [
+              "2027-01-15T07:00:00Z"
+            ],
+            "repeating" : {
+              "count" : 1,
+              "left" : 1,
+              "unit" : "h"
+            },
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          }
+        ],
+        "runs" : [
+          "abcd0001"
+        ],
+        "skipped" : [
+
+        ]
+      },
+      "input" : {
+        "allowed" : true,
+        "maxRuns" : 5,
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "handleDue",
+        "reminders" : [
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : true,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T06:00:00Z",
+            "handledAt" : "2027-01-15T06:01:40Z",
+            "id" : "abcd0001",
+            "lateRules" : [
+
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "ranTimes" : [
+              "2027-01-15T07:00:00Z"
+            ],
+            "repeating" : {
+              "count" : 1,
+              "left" : 2,
+              "unit" : "h"
+            },
+            "seenAt" : "2027-01-15T06:03:20Z",
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          }
+        ],
+        "zone" : "UTC"
+      },
+      "name" : "handleDue rolls past a time that had its run"
+    },
+    {
+      "expected" : {
+        "reminders" : [
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : true,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T07:00:00Z",
+            "handledAt" : "2027-01-15T07:00:00Z",
+            "id" : "abcd0001",
+            "lastRunFor" : "2027-01-15T07:00:00Z",
+            "lateRules" : [
+
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "ranTimes" : [
+              "2027-01-15T07:00:00Z"
+            ],
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          }
+        ],
+        "runs" : [
+
+        ],
+        "skipped" : [
+
+        ]
+      },
+      "input" : {
+        "allowed" : true,
+        "maxRuns" : 5,
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "handleDue",
+        "reminders" : [
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : true,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T06:00:00Z",
+            "handledAt" : "2027-01-15T06:01:40Z",
+            "id" : "abcd0001",
+            "lateRules" : [
+
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "ranTimes" : [
+              "2027-01-15T07:00:00Z"
+            ],
+            "repeating" : {
+              "count" : 1,
+              "left" : 0,
+              "unit" : "h"
+            },
+            "seenAt" : "2027-01-15T06:03:20Z",
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          }
+        ],
+        "zone" : "UTC"
+      },
+      "name" : "handleDue rolls onto the last one, which had its run"
+    },
+    {
+      "expected" : {
+        "reminders" : [
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : true,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T08:00:00Z",
+            "handledAt" : "2027-01-15T08:00:00Z",
+            "id" : "abcd0001",
+            "lateRules" : [
+
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "ranTimes" : [
+              "2027-01-15T07:01:00Z"
+            ],
+            "repeating" : {
+              "count" : 1,
+              "left" : 2,
+              "unit" : "h"
+            },
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          }
+        ],
+        "runs" : [
+          "abcd0001"
+        ],
+        "skipped" : [
+
+        ]
+      },
+      "input" : {
+        "allowed" : true,
+        "maxRuns" : 5,
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "handleDue",
+        "reminders" : [
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : true,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T06:00:00Z",
+            "handledAt" : "2027-01-15T06:01:40Z",
+            "id" : "abcd0001",
+            "lateRules" : [
+
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "ranTimes" : [
+              "2027-01-15T07:01:00Z"
+            ],
+            "repeating" : {
+              "count" : 1,
+              "left" : 2,
+              "unit" : "h"
+            },
+            "seenAt" : "2027-01-15T06:03:20Z",
+            "status" : "scheduled",
+            "title" : "Check the sample"
+          }
+        ],
+        "zone" : "UTC"
+      },
+      "name" : "handleDue rolls past a run off the schedule"
     },
     {
       "expected" : [

@@ -289,6 +289,8 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
     /// Snooze: only a due reminder.
     public func snoozed(until date: Date, now: Date) -> Result<Reminder, Refusal> {
         guard state(now: now) == .due else { return .failure(status == .scheduled ? .notDue : .notScheduled(status)) }
+        // As the file keeps it: in the same second it would be the time that has come already.
+        guard !ReminderNotices.sameTime(date, now) else { return .failure(.invalid("the snooze time is in the past")) }
         var r = self
         r.snoozedUntil = date
         r.handledAt = nil  // a new fire; also after the clock was set back past the last handling
@@ -486,7 +488,10 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         r.closedAt = nil
         r.closedBy = ""
         r.snoozedUntil = nil
-        if closedBy == "launch", handledAt.map({ $0 < dueAt }) ?? true { (r.handledAt, r.lastRunFor) = (dueAt, dueAt) }  // started early: it had its run
+        // It had its run: closed by one that started early, or closed while it ran or after that (the snooze it ran for is off).
+        if claim == .running || claim == .unknown, lastRunFor == nil { r.lastRunFor = dueAt }
+        let hadRun = closedBy == "launch" || r.lastRunFor.map { $0 >= dueAt } ?? false
+        if hadRun, handledAt.map({ $0 < dueAt }) ?? true { (r.handledAt, r.lastRunFor) = (dueAt, dueAt) }
         r.clearAgentMarks()
         return .success(r)
     }
@@ -497,13 +502,17 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         guard status == .scheduled else { return .failure(.notScheduled(status)) }
         var r = self
         change(&r)
-        if r.dueAt != dueAt {
+        let moved = !ReminderNotices.sameTime(r.dueAt, dueAt)
+        if !moved {
+            r.dueAt = dueAt  // the file keeps whole seconds: another fraction is no new time
+        } else {
+            r.dueAt = Date(timeIntervalSince1970: TimeInterval(ReminderNotices.seconds(r.dueAt)))  // checked and kept as the file has it
             (r.snoozedUntil, r.handledAt, r.claim, r.lastRunFor) = (nil, nil, nil, nil)  // a new fire, handled anew
             r.ranTimes = ranTimes
             r.rememberRun(of: self, now: now)
             r.recallRun()
         }
-        if let problem = r.problems(now: r.dueAt != dueAt ? now : nil, home: home).first { return .failure(.invalid(problem.message)) }
+        if let problem = r.problems(now: moved ? now : nil, home: home).first { return .failure(.invalid(problem.message)) }
         return .success(r)
     }
 
@@ -567,9 +576,18 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
     /// The latest slot not after `now` becomes the new fire: one fire however long the Mac slept, handled anew. It is the
     /// same occurrence moved, so `--times` is not used up, unless its command ran for it (and failed): that was one of its times.
     public mutating func roll(now: Date, calendar: Calendar) {
-        guard let latest = repeating?.latest(after: dueAt, notAfter: now, calendar: calendar), latest > fireAt else { return }
+        guard var latest = repeating?.latest(after: dueAt, notAfter: now, calendar: calendar), latest > fireAt else { return }
         if let left = repeating?.left, [lastRunAt, lastRunFor].contains(where: { $0.map { $0 >= dueAt } ?? false }) {
             guard left > 0 else { return repeating = nil }  // the last one failed: it stays due, for a click
+            repeating?.left = left - 1
+        }
+        // A slot that was slept through counts too when it had its run, as it does for a Mac that was awake.
+        for time in ranTimes ?? [] where time > fireAt && time < latest && time != lastRunFor {
+            guard let left = repeating?.left, repeating?.latest(after: dueAt, notAfter: time, calendar: calendar) == time else { continue }
+            guard left > 0 else {  // the last one: it stays there
+                (latest, repeating) = (time, nil)
+                break
+            }
             repeating?.left = left - 1
         }
         (dueAt, snoozedUntil, handledAt) = (latest, nil, nil)
@@ -580,8 +598,10 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
 
     /// Each done or expired occurrence that still repeats gets its successor: a new reminder at the first slot after its
     /// planned time and after `now` (no catch-up runs), unless `--until` or `--times` ended the series. The closed one stops
-    /// repeating. The app and the CLI call it in the same change that closed it (Undo takes both back).
-    public static func followSeries(_ reminders: inout [Reminder], now: Date, calendar: Calendar = .current) {
+    /// repeating. The app and the CLI call it in the same change that closed it (Undo takes both back). Returns whose successor each new one is.
+    @discardableResult
+    public static func followSeries(_ reminders: inout [Reminder], now: Date, calendar: Calendar = .current) -> [String: String] {
+        var parents: [String: String] = [:]
         for i in reminders.indices where reminders[i].repeating != nil && (reminders[i].status == .done || reminders[i].status == .expired) {
             let old = reminders[i]
             reminders[i].repeating = nil
@@ -596,7 +616,9 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
             r.ranTimes = ahead(old.ranTimes ?? [], after: now)
             r.recallRun()
             reminders.append(r)
+            parents[r.id] = old.id
         }
+        return parents
     }
 
     // MARK: Lists

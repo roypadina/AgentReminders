@@ -24,10 +24,11 @@ All notable changes to Agent Reminders are documented here. The format follows
 - A session whose agent is missing or fails right after its start is no longer marked done. Its pop-up shows the exit status.
 - Saving in the editor keeps what an agent changed in the meantime, and Run Now no longer runs a prompt the editor does not show. Turning on “Run automatically” is refused when the action has changed since you opened the editor.
 - Undo no longer brings back a reminder that an agent has deleted, or takes back a newer change or run.
-- A reminder you start early no longer runs a second time by itself when its time comes, also when you undo a change or edit its prompt after the start, or Agent Reminders closes before the run has ended. It waits for your click then. That also holds when you reopen it, or move it to another time and back, and after a restart.
+- A reminder you start early no longer runs a second time by itself when its time comes, also when you undo a change or edit its prompt after the start, or Agent Reminders closes before the run has ended. It waits for your click then. That also holds when you snooze or close it while it runs and reopen it later, when you run a dismissed one from the Notification History, when you move it to another time and back, and after a restart.
 - Undo and Redo start nothing. A reminder whose time passed while it was deleted, closed or moved comes back in a pop-up and waits for your click, also when it is set to run automatically.
-- Editing a repeating reminder while it runs no longer gives it one run more than `--times` allows.
-- `agent-reminders edit <id> --prompt-file -` no longer freezes the app and other commands while it waits for its text.
+- Editing a repeating reminder while it runs no longer gives it one run more than `--times` allows. A time that had its run early also counts when the Mac sleeps through it.
+- Undo of Mark as Done on a repeating reminder keeps in mind that its next time had its run. While that one is still running, Undo waits and can be tried again.
+- `agent-reminders edit <id> --prompt-file -` no longer freezes the app and other commands while it waits for its text, and refuses a new time that has passed by then.
 - The ntfy access token is sent only to the server you entered it for. After you change the server, enter the token for the new one.
 - Removing the Claude Code skill leaves other files in its folder, and the Codex note is refused, not guessed, when its markers in `AGENTS.md` are damaged.
 - Every damaged reminders file is kept. Before, a second one replaced the copy of the first.

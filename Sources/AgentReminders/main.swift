@@ -15,7 +15,7 @@ if CLI.isCLIInvocation(arguments, program: CommandLine.arguments[0]) {
     // or signals the app: it only asks whether one is running (not this process).
     let appRunning = { NSRunningApplication.runningApplications(withBundleIdentifier: "com.padina.agentreminders").contains { $0.processIdentifier != getpid() } }
     finish(CLI.run(arguments.isEmpty ? ["--help"] : arguments, store: ReminderStore(url: ReminderStore.defaultURL, repair: false), env: environment,
-                   now: Date(), appRunning: appRunning, installed: { $0.isInstalled },
+                   now: Date(), clock: { Date() }, appRunning: appRunning, installed: { $0.isInstalled },
                    settings: { LaunchSettings.saved() },
                    version: AppVersion.current))
 } else {
