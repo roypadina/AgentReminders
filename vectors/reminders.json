@@ -4505,6 +4505,65 @@
           "command" : "",
           "createdAt" : "2027-01-14T08:00:00Z",
           "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "exitStatus" : 1,
+          "handledAt" : "2027-01-15T06:00:00Z",
+          "id" : "abcd0001",
+          "lastRunAt" : "2027-01-15T06:00:00Z",
+          "lastRunFor" : "2027-01-15T06:00:00Z",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      },
+      "input" : {
+        "home" : "{home}",
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "reopened",
+        "params" : {
+
+        },
+        "reminder" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedAt" : "2027-01-15T08:00:00Z",
+          "closedBy" : "example-agent",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "exitStatus" : 1,
+          "id" : "abcd0001",
+          "lastRunAt" : "2027-01-15T06:00:00Z",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "",
+          "snoozedUntil" : "2027-01-15T08:15:00Z",
+          "status" : "dismissed",
+          "title" : "Check the sample"
+        }
+      },
+      "name" : "reopened failed at its time, snoozed, then closed"
+    },
+    {
+      "expected" : {
+        "reminder" : {
+          "action" : "remind",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
           "dueAt" : "2027-01-15T09:00:00Z",
           "handledAt" : "2027-01-15T09:00:00Z",
           "id" : "abcd0001",
@@ -12176,6 +12235,165 @@
         "zone" : "UTC"
       },
       "name" : "followSeries next time had its run"
+    },
+    {
+      "expected" : [
+        {
+          "action" : "new",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "handledAt" : "2027-01-15T06:01:40Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "Check this.\n",
+          "ranTimes" : [
+            "2027-01-15T07:00:00Z"
+          ],
+          "seenAt" : "2027-01-15T06:03:20Z",
+          "status" : "done",
+          "title" : "Check the sample"
+        },
+        {
+          "action" : "new",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-15T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}",
+          "dueAt" : "2027-01-15T09:00:00Z",
+          "id" : "{id}",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "Check this.\n",
+          "repeating" : {
+            "count" : 1,
+            "left" : 1,
+            "unit" : "h"
+          },
+          "status" : "scheduled",
+          "title" : "Check the sample"
+        }
+      ],
+      "input" : {
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "followSeries",
+        "reminders" : [
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : false,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T06:00:00Z",
+            "handledAt" : "2027-01-15T06:01:40Z",
+            "id" : "abcd0001",
+            "lateRules" : [
+
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "ranTimes" : [
+              "2027-01-15T07:00:00Z"
+            ],
+            "repeating" : {
+              "count" : 1,
+              "left" : 3,
+              "unit" : "h"
+            },
+            "seenAt" : "2027-01-15T06:03:20Z",
+            "status" : "done",
+            "title" : "Check the sample"
+          }
+        ],
+        "zone" : "UTC"
+      },
+      "name" : "followSeries past a time that had its run, left 3"
+    },
+    {
+      "expected" : [
+        {
+          "action" : "new",
+          "agent" : "claude",
+          "auto" : false,
+          "closedBy" : "",
+          "closeWhenDone" : false,
+          "command" : "",
+          "createdAt" : "2027-01-14T08:00:00Z",
+          "createdBy" : "example-agent",
+          "cwd" : "{home}",
+          "dueAt" : "2027-01-15T06:00:00Z",
+          "handledAt" : "2027-01-15T06:01:40Z",
+          "id" : "abcd0001",
+          "lateRules" : [
+
+          ],
+          "notes" : "",
+          "prompt" : "Check this.\n",
+          "ranTimes" : [
+            "2027-01-15T07:00:00Z"
+          ],
+          "seenAt" : "2027-01-15T06:03:20Z",
+          "status" : "done",
+          "title" : "Check the sample"
+        }
+      ],
+      "input" : {
+        "now" : "2027-01-15T08:00:00Z",
+        "operation" : "followSeries",
+        "reminders" : [
+          {
+            "action" : "new",
+            "agent" : "claude",
+            "auto" : false,
+            "closedBy" : "",
+            "closeWhenDone" : false,
+            "command" : "",
+            "createdAt" : "2027-01-14T08:00:00Z",
+            "createdBy" : "example-agent",
+            "cwd" : "{home}",
+            "dueAt" : "2027-01-15T06:00:00Z",
+            "handledAt" : "2027-01-15T06:01:40Z",
+            "id" : "abcd0001",
+            "lateRules" : [
+
+            ],
+            "notes" : "",
+            "prompt" : "Check this.\n",
+            "ranTimes" : [
+              "2027-01-15T07:00:00Z"
+            ],
+            "repeating" : {
+              "count" : 1,
+              "left" : 1,
+              "unit" : "h"
+            },
+            "seenAt" : "2027-01-15T06:03:20Z",
+            "status" : "done",
+            "title" : "Check the sample"
+          }
+        ],
+        "zone" : "UTC"
+      },
+      "name" : "followSeries past a time that had its run, left 1"
     },
     {
       "expected" : [

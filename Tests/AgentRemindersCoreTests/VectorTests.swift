@@ -290,6 +290,9 @@ extension VectorTests {
             snoozedInRun.lastRunFor = due.dueAt
             snoozedInRun = try snoozedInRun.closed(.dismissed, by: writer, now: now).get()
             try change("reopened", "snoozed during its run, then closed", snoozedInRun, [:], snoozedInRun.reopened())
+            snoozedInRun.lastRunFor = nil
+            (snoozedInRun.lastRunAt, snoozedInRun.exitStatus) = (due.dueAt, 1)
+            try change("reopened", "failed at its time, snoozed, then closed", snoozedInRun, [:], snoozedInRun.reopened())
             // Moved away from a time that had its run and back, in two edits: a restart between them changes nothing.
             let movedAway = try ranEarly.edited(now: now, home: home.path) { $0.dueAt = self.at(60) }.get()
             try change("edited", "back to a time that had its run", movedAway, ["patch": ["dueAt": stamp(ranEarly.dueAt)]],
@@ -400,6 +403,14 @@ extension VectorTests {
             Reminder.followSeries(&series, now: now, calendar: calendar())
             series[1].id = "{id}"
             cases.append(record("followSeries next time had its run", ["operation": "followSeries", "reminders": try stored([closing]), "now": stamp(now), "zone": utc], try stored(series)))
+            for left in [3, 1] {  // a slot that passed meanwhile and had its run is one of the `--times`
+                closing.repeating?.left = left
+                closing.ranTimes = [between]
+                series = [closing]
+                Reminder.followSeries(&series, now: now, calendar: calendar())
+                if series.count > 1 { series[1].id = "{id}" }
+                cases.append(record("followSeries past a time that had its run, left \(left)", ["operation": "followSeries", "reminders": try stored([closing]), "now": stamp(now), "zone": utc], try stored(series)))
+            }
             for (status, left, until) in [(ReminderStatus.done, 3, nil), (.done, 0, nil), (.expired, 3, nil),
                                            (.dismissed, 3, nil), (.scheduled, 3, nil), (.done, 3, now)] {
                 var old = rolling

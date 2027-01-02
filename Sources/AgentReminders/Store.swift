@@ -676,7 +676,8 @@ final class PatientUndoManager: UndoManager {
     /// for a reopen; snoozed meanwhile, it comes back once more, but not for the time that ran.
     private func countRun(_ notice: Reminder, in list: inout [Reminder]) {
         guard let i = list.firstIndex(where: { ReminderNotices.id($0) == ReminderNotices.id(notice) }) else { return }
-        if list[i].fireAt > notice.fireAt, !ReminderNotices.sameTime(list[i].fireAt, notice.fireAt) { list[i].lastRunFor = notice.fireAt } else { markRun(&list[i]) }
+        if list[i].fireAt <= notice.fireAt || ReminderNotices.sameTime(list[i].fireAt, notice.fireAt) { markRun(&list[i]) }
+        list[i].lastRunFor = notice.fireAt  // also when Undo took the snooze it ran for
     }
 
     /// Undo and Redo bring back a record from before its run ended.
@@ -684,7 +685,7 @@ final class PatientUndoManager: UndoManager {
         if hadRun.contains(ReminderNotices.Fire(r)) { return markRun(&r) }
         var planned = r
         planned.snoozedUntil = nil
-        if r.lastRunFor == nil, hadRun.contains(ReminderNotices.Fire(planned)) { r.lastRunFor = r.dueAt }
+        if r.lastRunFor.map({ $0 < r.dueAt }) ?? true, hadRun.contains(ReminderNotices.Fire(planned)) { r.lastRunFor = r.dueAt }
     }
 
     private func markRun(_ r: inout Reminder) {
@@ -696,10 +697,11 @@ final class PatientUndoManager: UndoManager {
     /// phone too when the reminder is set to send. `changed`: the reminder is not what ran any more (`earlierRunEnded`).
     private func finishAutomatic(_ id: String, ran: Bool = false, changed: Bool = false, notice: Reminder? = nil) {
         let wasAutomatic = runningAutomatically.remove(id) != nil
-        if reminder(id)?.claim != nil {
+        func isOfThisRun(_ r: Reminder) -> Bool { r.claim != nil && r.claim != .unknown }  // that is an earlier one, which a quit cut off
+        if reminder(id).map(isOfThisRun) == true {
             let fire = reminder(id).map(ReminderNotices.Fire.init)
             let release: (inout [Reminder]) -> Void = { [unowned self] list in
-                if let i = list.firstIndex(where: { $0.id == id && $0.claim != nil }), !runningAutomatically.contains(id) {
+                if let i = list.firstIndex(where: { $0.id == id && isOfThisRun($0) }), !runningAutomatically.contains(id) {
                     if changed || ReminderNotices.Fire(list[i]) != fire { list[i].claim = nil } else { settle(&list[i]) }  // a changed one can be due for its new time already
                 }
             }
@@ -927,15 +929,28 @@ final class PatientUndoManager: UndoManager {
                     file.reminders[i].ranTimes = (file.reminders[i].ranTimes ?? []) + (child.ranTimes ?? [])
                     file.reminders[i].rememberRun(of: child, now: nil)
                 }
+                // And the other way round with Redo.
+                for (child, parent) in parents {
+                    guard let i = file.reminders.firstIndex(where: { $0.id == child }), !before.contains(where: { $0.id == child }),
+                          let old = before.first(where: { $0.id == parent }) else { continue }
+                    file.reminders[i].ranTimes = (file.reminders[i].ranTimes ?? []) + (old.ranTimes ?? [])
+                    file.reminders[i].rememberRun(of: old, now: nil)
+                    file.reminders[i].recallRun()
+                }
                 for i in file.reminders.indices {
-                    guard case let old?? = records[file.reminders[i].id], let claim = old.claim, !claim.isInterrupted else { continue }
+                    guard case let old?? = records[file.reminders[i].id], old.claim?.isInterrupted != true else { continue }
                     let id = file.reminders[i].id
-                    let runs = store.running[id].map(ReminderNotices.Fire.init) == ReminderNotices.Fire(file.reminders[i])
-                    if store.runningAutomatically.contains(id) || runs { file.reminders[i].claim = claim }
-                    else { file.reminders[i].claim = nil }
+                    if store.running[id].map({ ReminderNotices.sameTime($0.dueAt, file.reminders[i].dueAt) }) == true {
+                        file.reminders[i].claim = .running  // also a closed one, or one snoozed meanwhile
+                    } else if let claim = old.claim {
+                        file.reminders[i].claim = store.runningAutomatically.contains(id) ? claim : nil
+                    }
                 }
                 // Undo and Redo start nothing. One that runs now goes on; one that had its run, or whose time has passed, comes back for a click.
                 let at = store.date()
+                for i in file.reminders.indices where records[file.reminders[i].id] != nil && file.reminders[i].status != .scheduled {
+                    if store.running[file.reminders[i].id] == nil { store.markKnownRun(&file.reminders[i]) }  // for a reopen
+                }
                 for i in file.reminders.indices where records[file.reminders[i].id] != nil && file.reminders[i].status == .scheduled {
                     var r = file.reminders[i]
                     defer { file.reminders[i] = r }
@@ -946,7 +961,7 @@ final class PatientUndoManager: UndoManager {
                         if running.runsTheSame(as: r) { continue }  // another action, which has not run: as below
                     } else { store.markKnownRun(&r) }
                     // Only its words changed, its turn is still to come, or a quit had cut it off: as it is.
-                    if running == nil && r.claim != nil || before.contains(where: { $0.status == .scheduled && ReminderNotices.Fire($0) == fire && $0.runsTheSame(as: r) }) { continue }
+                    if running == nil && r.claim != nil || before.contains(where: { $0.status == .scheduled && ReminderNotices.Fire($0) == fire && $0.runsTheSame(as: r) && $0.auto == r.auto }) { continue }
                     if running == nil, r.needsRoll(now: at) { r.roll(now: at, calendar: .current) }  // else after its run, which counts
                     guard r.needsHandling(now: at) else { continue }
                     // While another run goes on, nothing else looks at it: a later late rule must not start it then.

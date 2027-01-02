@@ -374,7 +374,7 @@ public enum CLI {
             let o = try parse(args, values: addValues, flags: addFlags.union(["remind-only", "no-close-when-done", "no-auto", "clear-late-rules", "no-repeat"]),
                               positional: 1, pairs: addPairs)
             guard !o.values.isEmpty || !o.flags.subtracting(["json"]).isEmpty || !o.pairs.isEmpty else { throw Usage(message: "edit needs at least one option to change") }
-            var id = o.positional[0]
+            var id = o.positional[0], waits = o.has("prompt-file") || o.has("run-file")
             let change = { (file: inout ReminderFile) throws -> Reminder in
                 let i = try index(id, in: file)
                 let r = file.reminders[i]
@@ -382,16 +382,17 @@ public enum CLI {
                 guard r.status == .scheduled else { throw Failure(message: "\(r.id): \(Reminder.Refusal.notScheduled(r.status).localizedDescription)") }
                 var changed = r
                 try apply(o, to: &changed, adding: false)
-                switch r.edited(now: o.has("in") || o.has("at") ? clock?() ?? now : nil, home: home, { $0 = changed }) {
+                switch r.edited(now: waits ? now : clock?() ?? now, home: home, { $0 = changed }) {
                 case .success(let edited): file.reminders[i] = edited
                 case .failure(let refusal): throw Usage(message: refusal.localizedDescription)
                 }
                 return file.reminders[i]
             }
             // First on a copy: an input that never closes must not hold the lock, which the app and every other command wait for.
-            if o.has("prompt-file") || o.has("run-file") {
+            if waits {
                 var copy = store.load()
                 _ = try change(&copy)
+                waits = false
             }
             let saved = try changeWithHistory(change)
             if o.has("json") { return try json(item(saved, warnAutomatic: true)) }
@@ -646,7 +647,7 @@ public enum CLI {
             let start = try time(o)
             if case let .cron(cron)? = r.repeating?.rule, o.has("cron") || start != nil {
                 // The first match at or after the start (a match on the start's own minute counts).
-                guard let first = cron.next(after: (start ?? now).addingTimeInterval(start == nil ? 0 : -1)) else {
+                guard let first = cron.next(after: (start ?? clock?() ?? now).addingTimeInterval(start == nil ? 0 : -1)) else {
                     throw Usage(message: "--cron \(cron.text) never matches")
                 }
                 r.dueAt = first

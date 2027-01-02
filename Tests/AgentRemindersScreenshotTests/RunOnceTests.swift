@@ -1011,6 +1011,213 @@ final class RunOnceTests: XCTestCase {
         }
     }
 
+    /// Deleted while it ran: what comes back is the closed record from before its run ended.
+    func testUndoOfDeleteKeepsTheRunOfAClosedOne() async throws {
+        let (store, launcher) = begin()
+        let task = try XCTUnwrap(store.run(id))
+        await settled()
+        grouped(store) { store.close([id], .dismissed) }
+        grouped(store) { store.delete([id]) }
+        launcher.answer(id)
+        _ = await task.value
+        store.undoManager.undo()
+        XCTAssertEqual(saved()?.status, .dismissed)
+        XCTAssertEqual(command("reopen", id), 0)
+        let after = restarted(launcher)
+        clock = at(2)
+        await pass(after)
+        XCTAssertEqual(launcher.started.map(\.dueAt), [at(2)])
+        await finish(launcher)
+    }
+
+    /// It failed at its time, which counts, and the snooze it was closed with is off again.
+    func testAFailedCommandIsNotRunAgainAfterASnoozeAndAReopen() async throws {
+        let count = folder.appendingPathComponent("count")
+        var r = row(id, due: 120)
+        (r.action, r.command, r.prompt) = (.command, "echo x >> '\(count.path)'; exit 23", "")
+        seed([r])
+        let launcher = Launcher(), store = makeStore(launcher)
+        clock = at(2)
+        await pass(store)
+        try await ended(store)
+        XCTAssertEqual(saved()?.exitStatus, 23)
+        XCTAssertEqual(saved()?.lastRunAt, at(2))
+        XCTAssertEqual(command("snooze", id, "--in", "10m"), 0)
+        XCTAssertEqual(command("dismiss", id), 0)
+        XCTAssertEqual(command("reopen", id), 0)
+        clock = at(3)
+        let after = restarted(launcher)
+        await pass(after)
+        try await ended(after)
+        XCTAssertEqual(try String(contentsOf: count, encoding: .utf8), "x\n")
+    }
+
+    /// 12:03 ran early, and 12:02 took until after 12:03: both of the two are used.
+    func testASlotPassedDuringARunCountsWhenItHadItsRun() async throws {
+        seed([try everyMinute(left: 1)])
+        let launcher = Launcher(), store = makeStore(launcher)
+        edit(store) { $0.dueAt = self.at(3) }
+        let task = try XCTUnwrap(store.run(id))
+        await settled()
+        edit(store) { $0.dueAt = self.at(2) }
+        launcher.answer(id)
+        _ = await task.value
+        XCTAssertEqual(saved()?.ranTimes, [at(3)])
+        clock = at(2)
+        await pass(store)
+        clock = at(3.1)
+        launcher.answer(id)
+        try await ended(store)
+        clock = at(4)
+        await pass(store)
+        XCTAssertEqual(launcher.started.map(\.dueAt), [at(3), at(2)])
+        await finish(launcher)
+    }
+
+    /// The next one comes back with Redo, and its time ran meanwhile under the first one.
+    func testRedoOfDoneKeepsTheRunOfTheNext() async throws {
+        var r = try everyMinute(left: 1)
+        r.dueAt = at(3)
+        seed([r])
+        let launcher = Launcher(), store = makeStore(launcher)
+        edit(store) { $0.dueAt = self.at(2) }
+        grouped(store) { store.close([id], .done) }
+        let next = try XCTUnwrap(store.reminders.first { $0.id != id })
+        XCTAssertEqual(next.dueAt, at(3))
+        store.undoManager.undo()
+        store.undoManager.undo()
+        XCTAssertEqual(saved()?.dueAt, at(3))
+        let task = try XCTUnwrap(store.run(id))
+        await settled()
+        store.undoManager.redo()
+        launcher.answer(id)
+        _ = await task.value
+        XCTAssertEqual(saved()?.dueAt, at(2))
+        XCTAssertEqual(saved()?.ranTimes, [at(3)])
+        store.undoManager.redo()
+        XCTAssertEqual(store.reminder(next.id)?.dueAt, at(3))
+        clock = at(3)
+        await pass(store)
+        XCTAssertEqual(launcher.started.map(\.dueAt), [at(3)])
+        await finish(launcher)
+    }
+
+    /// The run was for 13:02. Snoozed to that time once more, also after a restart, it has had it.
+    func testUndoOfASnoozeKeepsTheRunOfTheSnoozedTime() async throws {
+        let (store, launcher) = begin()
+        store.fixtureAllowsAutomaticRuns = false
+        clock = at(2)
+        await pass(store)
+        grouped(store) { store.snooze([id], .hour1) }
+        let task = try runFromHistory(store)
+        await settled()
+        store.undoManager.undo()
+        XCTAssertNil(saved()?.snoozedUntil)
+        launcher.answer(id)
+        _ = await task.value
+        clock = at(3)
+        XCTAssertEqual(command("snooze", id, "--in", "59m"), 0)
+        let after = restarted(launcher)
+        clock = at(62)
+        await pass(after)
+        XCTAssertEqual(launcher.started.map(\.fireAt), [at(62)])
+        await finish(launcher)
+    }
+
+    /// Nobody knows what became of it: the last one waits for a click.
+    func testARunThatAQuitCutOffCountsForTimes() async throws {
+        seed([try everyMinute(left: 0)])
+        let launcher = Launcher(), store = makeStore(launcher)
+        clock = at(2)
+        await pass(store)
+        XCTAssertEqual(saved()?.claim, .running)
+        let after = restarted(launcher)
+        XCTAssertEqual(saved()?.claim, .unknown)
+        clock = at(3)
+        await pass(after)
+        XCTAssertEqual(launcher.started.map(\.dueAt), [at(2)])
+        await finish(launcher)
+    }
+
+    /// The mark of 12:02 must not hide that 12:03 started too.
+    func testACutOffRunCountsNextToAnOlderOne() async throws {
+        seed([try everyMinute(left: nil)])
+        let launcher = Launcher(), store = makeStore(launcher)
+        clock = at(2)
+        await pass(store)
+        XCTAssertEqual(command("edit", id, "--prompt", "Changed"), 0)
+        launcher.answer(id)
+        try await ended(store)
+        XCTAssertEqual(saved()?.lastRunFor, at(2))
+        clock = at(3)
+        await pass(store)
+        XCTAssertEqual(saved()?.claim, .running)
+        XCTAssertEqual(saved()?.lastRunFor, at(2))
+        XCTAssertEqual(command("snooze", id, "--in", "10m"), 0)
+        XCTAssertEqual(command("dismiss", id), 0)
+        let after = restarted(launcher)
+        XCTAssertEqual(saved()?.claim, .unknown)
+        XCTAssertEqual(command("reopen", id), 0)
+        clock = at(3.1)
+        await pass(after)
+        XCTAssertEqual(launcher.started.map(\.dueAt), [at(2), at(3)])
+        await finish(launcher)
+    }
+
+    /// The result of another run must not take the mark of one that a quit cut off.
+    func testACutOffRunIsKeptThroughAFailedOne() async throws {
+        for snoozed in [false, true] {
+            let (first, launcher) = begin()
+            clock = at(2)
+            await pass(first)
+            let store = restarted(launcher)
+            XCTAssertEqual(saved()?.claim, .unknown)
+            if snoozed { XCTAssertEqual(command("snooze", id, "--in", "10m"), 0) } else { edit(store) { $0.dueAt = self.at(20) } }
+            store.tick()
+            let run = try XCTUnwrap(store.run(id))
+            await settled()
+            if snoozed { grouped(store) { store.close([id], .dismissed) } } else { store.undoManager.undo() }
+            launcher.answer(id, "Example failure")
+            _ = await run.value
+            if snoozed { XCTAssertEqual(command("reopen", id), 0) }
+            clock = at(3)
+            await pass(store)
+            XCTAssertEqual(launcher.started.map(\.dueAt), snoozed ? [at(2), at(2)] : [at(2), at(20)], "snoozed: \(snoozed)")
+            await finish(launcher)
+        }
+    }
+
+    /// Undo of a Reopen or of a Dismiss while it runs, then a quit: the record that comes back knows of the run.
+    func testUndoDuringARunKeepsItForAfterAQuit() async throws {
+        for reopened in [false, true] {
+            let (store, launcher) = begin()
+            store.fixtureAllowsAutomaticRuns = false
+            clock = at(2)
+            await pass(store)
+            if reopened {
+                XCTAssertEqual(command("snooze", id, "--in", "10m"), 0)
+                XCTAssertEqual(command("done", id), 0)
+                store.tick()
+                grouped(store) { store.reopen([id]) }
+            }
+            XCTAssertNotNil(store.run(id))
+            await settled()
+            if !reopened {
+                XCTAssertEqual(command("snooze", id, "--in", "10m"), 0)
+                store.tick()
+                grouped(store) { store.close([id], .dismissed) }
+            }
+            store.undoManager.undo()
+            XCTAssertEqual(saved()?.status, reopened ? .done : .scheduled)
+            let after = restarted(launcher)
+            if !reopened { XCTAssertEqual(command("dismiss", id), 0) }
+            XCTAssertEqual(command("reopen", id), 0)
+            await pass(after)
+            XCTAssertEqual(launcher.started.count, 1, "reopened: \(reopened)")
+            await finish(launcher)
+        }
+    }
+
     /// Whatever happens in between, in any order. `RUN_ONCE_SEEDS`: more orders than the usual, from `RUN_ONCE_FIRST` on.
     func testNoOrderOfActionsRunsAPlannedTimeTwice() async throws {
         struct What: Hashable { var due: Date, fire: Date }
@@ -1105,7 +1312,9 @@ final class RunOnceTests: XCTestCase {
                     launcher.pending = launcher.pending.map { ("gone", $0.answer) }
                 }
                 await pass(store)
-                if action.hasPrefix("undo") || action == "redo", byItself != before { wrong = "started by Undo" }
+                // One whose time came while its earlier run went on was waiting already: the restart starts it, not Undo.
+                let waited = current.map { $0.auto && $0.needsHandling(now: clock) && $0.fireAt == launcher.started.last?.fireAt && $0.runsTheSame(as: launcher.started.last!) } ?? false
+                if action.hasPrefix("undo") || action == "redo", byItself != before, !waited { wrong = "started by Undo" }
             }
             XCTAssertNil(wrong, "seed \(seed): \(story.joined(separator: ", "))")
             launcher.end()

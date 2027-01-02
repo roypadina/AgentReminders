@@ -43,6 +43,23 @@ final class FileLockTests: XCTestCase {
         XCTAssertEqual(ReminderStore(url: url).load().reminders, before)
     }
 
+    /// The start and the schedule give a new time too.
+    func testEditLooksAtTheClockForAStartAndASchedule() throws {
+        var original = reminder(action: .new, cwd: home.app)
+        original.dueAt = t0.addingTimeInterval(600)
+        for (option, value, status) in [("--from", ISO8601DateFormatter().string(from: t0.addingTimeInterval(60)), 2), ("--cron", "* * * * *", 0)] as [(String, String, Int32)] {
+            ReminderStore(url: file).mutate { $0.reminders = [original] }
+            var clock = t0
+            let result = CLI.run(["edit", "aaaa0001", option, value, "--prompt-file", "-"],
+                                 store: ReminderStore(url: file, repair: false), env: home.env, now: t0, clock: { clock }, stdin: {
+                clock = t0.addingTimeInterval(125)
+                return Data("The new prompt".utf8)
+            })
+            XCTAssertEqual(result.status, status, option + result.error)
+            XCTAssertGreaterThan(try XCTUnwrap(ReminderStore(url: file).load().reminders.first).dueAt, clock, option)
+        }
+    }
+
     /// An agent's sandbox: reading works, writing does not. The command says what to ask for; the exit code stays.
     func testAFolderItMayNotWriteToTellsAnAgentToAsk() throws {
         let fm = FileManager.default, folder = file.deletingLastPathComponent()
