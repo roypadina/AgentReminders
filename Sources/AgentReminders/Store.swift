@@ -105,6 +105,8 @@ final class PatientUndoManager: UndoManager {
     /// What runs now, as it was started, and the fires that had their run since the app started.
     @ObservationIgnored private var running: [String: Reminder] = [:]
     @ObservationIgnored private var hadRun: Set<ReminderNotices.Fire> = []
+    @ObservationIgnored private var record = RunRecord()
+    @ObservationIgnored private var runIDs: [String: UUID] = [:]
     /// Automatic runs in flight (a subset of `launching` once started): no panel while they run.
     private(set) var runningAutomatically: Set<String> = []
     /// Automatic ones past a pass's cap (`Reminder.automaticRunsPerPass`): left to their panel, which says why.
@@ -350,6 +352,7 @@ final class PatientUndoManager: UndoManager {
         let loaded = file.load()
         guard !file.isBusy else { return }  // the next tick reads it
         reminders = loaded.reminders
+        record = loaded.runs
         if !old.isEmpty, file.failure == nil, !file.repaired {
             let current = Set(reminders.map(\.id))
             deletedHistoryReminders.formUnion(old.lazy.map(\.id).filter { !current.contains($0) })
@@ -491,6 +494,17 @@ final class PatientUndoManager: UndoManager {
         (r.action == .resume || r.action == .new) && mode == .app && LaunchSettings.saved().launcher == .vscode
     }
 
+    private func oldHasRun(_ r: Reminder) -> Bool {
+        r.claim != nil || hadRun.contains(ReminderNotices.Fire(r)) ||
+            r.lastRunFor.map { ReminderNotices.sameTime($0, r.fireAt) } == true
+    }
+
+    func answers(_ r: Reminder) -> (old: Bool, new: Bool) { (oldHasRun(r), record.blocks(r)) }
+
+    func oldWouldStart(_ r: Reminder) -> Bool {
+        !oldHasRun(r) && (r.handledAt.map { $0 < r.fireAt } ?? true)
+    }
+
     /// Catch-up and late rules: each due fire is handled once, the first time the app sees it (on time, at launch, on wake,
     /// on the tick): marked, then expired by a rule, run automatically, or left to its panel. Alerts paused: it still runs.
     func handleDue() {
@@ -503,6 +517,7 @@ final class PatientUndoManager: UndoManager {
         let isPending: (Reminder) -> Bool = { !leftAlone($0) && ($0.needsHandling(now: at) || $0.needsRoll(now: at)) }
         guard mode == .app || fixtureRun != nil, fileProblem == nil, reminders.contains(where: isPending) else { return }
         var pending: [Reminder] = [], runs: [String] = [], skipped: [String] = []
+        var queued: [String: UUID] = [:]
         let saved = change(nil, resync: false, by: .clock) { list in
             pending = list.filter(isPending)
             (runs, skipped) = Reminder.handleDue(&list, now: at, allowed: allowed, except: leftAlone)
@@ -510,6 +525,9 @@ final class PatientUndoManager: UndoManager {
                 let ran = hadRun.contains(ReminderNotices.Fire(list[i]))  // a command has moved it back, or its repeat came to it
                 if ran { markRun(&list[i]) }
                 if ran || waitsForClick(list[i]) { runs.removeAll { $0 == list[i].id } } else { list[i].claim = .waiting }  // its panel instead (below)
+                if runs.contains(list[i].id) {
+                    queued[list[i].id] = record.begin(list[i], by: .app, result: .waiting, at: at)
+                }
             }
         }
         guard saved else { return }
@@ -521,6 +539,7 @@ final class PatientUndoManager: UndoManager {
         }
         skippedAutomatic.subtract(pending.map(\.id))
         skippedAutomatic.formUnion(skipped)
+        runIDs.merge(queued) { _, new in new }
         queueAutomatic(runs)
         // An automatic run pushes its result instead (`finishAutomatic`).
         for old in pending where !runs.contains(old.id) {
@@ -539,6 +558,8 @@ final class PatientUndoManager: UndoManager {
         var cut: [Reminder] = []
         let saved = change(nil, resync: false, by: .clock) { list in
             cut = []
+            record.cutOff(except: Set(runIDs.values))
+            record.prune(list, now: date())
             for i in list.indices where list[i].status == .scheduled && (list[i].claim == .waiting || list[i].claim == .running) && !runningAutomatically.contains(list[i].id) && !launching.contains(list[i].id) {
                 list[i].claim = list[i].claim == .waiting ? .missed : .unknown
                 cut.append(list[i])
@@ -577,9 +598,11 @@ final class PatientUndoManager: UndoManager {
     /// A waiting run's turn has come: decided again, on the newest record. Meanwhile the switch can be off, a late rule can apply,
     /// an agent can have changed it, and the clock can have been set back. true = it runs now.
     private func takeTurn(_ id: String) async -> Bool {
-        var runs = false, yielded: Reminder?
+        var runs = false, yielded: Reminder?, started: UUID?
+        var waiting: UUID?
         let saved = await changeWhenFree(by: .clock) { list in
-            (runs, yielded) = (false, nil)
+            (runs, yielded, waiting) = (false, nil, runIDs[id])  // a click can have taken its place while the file was busy
+            defer { if !runs, let waiting, record.runs.contains(where: { $0.id == waiting && $0.result == .waiting }) { record.end(waiting, nil) } }
             now = date()
             guard let i = list.firstIndex(where: { $0.id == id }), list[i].status == .scheduled, list[i].claim == .waiting, !launching.contains(id) else { return }
             guard list[i].state(now: now) == .due else {  // the clock was set back: its time comes again
@@ -593,6 +616,15 @@ final class PatientUndoManager: UndoManager {
             list[i].handledAt = now
             if handling == .run, !waitsForClick(list[i]), !ran {
                 list[i].claim = .running
+                if let waiting, let entry = record.runs.first(where: { $0.id == waiting }),
+                   let due = entry.due, let fire = entry.fire,
+                   ReminderNotices.sameTime(due, list[i].dueAt), ReminderNotices.sameTime(fire, list[i].fireAt) {
+                    record.end(waiting, .started)
+                    started = waiting
+                } else {
+                    if let waiting { record.end(waiting, nil) }
+                    started = record.begin(list[i], by: .app, result: .started, at: now)
+                }
                 runs = true
                 return
             }
@@ -600,7 +632,11 @@ final class PatientUndoManager: UndoManager {
             if handling == .expire, case .success(let expired) = list[i].closed(.expired, by: "rule", now: now) { list[i] = expired }
             yielded = list[i]
         }
-        if saved, runs { return true }
+        if saved, runs {
+            runIDs[id] = started
+            return true
+        }
+        if saved, runIDs[id] == waiting { runIDs[id] = nil }
         finishAutomatic(id)
         if saved, let yielded { push(yielded, yielded.status == .expired ? .expired : .due) }
         return false
@@ -616,6 +652,28 @@ final class PatientUndoManager: UndoManager {
             try? await Task.sleep(for: .seconds(1))
         }
         return true
+    }
+
+    // Some outcomes have no legacy reminder update.
+    private func changeRecord(_ body: (inout RunRecord) -> Void) -> Bool {
+        let done: Void? = file.attempt { file in
+            record = file.runs
+            body(&record)
+            file.runs = record
+        }
+        return done != nil
+    }
+
+    private func discardRun(_ id: UUID) {
+        guard !changeRecord({ $0.end(id, nil) }), file.isBusy else { return }
+        Task { await changeRecordWhenFree { $0.end(id, nil) } }
+    }
+
+    private func changeRecordWhenFree(_ body: (inout RunRecord) -> Void) async {
+        while !changeRecord(body) {
+            guard file.isBusy, fileProblem == nil else { return }
+            try? await Task.sleep(for: .seconds(1))
+        }
     }
 
     /// Something a quit would cut off.
@@ -637,7 +695,9 @@ final class PatientUndoManager: UndoManager {
         CommandRunner.endAll(closing: mode == .app)
         let cut = commands
         commands = [:]
+        let stopped = cut.keys.compactMap { runIDs.removeValue(forKey: $0) }
         change(nil, resync: false, by: .clock) { list in
+            for id in stopped { record.end(id, .unknown) }
             for i in list.indices where list[i].status == .scheduled && cut[list[i].id].map({ ReminderNotices.Fire($0.notice) == ReminderNotices.Fire(list[i]) }) == true {
                 list[i].claim = .unknown
             }
@@ -657,13 +717,15 @@ final class PatientUndoManager: UndoManager {
     /// Before a run by hand starts. If the app ends meanwhile, its planned time must not run again by itself: that needs the mark,
     /// so without it nothing starts.
     private func markStarted(_ notice: Reminder) -> Bool {
-        var marked = false
+        var marked = false, started: UUID?
         let saved = change(nil, resync: false, by: .clock) { list in
             marked = false
             guard let i = list.firstIndex(where: { sameRunTarget($0, as: notice, historyDue: nil) && $0.status == notice.status }) else { return }
             list[i].claim = .running
+            started = record.begin(notice, by: .user, result: .started, at: date())
             marked = true
         }
+        if saved, marked { runIDs[notice.id] = started }
         if saved, !marked { refused(notice) }  // a command has just changed it
         if !saved, file.isBusy { notify(Self.busyTitle, Self.busyText) }  // else the banner has the file's problem
         return saved && marked
@@ -697,15 +759,19 @@ final class PatientUndoManager: UndoManager {
     /// phone too when the reminder is set to send. `changed`: the reminder is not what ran any more (`earlierRunEnded`).
     private func finishAutomatic(_ id: String, ran: Bool = false, changed: Bool = false, notice: Reminder? = nil) {
         let wasAutomatic = runningAutomatically.remove(id) != nil
+        let unused = launching.contains(id) ? nil : runIDs.removeValue(forKey: id)
         func isOfThisRun(_ r: Reminder) -> Bool { r.claim != nil && r.claim != .unknown }  // that is an earlier one, which a quit cut off
         if reminder(id).map(isOfThisRun) == true {
             let fire = reminder(id).map(ReminderNotices.Fire.init)
             let release: (inout [Reminder]) -> Void = { [unowned self] list in
+                if let unused { record.end(unused, nil) }
                 if let i = list.firstIndex(where: { $0.id == id && isOfThisRun($0) }), !runningAutomatically.contains(id) {
                     if changed || ReminderNotices.Fire(list[i]) != fire { list[i].claim = nil } else { settle(&list[i]) }  // a changed one can be due for its new time already
                 }
             }
             if !change(nil, resync: false, release), file.isBusy { Task { _ = await changeWhenFree(by: .app, release) } }
+        } else if let unused {
+            discardRun(unused)
         }
         guard wasAutomatic else { return }
         if changed, var notice {
@@ -841,9 +907,12 @@ final class PatientUndoManager: UndoManager {
         var deleted: Set<String> = []
         var parents: [String: String] = [:]
         let done: Void? = file.attempt { file in
+            record = file.runs
+            defer { file.runs = record }
             let before = file.reminders
             body(&file.reminders)
             parents = Reminder.followSeries(&file.reminders, now: date())  // a repeat closed: its next occurrence, in the same Undo
+            for (child, parent) in parents { record.follow(child: child, parent: parent) }
             for i in file.reminders.indices where file.reminders[i].status == .scheduled {  // moved back to a time that had its run
                 let fire = ReminderNotices.Fire(file.reminders[i])
                 if hadRun.contains(fire), !before.contains(where: { ReminderNotices.Fire($0) == fire }) { markRun(&file.reminders[i]) }
@@ -911,6 +980,8 @@ final class PatientUndoManager: UndoManager {
             var removedIDs: Set<String> = []
             var restoredIDs: Set<String> = []
             let done: Void? = store.file.attempt { file in
+                store.record = file.runs
+                defer { file.runs = store.record }
                 let before = file.reminders
                 stale = !Reminder.isUnchanged(before, since: expecting)
                 guard !stale else { return store.reminders = before }
@@ -1130,6 +1201,7 @@ final class PatientUndoManager: UndoManager {
         if !automatic, runningAutomatically.contains(id), !isWaitingForItsTurn(id) {  // moved or snoozed meanwhile: its turn is off
             automaticQueue.removeAll { $0 == id }
             runningAutomatically.remove(id)
+            if let waiting = runIDs.removeValue(forKey: id) { Task { await changeRecordWhenFree { $0.end(waiting, nil) } } }  // the click does not wait for it
         } else if !automatic, runningAutomatically.contains(id) {
             notify("It Runs by Itself", "“\(notice.title)” waits for the run before it to end, and starts then.")
             return nil
@@ -1159,6 +1231,7 @@ final class PatientUndoManager: UndoManager {
                                  sessionID: r.sessionID) { await fixtureRun(r) }
         }
         guard mode == .app else {
+            if let entry = runIDs.removeValue(forKey: id) { discardRun(entry) }
             failures[id] = LaunchFailure(message: "The demo never starts a session.", closedDue: closedDue)
             return nil
         }
@@ -1179,21 +1252,26 @@ final class PatientUndoManager: UndoManager {
         }
         let resumed = r.action == .resume ? r.sessionID : nil
         return launchSession(r, notice: notice, automatic: automatic, historyDue: historyDue,
-                             sessionID: plan.newSessionID ?? resumed) { await AgentLauncher.launch(plan).error }
+                             sessionID: plan.newSessionID ?? resumed, timeoutMessage: plan.timeout.message) { await AgentLauncher.launch(plan).error }
     }
 
     private func launchSession(_ r: Reminder, notice: Reminder, automatic: Bool, historyDue: String?,
-                               sessionID: String?, perform: @escaping () async -> String?) -> Task<String?, Never> {
+                               sessionID: String?, timeoutMessage: String? = nil, perform: @escaping () async -> String?) -> Task<String?, Never> {
         let id = r.id
         let fromClosed = historyDue != nil && notice.canRunFromHistory
         launching.insert(id)
         running[id] = notice
+        let entry = runIDs[id]
         return Task {
             let error = await perform()
             if error == nil { hadRun.insert(ReminderNotices.Fire(notice)) }
             var committedTarget = false
             _ = await changeWhenFree(by: .launch(notice, action: r.action, automatic: automatic)) { list in
                 committedTarget = false
+                if let entry {
+                    let failed: RunRecord.Result? = error == timeoutMessage ? .doubt : nil
+                    record.end(entry, error == nil ? .ran : failed)
+                }
                 guard let i = list.firstIndex(where: { sameRunTarget($0, as: notice, historyDue: historyDue) }) else {
                     if error == nil { countRun(notice, in: &list) }
                     return
@@ -1210,6 +1288,7 @@ final class PatientUndoManager: UndoManager {
             }
             launching.remove(id)
             running[id] = nil
+            runIDs[id] = nil
             let same = reminder(id).map { committedTarget || sameRunTarget($0, as: notice, historyDue: historyDue) }
             let changed = same == false && historyDue == nil
             defer { if !automatic { sync() } }
@@ -1273,6 +1352,7 @@ final class PatientUndoManager: UndoManager {
         launching.insert(id)
         running[id] = notice
         commands[id] = (notice, automatic)
+        let entry = runIDs[id]
         AgentLauncher.log.info("running the command of \(id, privacy: .public)\(automatic ? " automatically" : "", privacy: .public)")
         return Task { [home, runsDir] in
             var env = ProcessInfo.processInfo.environment
@@ -1296,8 +1376,11 @@ final class PatientUndoManager: UndoManager {
                 error = ran.timedOut ? CommandRunner.timeoutMessage : ran.status == 0 ? nil : "The command exited with status \(ran.status)"
                 let itsRun = counts(notice, error: error)
                 if itsRun { hadRun.insert(ReminderNotices.Fire(notice)) }
+                let failed: RunRecord.Result? = automatic || itsRun ? .failed : nil
+                let outcome: RunRecord.Result? = error == nil ? .ran : failed
                 if !fromClosed || error == nil {
                     _ = await changeWhenFree(by: .launch(notice, action: .command, automatic: automatic, timedOut: ran.timedOut)) { list in
+                        if let entry, runIDs[id] == entry { record.end(entry, outcome) }
                         savedOutcome = false
                         if let i = list.firstIndex(where: { sameRunTarget($0, as: notice, historyDue: historyDue) }) {
                             list[i] = list[i].ranCommand(status: ran.status, startedAt: start, now: date(), fromClosed: fromClosed, before: notice)
@@ -1308,17 +1391,23 @@ final class PatientUndoManager: UndoManager {
                             countRun(notice, in: &list)
                         }
                     }
+                } else if let entry {
+                    Task { await changeRecordWhenFree { $0.end(entry, outcome) } }  // the card does not wait for a busy file
                 }
                 if error != nil, !savedOutcome, fileProblem == nil {
                     history.step(ReminderNotices.id(notice), NoticeStep(what: .runFailed, who: automatic ? .rule : .you, code: "exit"))
                 }
             case .failure(let failure):
                 error = "Couldn't start the command: \(failure.localizedDescription)"
+                if let entry {
+                    Task { await changeRecordWhenFree { $0.end(entry, nil) } }
+                }
                 recordLaunchFailure(notice, automatic: automatic, error: failure as? LaunchError)
             }
             launching.remove(id)
             running[id] = nil
             commands[id] = nil
+            runIDs[id] = nil
             if case .success(let ran) = result, ran.outputLost {
                 notify("Output Is Not Complete", "The output of “\(notice.title)” could not be written to the disk, which may be full. The command itself was not stopped.")
             }

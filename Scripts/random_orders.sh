@@ -8,7 +8,7 @@ scratch=${SCRATCH:-.build}
 first=${1:-0}
 swift build --build-tests --scratch-path "$scratch" > /dev/null
 bundle=$(find "$scratch" -type d \( -name 'AgentRemindersScreenshotTests.xctest' -o -name '*PackageTests.xctest' \) -path '*ebug*' | head -1)
-out=$(mktemp -d)
+out=$(mktemp -d "${TMPDIR:-/tmp}/reminder-orders.XXXXXX")
 part() {  # test, orders, first seed
     RUN_ONCE_SEEDS=$2 RUN_ONCE_FIRST=$3 xcrun xctest -XCTest "AgentRemindersScreenshotTests.RunOnceTests/$1" "$bundle" > "$out/$1-$3.txt" 2>&1
 }

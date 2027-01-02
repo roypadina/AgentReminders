@@ -503,7 +503,8 @@ public enum CLI {
                 switch operation(file.reminders[i]) {
                 case .success(let r):
                     file.reminders[i] = r
-                    Reminder.followSeries(&file.reminders, now: now)  // done: the next occurrence
+                    let parents = Reminder.followSeries(&file.reminders, now: now)  // done: the next occurrence
+                    for (child, parent) in parents { file.runs.follow(child: child, parent: parent) }
                     return file.reminders[i]
                 case .failure(let refusal): throw Failure(message: "\(file.reminders[i].id): \(refusal.localizedDescription)")
                 }

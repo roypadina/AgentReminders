@@ -83,7 +83,9 @@ final class DemoStoreTests: XCTestCase {
         Store(file: ReminderStore(url: url), mode: .demo).seedDemo(now: now)
         XCTAssertEqual(ReminderStore(url: url).load().reminders, [own])
         try FileManager.default.removeItem(at: url)
-        let empty = Store(file: ReminderStore(url: url), mode: .demo)
+        let file = ReminderStore(url: url)
+        file.resetRunRecordForTest()
+        let empty = Store(file: file, mode: .demo)
         empty.seedDemo(now: now)
         XCTAssertEqual(empty.reminders.count, Fixtures.reminders(now: now).count)
     }

@@ -17,7 +17,9 @@ final class EditorSaveTests: XCTestCase {
     override func tearDownWithError() throws { try FileManager.default.removeItem(at: folder) }
 
     private func makeStore(auto: Bool = true) -> Store {
-        let store = Store(file: ReminderStore(url: url), mode: .fixture)
+        let file = ReminderStore(url: url)
+        file.resetRunRecordForTest()
+        let store = Store(file: file, mode: .fixture)
         var r = Reminder(id: id, title: "Check", dueAt: Date().addingTimeInterval(3600), createdAt: Date(), createdBy: "user")
         (r.action, r.cwd, r.prompt, r.auto) = (.new, NSTemporaryDirectory(), "The old prompt", auto)
         store.change(nil) { $0 = [r] }

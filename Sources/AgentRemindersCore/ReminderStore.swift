@@ -38,9 +38,18 @@ public final class ReminderStore: @unchecked Sendable {
     /// `runs/` beside the file: prompts (0600) and scripts (0700), kept 7 days; nil for a memory store.
     public var runsDirectory: URL? { url?.deletingLastPathComponent().appendingPathComponent("runs") }
 
+    public var runRecordURL: URL? {
+        url.map { $0.deletingLastPathComponent()
+            .appendingPathComponent($0.deletingPathExtension().lastPathComponent + "-runs.json") }
+    }
+
     public func load() -> ReminderFile {
         guard let url else { return memoryLock.withLock { memory } }
-        return locked(url, patience) { read(url) ?? ReminderFile() } ?? ReminderFile()
+        return locked(url, patience) { hasLock in
+            var file = read(url) ?? ReminderFile()
+            if hasLock, let runRecordURL { file.runs = readRuns(runRecordURL) ?? RunRecord() }
+            return file
+        } ?? ReminderFile()
     }
 
     /// flock → load → body → atomic save (only when changed) → unlock. Returns what body returns; a throwing body saves nothing.
@@ -52,7 +61,7 @@ public final class ReminderStore: @unchecked Sendable {
     /// `mutate` within the app's patience: nil = busy, `body` did not run.
     public func attempt<R>(_ body: (inout ReminderFile) -> R) -> R? {
         guard let url else { return mutate(body) }
-        return locked(url, patience) { mutateLocked(url, body, afterSave: { _ in }) }
+        return locked(url, patience) { mutateLocked(url, hasLock: $0, body, afterSave: { _ in }) }
     }
 
     /// Lets the CLI finish history for this save before another process can read or change the reminders.
@@ -64,35 +73,76 @@ public final class ReminderStore: @unchecked Sendable {
                 return result
             }
         }
-        return try locked(url, nil) { try mutateLocked(url, body, afterSave: afterSave) }!  // no limit: never nil
+        return try locked(url, nil) { try mutateLocked(url, hasLock: $0, body, afterSave: afterSave) }!  // no limit: never nil
     }
 
-    private func mutateLocked<R>(_ url: URL, _ body: (inout ReminderFile) throws -> R, afterSave: (R) -> Void) rethrows -> R {
+    private func mutateLocked<R>(_ url: URL, hasLock: Bool, _ body: (inout ReminderFile) throws -> R, afterSave: (R) -> Void) rethrows -> R {
         let loaded = read(url)
+        let recordURL = hasLock ? runRecordURL : nil
+        let runs = recordURL.flatMap(readRuns)
         var file = loaded ?? ReminderFile()
+        file.runs = runs ?? RunRecord()
         let before = file
         let result = try body(&file)
-        if file != before, loaded != nil { write(file, to: url) }
+        if loaded != nil {
+            if let recordURL, let runs, file.runs != runs { writeRuns(file.runs, to: recordURL) }
+            if file.version != before.version || file.reminders != before.reminders { write(file, to: url) }
+        }
         if loaded != nil, failure == nil { afterSave(result) }
         return result
     }
 
     /// nil = another process held the lock for longer than `patience`.
-    private func locked<R>(_ url: URL, _ patience: TimeInterval?, _ body: () throws -> R) rethrows -> R? {
+    private func locked<R>(_ url: URL, _ patience: TimeInterval?, _ body: (Bool) throws -> R) rethrows -> R? {
         let dir = url.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         let fd = open(dir.appendingPathComponent("reminders.lock").path, O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
         defer { if fd >= 0 { flock(fd, LOCK_UN); close(fd) } }
+        var hasLock = false
         if fd < 0 { Self.log.error("reminders.lock could not be opened; going on without the lock") }
         else if let patience {
             let end = DispatchTime.now() + patience
-            while flock(fd, LOCK_EX | LOCK_NB) != 0, errno == EWOULDBLOCK || errno == EINTR {
+            while true {
+                if flock(fd, LOCK_EX | LOCK_NB) == 0 { hasLock = true; break }
+                guard errno == EWOULDBLOCK || errno == EINTR else { break }
                 guard DispatchTime.now() < end else { isBusy = true; return nil }
                 usleep(10_000)
             }
-        } else { flock(fd, LOCK_EX) }
+        } else { hasLock = flock(fd, LOCK_EX) == 0 }
         isBusy = false
-        return try body()
+        return try body(hasLock)
+    }
+
+    /// A missing record can be created. An unreadable one must be left alone.
+    private func readRuns(_ url: URL) -> RunRecord? {
+        var info = stat()
+        if lstat(url.path, &info) != 0, errno == ENOENT {
+            Self.log.debug("run record missing: \(url.lastPathComponent, privacy: .public)")
+            return RunRecord()
+        }
+        do {
+            guard (info.st_mode & S_IFMT) == S_IFREG else { throw CocoaError(.fileReadUnknown) }
+            return try Self.decoder.decode(RunRecord.self, from: Data(contentsOf: url))
+        } catch {
+            Self.log.error("run record unreadable: \(url.lastPathComponent, privacy: .public)")
+            return nil
+        }
+    }
+
+    private func writeRuns(_ record: RunRecord, to url: URL) {
+        let temp = url.deletingLastPathComponent().appendingPathComponent(".runs-" + UUID().uuidString)
+        do {
+            let data = try Self.encoder.encode(record)
+            let fd = open(temp.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
+            guard fd >= 0 else { throw CocoaError(.fileWriteUnknown) }
+            defer { try? FileManager.default.removeItem(at: temp) }
+            let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+            try handle.write(contentsOf: data)
+            try handle.close()
+            guard rename(temp.path, url.path) == 0 else { throw CocoaError(.fileWriteUnknown) }
+        } catch {
+            Self.log.error("run record save failed: \(url.lastPathComponent, privacy: .public)")
+        }
     }
 
     /// Missing or 0 bytes = empty. Unreadable = renamed (`repairedName`), empty; without `repair`, left alone. nil = left

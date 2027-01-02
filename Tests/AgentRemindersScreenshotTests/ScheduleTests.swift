@@ -34,8 +34,12 @@ final class ScheduleTests: XCTestCase {
     }
 
     private func makeStore(_ reminders: [Reminder]? = nil, _ launcher: Launcher, allowed: Bool = true) -> Store {
-        if let reminders { edit { $0 = reminders } }
-        let store = Store(file: ReminderStore(url: url, patience: 0.2), mode: .fixture)
+        let file = ReminderStore(url: url, patience: 0.2)
+        if let reminders {
+            file.resetRunRecordForTest()
+            file.mutate { $0.reminders = reminders }
+        }
+        let store = Store(file: file, mode: .fixture)
         store.fixtureAllowsAutomaticRuns = allowed
         store.fixtureRun = { await launcher.run($0) }
         store.fixtureHome = folder.path
@@ -157,6 +161,33 @@ final class ScheduleTests: XCTestCase {
         flock(lock, LOCK_UN)
         store.markInterrupted()
         XCTAssertEqual(saved(r.id)?.claim, .missed)
+    }
+
+    func testRecordReplacesARolledWaitingRunAndDropsATurnThatIsOff() async throws {
+        let launcher = Launcher()
+        let first = session(1, due: -1)
+        var roll = session(2)
+        roll.repeating = Repeat(.cron(try Cron("* * * * *")))
+        let later = session(3)
+        let store = makeStore([first, roll, later], launcher)
+        pass(store)
+        await wait("the first run") { launcher.started.count == 1 }
+        let waiting = store.file.load().runs.runs.filter { $0.result == .waiting }
+        XCTAssertEqual(Set(waiting.map(\.reminder)), [roll.id, later.id])
+        clock = noon.addingTimeInterval(125)
+        edit {
+            let i = $0.firstIndex { $0.id == later.id }!
+            $0[i] = try! $0[i].snoozed(until: self.clock.addingTimeInterval(120), now: self.clock).get()
+        }
+        launcher.answer(first.id)
+        await wait("the rolled turn") { launcher.started.count == 2 }
+        let started = store.file.load().runs.runs.filter { $0.reminder == roll.id }
+        XCTAssertEqual(started.map(\.due), [noon.addingTimeInterval(120)])
+        XCTAssertEqual(started.map(\.result), [.started])
+        XCTAssertTrue(Set(waiting.map(\.id)).isDisjoint(with: started.map(\.id)))
+        launcher.answer(roll.id)
+        await wait("the queue is empty") { !store.isRunning }
+        XCTAssertFalse(store.file.load().runs.runs.contains { $0.reminder == later.id })
     }
 
     // MARK: A quit
@@ -538,5 +569,14 @@ final class ScheduleTests: XCTestCase {
         pass(store)
         XCTAssertFalse(store.isRunning, "that was its only time")
         XCTAssertNil(saved(r.id)?.repeating)
+    }
+}
+
+extension ReminderStore {
+    func resetRunRecordForTest(file: StaticString = #filePath, line: UInt = #line) {
+        guard let url = runRecordURL else { return }
+        do { try FileManager.default.removeItem(at: url) }
+        catch let error as CocoaError where error.code == .fileNoSuchFile {}
+        catch { XCTFail("Could not reset the run record: \(error)", file: file, line: line) }
     }
 }

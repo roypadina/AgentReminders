@@ -743,7 +743,10 @@ public struct ReminderFile: Codable, Equatable, Sendable {
     public static let currentVersion = 1
     public var version = currentVersion
     public var reminders: [Reminder] = []
+    public var runs = RunRecord()
     public init(reminders: [Reminder] = []) { self.reminders = reminders }
+
+    private enum CodingKeys: String, CodingKey { case version, reminders }
 
     /// A file from a newer Agent Reminders: refused, never repaired (`ReminderStore`).
     public struct TooNew: Error { public let version: Int }

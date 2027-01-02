@@ -17,7 +17,9 @@ final class UndoTests: XCTestCase {
     override func tearDownWithError() throws { try FileManager.default.removeItem(at: folder) }
 
     private func makeStore() -> Store {
-        let store = Store(file: ReminderStore(url: url), mode: .fixture)
+        let file = ReminderStore(url: url)
+        file.resetRunRecordForTest()
+        let store = Store(file: file, mode: .fixture)
         store.undoManager.groupsByEvent = false
         store.change(nil) { [due] in $0 = [Reminder(id: "aaaa0001", title: "Old", dueAt: due, createdAt: due, createdBy: "user")] }
         return store
